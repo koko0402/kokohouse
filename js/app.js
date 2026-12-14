@@ -102,7 +102,7 @@
   let flipping = null;
   function flipPage(old, now, dir) {
     if (flipping) flipping();
-    if (calm.matches) return;
+    if (calm.matches || isLauncher()) return;
     Sound.play('page');
     const layer = document.createElement('div');
     layer.className = 'flip-layer';
@@ -192,8 +192,11 @@
     else if ($('[data-back]', root)) App.back();
   });
 
+  const isLauncher = () => document.body.classList.contains('ui-launcher');
   function applySettings() {
     const s = Store.settings();
+    document.body.classList.toggle('ui-launcher', s.ui === 'launcher');
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', s.ui === 'launcher' ? '#17181c' : '#b8875a');
     BG.set(s);
     Sound.vol = s.se;
   }
@@ -284,6 +287,7 @@
 
   /* ---------- タイトル ---------- */
   Screens.title = () => {
+    if (isLauncher()) return Screens.launcher();
     const splash = SPLASHES[Math.floor(Math.random() * SPLASHES.length)];
     const render = (el) => {
       const me = Store.me(), u = Store.unread();
@@ -313,6 +317,98 @@
         <footer class="title-foot"><span>kokohouse v0.1（おためし版）</span><span>みんなでワイワイ遊ぶ場所</span></footer>`,
       mount: render,
       onData: render,
+    };
+  };
+
+  /* ---------- ゲームランチャー風のホーム ---------- */
+  let launcherPick = 0;
+  const playGame = (g) => {
+    if (g.ownRoom && g.path) App.go('play', { gameId: g.id });
+    else App.go('roomMenu', { mode: g.modes[0], gameId: g.id });
+  };
+  Screens.launcher = () => {
+    const games = GAMES.filter((g) => g.status === 'open');
+    let timer = null, keys = null;
+    const clock = (el) => {
+      const d = new Date();
+      $('[data-clock]', el).textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+    };
+    const top = (el) => {
+      const me = Store.me(), u = Store.unread();
+      $('[data-me]', el).innerHTML = `${icon(me, 44)}<span class="lx-me-text"><b>${esc(me.name)}</b><span class="tag">#${esc(me.tag)}</span></span>`;
+      $('[data-badge=news]', el).innerHTML = badge(u.news);
+      $('[data-badge=friend]', el).innerHTML = badge(u.friend);
+    };
+    const pick = (el, i, scroll = true) => {
+      const n = games.length + 1;
+      launcherPick = (i + n) % n;
+      const tiles = $$('.lx-tile', el);
+      tiles.forEach((t, k) => t.classList.toggle('on', k === launcherPick));
+      if (scroll) tiles[launcherPick].scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+      const g = games[launcherPick];
+      const info = $('[data-info]', el);
+      el.style.setProperty('--tint', g ? g.color || '#555' : '#6b6f78');
+      if (!g) {
+        info.innerHTML = `<h2 class="lx-title">アイデアを送る</h2>
+          <p class="lx-meta">新しいゲームの案・直してほしいところ</p>
+          <p class="lx-sum">「こんなゲームで遊びたい」「ここが遊びにくい」など、なんでも送ってね。</p>
+          <div class="lx-actions"><button class="btn primary big" data-go="guide" data-params='{"tab":"feedback"}'>書く</button></div>`;
+        return;
+      }
+      info.innerHTML = `<h2 class="lx-title">${esc(g.title)}</h2>
+        <p class="lx-meta">${players(g)}<span>・</span>${g.modes.map((m) => MODE[m]).join(' / ')}</p>
+        <p class="lx-sum">${esc(g.summary || '')}</p>
+        <div class="lx-actions">
+          <button class="btn primary big" data-play>${Art.nav.play}あそぶ</button>
+          <button class="btn big" data-go="guideDetail" data-params='${esc(JSON.stringify({ gameId: g.id }))}'>ルール</button>
+        </div>`;
+      $('[data-play]', info).onclick = () => playGame(g);
+    };
+    return {
+      html: `
+        <header class="lx-top">
+          <button class="lx-me" data-go="profile" data-me aria-label="プロフィール"></button>
+          <div class="lx-top-right">
+            <button class="lx-ic" data-go="news" aria-label="お知らせ">${Art.nav.bell}<span data-badge="news"></span></button>
+            <button class="lx-ic" data-go="friends" aria-label="フレンド">${Art.nav.friends}<span data-badge="friend"></span></button>
+            <button class="lx-ic" data-go="settings" aria-label="設定">${Art.nav.settings}</button>
+            <span class="lx-clock" data-clock></span>
+          </div>
+        </header>
+        <div class="lx-row" role="listbox" aria-label="ゲーム">
+          ${games.map((g, i) => `<button class="lx-tile" role="option" data-i="${i}" aria-label="${esc(g.title)}">${Art.thumb(g)}<span class="lx-cap">${esc(g.title)}</span></button>`).join('')}
+          <button class="lx-tile lx-add" role="option" data-i="${games.length}" aria-label="アイデアを送る">${Art.nav.plus}<span class="lx-cap">アイデア</span></button>
+        </div>
+        <section class="lx-info" data-info aria-live="polite"></section>
+        <footer class="lx-keys"><span><kbd>←</kbd><kbd>→</kbd> えらぶ</span><span><kbd>Enter</kbd> あそぶ</span><span><kbd>Esc</kbd> もどる</span></footer>`,
+      mount(el) {
+        top(el); clock(el);
+        timer = setInterval(() => clock(el), 15000);
+        pick(el, Math.min(launcherPick, games.length), false);
+        requestAnimationFrame(() => { const t = $$('.lx-tile', el)[launcherPick]; if (t) t.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+        $('.lx-row', el).addEventListener('click', (e) => {
+          const t = e.target.closest('.lx-tile');
+          if (!t) return;
+          const i = Number(t.dataset.i);
+          if (i === launcherPick) {
+            const g = games[i];
+            if (g) playGame(g); else App.go('guide', { tab: 'feedback' });
+          } else { Sound.play('pop'); pick(el, i); }
+        });
+        keys = (e) => {
+          if (modals.length || e.target.closest('input, textarea, select')) return;
+          if (e.key === 'ArrowRight') { e.preventDefault(); Sound.play('pop'); pick(el, launcherPick + 1); }
+          else if (e.key === 'ArrowLeft') { e.preventDefault(); Sound.play('pop'); pick(el, launcherPick - 1); }
+          else if (e.key === 'Enter' && !e.target.closest('button')) {
+            e.preventDefault();
+            const g = games[launcherPick];
+            if (g) playGame(g); else App.go('guide', { tab: 'feedback' });
+          }
+        };
+        document.addEventListener('keydown', keys);
+      },
+      unmount() { clearInterval(timer); document.removeEventListener('keydown', keys); },
+      onData: top,
     };
   };
 
@@ -976,14 +1072,19 @@
       const s = Store.settings(), me = Store.me(), box = $('[data-body]', el);
       if (cur === 'bg') {
         box.innerHTML = `
-          <h3 class="section-title">背景</h3>
+          <h3 class="section-title">画面のスタイル</h3>
+          <div class="ui-pick">
+            <button class="card ui-opt ${s.ui !== 'launcher' ? 'on' : ''}" data-ui="note"><span class="ui-sw ui-sw-note"></span><b>ノート</b><span class="muted small">木の机にひろげたノート</span></button>
+            <button class="card ui-opt ${s.ui === 'launcher' ? 'on' : ''}" data-ui="launcher"><span class="ui-sw ui-sw-launcher"><i></i><i></i><i></i></span><b>ゲームランチャー</b><span class="muted small">ゲームがならぶ暗い画面</span></button>
+          </div>
+          ${s.ui === 'launcher' ? '' : `<h3 class="section-title">背景</h3>
           <div class="theme-grid">${BG.themes.map(([k, t]) => {
             const img = k === 'custom' ? s.customBg : BG.preview(k);
             const on = s.bg === k || (k === 'oak' && !BG.themes.some(([x]) => x === s.bg));
             return `<button class="card theme ${on ? 'on' : ''}" data-theme="${k}"><span class="theme-sw t-${k}" ${img ? `style="background-image:url('${esc(img)}')"` : ''}></span>${t}</button>`;
           }).join('')}</div>
           <input type="file" accept="image/*" hidden data-bgfile>
-          ${s.bg === 'custom' && s.customBg ? '<button class="btn small" data-bgchange>ほかの画像にする</button>' : ''}`;
+          ${s.bg === 'custom' && s.customBg ? '<button class="btn small" data-bgchange>ほかの画像にする</button>' : ''}`}`;
         return;
       }
       if (cur === 'sound') {
@@ -1017,12 +1118,21 @@
         <button class="btn danger" data-reset>この端末の kokohouse データをぜんぶ消す</button>`;
     };
     return {
-      html: `${head('設定')}${tabs([['bg', '背景'], ['sound', '音'], ['account', 'アカウント'], ['data', 'データ']], cur)}<section class="panel" data-body></section>`,
+      html: `${head('設定')}${tabs([['bg', '見た目'], ['sound', '音'], ['account', 'アカウント'], ['data', 'データ']], cur)}<section class="panel" data-body></section>`,
       mount(el) {
         body(el);
         el.addEventListener('click', async (e) => {
           const t = e.target.closest('[data-tab]');
           if (t) { cur = t.dataset.tab; body(el); return; }
+          const ui = e.target.closest('[data-ui]');
+          if (ui) {
+            if (Store.settings().ui === ui.dataset.ui) return;
+            Store.updateSettings({ ui: ui.dataset.ui });
+            applySettings();
+            App.show();
+            toast(ui.dataset.ui === 'launcher' ? 'ゲームランチャーにしたよ' : 'ノートにもどしたよ', 'ok');
+            return;
+          }
           const th = e.target.closest('[data-theme]');
           if (th) {
             if (th.dataset.theme === 'custom' && !Store.settings().customBg) { $('[data-bgfile]', el).click(); return; }

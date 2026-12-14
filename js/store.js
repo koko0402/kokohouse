@@ -52,6 +52,7 @@
     bg: 'oak',
     customBg: null,
     se: 0.5,
+    ui: 'note',   // 画面のスタイル：note（ノート） / launcher（ゲームランチャー風）
   });
   const meId = () => Store.currentId();
 
