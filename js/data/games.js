@@ -1,0 +1,121 @@
+/*
+ * ゲーム一覧 ― ここにゲームを1つずつ足していく。
+ *
+ *  id       : 英数字のID（かぶらないように）
+ *  title    : 表示名
+ *  mark     : カードに出す1文字
+ *  color    : カードの色
+ *  players  : [最少人数, 最大人数]
+ *  modes    : 'near'（近く＝同じ場所） / 'online'（オンライン）
+ *  status   : 'open'（遊べる） / 'soon'（準備中）
+ *  origin   : 元ネタ
+ *  summary  : ひとことで言うと
+ *  rules    : ルール（1行ずつ）
+ *  videos   : 参考動画 [{ title, url }]
+ *  path     : ゲーム本体のHTML（例 'games/xxx/index.html'）。公開ずみのゲームならそのURLでもOK。null なら「準備中」表示
+ *  ownRoom  : true なら、部屋づくりはゲームの中でやる（kokohouse の部屋は使わず、すぐゲームを開く）
+ */
+window.GAMES = [
+  {
+    id: 'ito',
+    title: 'ito',
+    mark: 'い',
+    color: '#e0607e',
+    players: [2, 10],
+    modes: ['near', 'online'],
+    status: 'open',
+    origin: 'ito（イト）',
+    summary: 'ひとりずつ秘密の数字。お題にそって数字の大きさを言葉で伝えて、みんなで小さい順に出す協力ゲーム。',
+    rules: [
+      '部屋ID（4けた）と名前を入れて、みんな同じ部屋に入る',
+      'ホストがお題とハート数を決めてスタート',
+      '自分の数字（1〜100）は自分にしか見えない',
+      'お題にそって、数字の大きさがわかるような答えを書く（例：お題「動物の強さ」で 90 なら「ライオン」）',
+      'みんなの答えから小さい順を当てる。まちがえるとハートが減る',
+    ],
+    videos: [],
+    path: 'games/ito/index.html',
+    ownRoom: true,
+  },
+  {
+    id: 'barricade',
+    title: 'バリケード',
+    mark: '壁',
+    color: '#c0703a',
+    players: [2, 2],
+    modes: ['near', 'online'],
+    status: 'open',
+    origin: 'コリドール（Quoridor）',
+    summary: 'コマを進めるか、壁を置いて相手のじゃまをするか。先に向こう側に着いたら勝ち。',
+    rules: [
+      '赤は上の端、青は下の端にたどり着いたら勝ち',
+      '自分の番は「コマを1マス動かす」か「壁を1枚置く」のどちらか。壁は1人10枚',
+      '壁は2マス分の長さ。重ねたり十字に交差させたりはできない',
+      'どちらのコマもゴールに行ける道が必ず残るように置く',
+      '相手のコマが隣にいたら飛び越せる。後ろが壁なら斜めに進める',
+      '近くなら1台のスマホを2人の間に置いて交代で。オンラインならゲームの中で部屋を作る',
+    ],
+    videos: [],
+    path: 'games/gameroom/barricade.html',
+    ownRoom: true,
+  },
+  {
+    id: 'connections',
+    title: '橋つなぎ',
+    mark: '橋',
+    color: '#4f86c6',
+    players: [2, 2],
+    modes: ['near', 'online'],
+    status: 'open',
+    origin: 'Connections / Gymkhana',
+    summary: '自分の色の橋をつないで、向こう側まで道を作る陣とりゲーム。',
+    rules: [
+      '赤は上から下へ、白は左から右へ、自分の色の橋でつなげたら勝ち',
+      '交代で1枚ずつ、となり合う自分の突起どうしの間にタイルを置く',
+      '橋は交差できない。相手の橋がある所には置けないので、うまく道をふさぐ',
+    ],
+    videos: [],
+    path: 'games/gameroom/connections.html',
+    ownRoom: true,
+  },
+  {
+    id: 'kieru-sanmoku',
+    title: '消える三目並べ',
+    mark: '〇',
+    color: '#7bbf5a',
+    players: [2, 2],
+    modes: ['near', 'online'],
+    status: 'open',
+    origin: '三目並べ',
+    summary: '印は3つまで。4つ目を置くと一番古い印が消える、終わらない三目並べ。',
+    rules: [
+      '交代で1マスずつ置く。縦・横・斜めに3つそろえたら勝ち',
+      '自分の印は3つまで。4つ目を置くと、一番古い印が消える',
+      '次に消える印はうすく表示される',
+    ],
+    videos: [],
+    path: 'games/gameroom/kieru-sanmoku.html',
+    ownRoom: true,
+  },
+  {
+    id: 'what-about-you',
+    title: 'そういうお前はどうなんだ',
+    mark: '？',
+    color: '#3a3a4a',
+    players: [3, 6],
+    modes: ['near', 'online'],
+    status: 'open',
+    origin: 'オリジナル（what about you）',
+    summary: '全員容疑者の言い訳ミステリー。自分に不利な事実をあばかれながら言い訳して、最後に犯人を投票で決める。',
+    rules: [
+      '部屋に入って、アイコン（手書きもできる）と名前を決める',
+      'みんな容疑者。それぞれに不利な「暴露カード」が明かされていくので、うまく言い訳する',
+      '全員が1周暴露されたら、被害者の詳しい設定カードが公開される',
+      '最後に犯人だと思う人に投票。多数決で犯人が拘束される',
+      '票が割れたら同票決着戦（サドンデス）。候補の2人に新しい暴露カードが配られる',
+    ],
+    videos: [],
+    path: 'https://what-about-you-game.web.app/',
+    ownRoom: true,
+  },
+];
