@@ -34,7 +34,7 @@ window.GAMES = [
       'みんなの答えから小さい順を当てる。まちがえるとハートが減る',
     ],
     videos: [],
-    path: 'games/ito/index.html',
+    path: 'https://ito-fee6d.web.app/',
     ownRoom: true,
   },
   {

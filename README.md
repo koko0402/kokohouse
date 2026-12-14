@@ -57,7 +57,7 @@
 
 | ゲーム | 場所 | もと |
 |---|---|---|
-| ito | `games/ito/index.html` | GitHub `koko0402/ito-game`（オンラインは Firebase） |
+| ito | https://ito-fee6d.web.app/ （ito 本体のサイトをそのまま開く） | GitHub `koko0402/ito-game`（オンラインは Firebase） |
 | そういうお前はどうなんだ | `https://what-about-you-game.web.app/`（公開ずみのサイトをそのまま開く） | Firebase Hosting（オンラインは Firebase） |
 | バリケード / 橋つなぎ / 消える三目並べ | `games/gameroom/*.html` | GitHub `koko0402/koko-gameroom`（オンラインは PeerJS、`online.js` と `style.css` を共有） |
 
