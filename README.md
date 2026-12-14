@@ -85,3 +85,10 @@
 ## ファイルを変えたとき
 
 ブラウザが古いファイルを覚えていることがあるので、`index.html` の `?v=4` の数字を1つ上げると、新しいファイルが読みこまれる。
+
+## 公開（GitHub Pages）
+
+- 公開アドレス：https://koko0402.github.io/kokohouse/
+- リポジトリ：https://github.com/koko0402/kokohouse （公開。`main` ブランチがそのままサイトになる）
+- 直したあとに公開しなおすときは、このフォルダで commit して `git push` する（1〜2分で反映）
+- Supabase の Redirect URLs に `https://koko0402.github.io/kokohouse/**` を登録ずみ（Google ログイン用）
