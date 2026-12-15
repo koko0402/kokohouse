@@ -149,6 +149,37 @@
     setTimeout(end, 900);
   }
 
+  /* ---------- ランチャーの外わく（左のメニュー / スマホは下） ---------- */
+  const LX_NAV = [['title', 'ホーム', 'title'], ['guide', 'ゲーム', 'games'], ['friends', 'フレンド', 'friends'], ['news', 'お知らせ', 'bell'], ['settings', '設定', 'settings']];
+  const LX_TAB = {
+    title: 'title', guide: 'guide', guideDetail: 'guide', playMode: 'guide', gameSelect: 'guide', roomMenu: 'guide', roomCreate: 'guide',
+    roomFind: 'guide', lobby: 'guide', friends: 'friends', userProfile: 'friends', news: 'news', mailRead: 'news', settings: 'settings',
+    profile: 'profile', iconEditor: 'profile', cardEditor: 'profile',
+  };
+  const LX_BARE = ['welcome', 'createAccount', 'play'];
+  function lxShell(name, inner) {
+    const on = LX_TAB[name] || '';
+    return `<div class="screen lx-shell screen-${name}">
+      <aside class="lx-side">
+        <button class="lx-brand" data-nav="title" aria-label="ホーム">${Art.house}<span>KOKOHOUSE</span></button>
+        <nav class="lx-nav" aria-label="メニュー">
+          ${LX_NAV.map(([k, t, ic]) => `<button class="lx-nav-item ${k === on ? 'on' : ''}" data-nav="${k}" ${k === on ? 'aria-current="page"' : ''}>${Art.nav[ic]}<span>${t}</span><span class="lx-nav-badge" data-nb="${k}"></span></button>`).join('')}
+          <button class="lx-nav-item lx-nav-me ${on === 'profile' ? 'on' : ''}" data-nav="profile" data-lx-me aria-label="プロフィール"></button>
+        </nav>
+      </aside>
+      <main class="lx-main">${inner}</main>
+    </div>`;
+  }
+  function paintLxShell() {
+    const me = Store.me();
+    const chip = $('[data-lx-me]', root);
+    if (!chip || !me) return;
+    chip.innerHTML = `${icon(me, 30)}<span class="lx-me-name">${esc(me.name)}</span>`;
+    const u = Store.unread();
+    const nb = (k, n) => { const b = $(`[data-nb=${k}]`, root); if (b) b.innerHTML = badge(n); };
+    nb('news', u.news); nb('friends', u.friend);
+  }
+
   /* ---------- 画面の切りかえ ---------- */
   const App = {
     stack: [],
@@ -157,6 +188,7 @@
     replace(name, params = {}) { this.stack[this.stack.length - 1] = { name, params }; this.show(); },
     reset(name, params = {}) { this.stack = [{ name, params }]; this.show('fwd'); },
     back() { if (this.stack.length > 1) { this.stack.pop(); this.show('rev'); } },
+    tab(name) { this.stack = name === 'title' ? [{ name, params: {} }] : [{ name: 'title', params: {} }, { name, params: {} }]; this.show('fwd'); },
     show(dir) {
       if (this.cur && this.cur.unmount) this.cur.unmount();
       const old = this.cur && dir ? snapshot(root.firstElementChild) : null;
@@ -166,18 +198,22 @@
         name = 'welcome'; params = {};
       }
       const scr = Screens[name](params);
-      root.innerHTML = `<div class="screen screen-${name}">${scr.html}</div>`;
+      const shell = isLauncher() && !LX_BARE.includes(name);
+      root.innerHTML = shell ? lxShell(name, scr.html) : `<div class="screen screen-${name}">${scr.html}</div>`;
+      if (shell) paintLxShell();
       root.scrollTop = 0;
       this.cur = scr;
       if (scr.mount) scr.mount(root.firstElementChild);
       if (old) flipPage(old, root.firstElementChild, dir);
     },
-    refresh() { if (this.cur && this.cur.onData) this.cur.onData(root.firstElementChild); },
+    refresh() { paintLxShell(); if (this.cur && this.cur.onData) this.cur.onData(root.firstElementChild); },
   };
 
   root.addEventListener('click', (e) => {
     const b = e.target.closest('[data-back]');
     if (b) { App.back(); return; }
+    const nv = e.target.closest('[data-nav]');
+    if (nv) { Sound.play('click'); App.tab(nv.dataset.nav); return; }
     const g = e.target.closest('[data-go]');
     if (g) App.go(g.dataset.go, g.dataset.params ? JSON.parse(g.dataset.params) : {});
   });
@@ -196,7 +232,7 @@
   function applySettings() {
     const s = Store.settings();
     document.body.classList.toggle('ui-launcher', s.ui === 'launcher');
-    document.querySelector('meta[name="theme-color"]').setAttribute('content', s.ui === 'launcher' ? '#17181c' : '#b8875a');
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', s.ui === 'launcher' ? '#0d1124' : '#b8875a');
     BG.set(s);
     Sound.vol = s.se;
   }
@@ -333,82 +369,70 @@
       const d = new Date();
       $('[data-clock]', el).textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
     };
-    const top = (el) => {
-      const me = Store.me(), u = Store.unread();
-      $('[data-me]', el).innerHTML = `${icon(me, 44)}<span class="lx-me-text"><b>${esc(me.name)}</b><span class="tag">#${esc(me.tag)}</span></span>`;
-      $('[data-badge=news]', el).innerHTML = badge(u.news);
-      $('[data-badge=friend]', el).innerHTML = badge(u.friend);
-    };
+    const go = (i) => { const g = games[i]; if (g) playGame(g); else App.go('guide', { tab: 'feedback' }); };
     const pick = (el, i, scroll = true) => {
       const n = games.length + 1;
       launcherPick = (i + n) % n;
-      const tiles = $$('.lx-tile', el);
-      tiles.forEach((t, k) => t.classList.toggle('on', k === launcherPick));
-      if (scroll) tiles[launcherPick].scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+      const cards = $$('.lx-card', el);
+      cards.forEach((c, k) => { c.classList.toggle('on', k === launcherPick); c.setAttribute('aria-selected', k === launcherPick); });
+      if (scroll) cards[launcherPick].scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
       const g = games[launcherPick];
-      const info = $('[data-info]', el);
-      el.style.setProperty('--tint', g ? g.color || '#555' : '#6b6f78');
-      if (!g) {
-        info.innerHTML = `<h2 class="lx-title">アイデアを送る</h2>
-          <p class="lx-meta">新しいゲームの案・直してほしいところ</p>
-          <p class="lx-sum">「こんなゲームで遊びたい」「ここが遊びにくい」など、なんでも送ってね。</p>
-          <div class="lx-actions"><button class="btn primary big" data-go="guide" data-params='{"tab":"feedback"}'>書く</button></div>`;
-        return;
-      }
-      info.innerHTML = `<h2 class="lx-title">${esc(g.title)}</h2>
-        <p class="lx-meta">${players(g)}<span>・</span>${g.modes.map((m) => MODE[m]).join(' / ')}</p>
-        <p class="lx-sum">${esc(g.summary || '')}</p>
-        <div class="lx-actions">
-          <button class="btn primary big" data-play>${Art.nav.play}あそぶ</button>
-          <button class="btn big" data-go="guideDetail" data-params='${esc(JSON.stringify({ gameId: g.id }))}'>ルール</button>
+      const box = $('[data-info]', el);
+      box.style.setProperty('--tint', g ? g.color || '#7c8cff' : '#7c8cff');
+      box.innerHTML = g ? `
+        ${Art.thumb(g, 'lx-feature-art')}
+        <div class="lx-feature-text">
+          <h2 class="lx-title">${esc(g.title)}</h2>
+          <div class="lx-tags"><span class="lx-tag">${Art.nav.friends}${players(g)}</span>${g.modes.map((m) => `<span class="lx-tag">${MODE[m]}</span>`).join('')}</div>
+          <p class="lx-sum">${esc(g.summary || '')}</p>
+          <div class="lx-actions">
+            <button class="btn primary big" data-play>${Art.nav.play}あそぶ</button>
+            <button class="btn big" data-go="guideDetail" data-params='${esc(JSON.stringify({ gameId: g.id }))}'>ルール</button>
+          </div>
+        </div>` : `
+        <div class="lx-feature-art lx-feature-plus">${Art.nav.plus}</div>
+        <div class="lx-feature-text">
+          <h2 class="lx-title">アイデアを送る</h2>
+          <p class="lx-sum">新しいゲームの案や、直してほしいところを送れるよ。</p>
+          <div class="lx-actions"><button class="btn primary big" data-play>書く</button></div>
         </div>`;
-      $('[data-play]', info).onclick = () => playGame(g);
+      $('[data-play]', box).onclick = () => go(launcherPick);
     };
     return {
       html: `
-        <header class="lx-top">
-          <button class="lx-me" data-go="profile" data-me aria-label="プロフィール"></button>
-          <div class="lx-top-right">
-            <button class="lx-ic" data-go="news" aria-label="お知らせ">${Art.nav.bell}<span data-badge="news"></span></button>
-            <button class="lx-ic" data-go="friends" aria-label="フレンド">${Art.nav.friends}<span data-badge="friend"></span></button>
-            <button class="lx-ic" data-go="settings" aria-label="設定">${Art.nav.settings}</button>
-            <span class="lx-clock" data-clock></span>
-          </div>
-        </header>
+        <header class="lx-head"><h1 class="lx-h1">ホーム</h1><span class="lx-clock" data-clock></span></header>
+        <section class="lx-feature" data-info aria-live="polite"></section>
+        <div class="lx-sec"><h2>ゲーム</h2><span class="lx-count">${games.length}</span></div>
         <div class="lx-row" role="listbox" aria-label="ゲーム">
-          ${games.map((g, i) => `<button class="lx-tile" role="option" data-i="${i}" aria-label="${esc(g.title)}">${Art.thumb(g)}<span class="lx-cap">${esc(g.title)}</span></button>`).join('')}
-          <button class="lx-tile lx-add" role="option" data-i="${games.length}" aria-label="アイデアを送る">${Art.nav.plus}<span class="lx-cap">アイデア</span></button>
+          ${games.map((g, i) => `<button class="lx-card" role="option" data-i="${i}">
+            ${Art.thumb(g)}
+            <span class="lx-card-foot"><span class="lx-card-text"><b>${esc(g.title)}</b><span>${Art.nav.friends}${players(g)}</span></span><span class="lx-chev" aria-hidden="true">›</span></span>
+          </button>`).join('')}
+          <button class="lx-card lx-card-add" role="option" data-i="${games.length}">
+            <span class="lx-add-ic">${Art.nav.plus}</span>
+            <span class="lx-card-foot"><span class="lx-card-text"><b>アイデアを送る</b><span>ほしいゲーム・直してほしいところ</span></span></span>
+          </button>
         </div>
-        <section class="lx-info" data-info aria-live="polite"></section>
-        <footer class="lx-keys"><span><kbd>←</kbd><kbd>→</kbd> えらぶ</span><span><kbd>Enter</kbd> あそぶ</span><span><kbd>Esc</kbd> もどる</span></footer>`,
+        <footer class="lx-keys"><span><kbd>←</kbd><kbd>→</kbd> えらぶ</span><span><kbd>Enter</kbd> あそぶ</span></footer>`,
       mount(el) {
-        top(el); clock(el);
+        clock(el);
         timer = setInterval(() => clock(el), 15000);
         pick(el, Math.min(launcherPick, games.length), false);
-        requestAnimationFrame(() => { const t = $$('.lx-tile', el)[launcherPick]; if (t) t.scrollIntoView({ block: 'nearest', inline: 'center' }); });
         $('.lx-row', el).addEventListener('click', (e) => {
-          const t = e.target.closest('.lx-tile');
-          if (!t) return;
-          const i = Number(t.dataset.i);
-          if (i === launcherPick) {
-            const g = games[i];
-            if (g) playGame(g); else App.go('guide', { tab: 'feedback' });
-          } else { Sound.play('pop'); pick(el, i); }
+          const c = e.target.closest('.lx-card');
+          if (!c) return;
+          const i = Number(c.dataset.i);
+          if (i === launcherPick) go(i); else { Sound.play('pop'); pick(el, i); }
         });
         keys = (e) => {
           if (modals.length || e.target.closest('input, textarea, select')) return;
           if (e.key === 'ArrowRight') { e.preventDefault(); Sound.play('pop'); pick(el, launcherPick + 1); }
           else if (e.key === 'ArrowLeft') { e.preventDefault(); Sound.play('pop'); pick(el, launcherPick - 1); }
-          else if (e.key === 'Enter' && !e.target.closest('button')) {
-            e.preventDefault();
-            const g = games[launcherPick];
-            if (g) playGame(g); else App.go('guide', { tab: 'feedback' });
-          }
+          else if (e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); go(launcherPick); }
         };
         document.addEventListener('keydown', keys);
       },
       unmount() { clearInterval(timer); document.removeEventListener('keydown', keys); },
-      onData: top,
     };
   };
 
