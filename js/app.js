@@ -149,37 +149,6 @@
     setTimeout(end, 900);
   }
 
-  /* ---------- ランチャーの外わく（左のメニュー / スマホは下） ---------- */
-  const LX_NAV = [['title', 'ホーム', 'title'], ['guide', 'ゲーム', 'games'], ['friends', 'フレンド', 'friends'], ['news', 'お知らせ', 'bell'], ['settings', '設定', 'settings']];
-  const LX_TAB = {
-    title: 'title', guide: 'guide', guideDetail: 'guide', playMode: 'guide', gameSelect: 'guide', roomMenu: 'guide', roomCreate: 'guide',
-    roomFind: 'guide', lobby: 'guide', friends: 'friends', userProfile: 'friends', news: 'news', mailRead: 'news', settings: 'settings',
-    profile: 'profile', iconEditor: 'profile', cardEditor: 'profile',
-  };
-  const LX_BARE = ['welcome', 'createAccount', 'play'];
-  function lxShell(name, inner) {
-    const on = LX_TAB[name] || '';
-    return `<div class="screen lx-shell screen-${name}">
-      <aside class="lx-side">
-        <button class="lx-brand" data-nav="title" aria-label="ホーム">${Art.house}<span>KOKOHOUSE</span></button>
-        <nav class="lx-nav" aria-label="メニュー">
-          ${LX_NAV.map(([k, t, ic]) => `<button class="lx-nav-item ${k === on ? 'on' : ''}" data-nav="${k}" ${k === on ? 'aria-current="page"' : ''}>${Art.nav[ic]}<span>${t}</span><span class="lx-nav-badge" data-nb="${k}"></span></button>`).join('')}
-          <button class="lx-nav-item lx-nav-me ${on === 'profile' ? 'on' : ''}" data-nav="profile" data-lx-me aria-label="プロフィール"></button>
-        </nav>
-      </aside>
-      <main class="lx-main">${inner}</main>
-    </div>`;
-  }
-  function paintLxShell() {
-    const me = Store.me();
-    const chip = $('[data-lx-me]', root);
-    if (!chip || !me) return;
-    chip.innerHTML = `${icon(me, 30)}<span class="lx-me-name">${esc(me.name)}</span>`;
-    const u = Store.unread();
-    const nb = (k, n) => { const b = $(`[data-nb=${k}]`, root); if (b) b.innerHTML = badge(n); };
-    nb('news', u.news); nb('friends', u.friend);
-  }
-
   /* ---------- 画面の切りかえ ---------- */
   const App = {
     stack: [],
@@ -188,7 +157,6 @@
     replace(name, params = {}) { this.stack[this.stack.length - 1] = { name, params }; this.show(); },
     reset(name, params = {}) { this.stack = [{ name, params }]; this.show('fwd'); },
     back() { if (this.stack.length > 1) { this.stack.pop(); this.show('rev'); } },
-    tab(name) { this.stack = name === 'title' ? [{ name, params: {} }] : [{ name: 'title', params: {} }, { name, params: {} }]; this.show('fwd'); },
     show(dir) {
       if (this.cur && this.cur.unmount) this.cur.unmount();
       const old = this.cur && dir ? snapshot(root.firstElementChild) : null;
@@ -198,22 +166,18 @@
         name = 'welcome'; params = {};
       }
       const scr = Screens[name](params);
-      const shell = isLauncher() && !LX_BARE.includes(name);
-      root.innerHTML = shell ? lxShell(name, scr.html) : `<div class="screen screen-${name}">${scr.html}</div>`;
-      if (shell) paintLxShell();
+      root.innerHTML = `<div class="screen screen-${name}">${scr.html}</div>`;
       root.scrollTop = 0;
       this.cur = scr;
       if (scr.mount) scr.mount(root.firstElementChild);
       if (old) flipPage(old, root.firstElementChild, dir);
     },
-    refresh() { paintLxShell(); if (this.cur && this.cur.onData) this.cur.onData(root.firstElementChild); },
+    refresh() { if (this.cur && this.cur.onData) this.cur.onData(root.firstElementChild); },
   };
 
   root.addEventListener('click', (e) => {
     const b = e.target.closest('[data-back]');
     if (b) { App.back(); return; }
-    const nv = e.target.closest('[data-nav]');
-    if (nv) { Sound.play('click'); App.tab(nv.dataset.nav); return; }
     const g = e.target.closest('[data-go]');
     if (g) App.go(g.dataset.go, g.dataset.params ? JSON.parse(g.dataset.params) : {});
   });
@@ -232,7 +196,7 @@
   function applySettings() {
     const s = Store.settings();
     document.body.classList.toggle('ui-launcher', s.ui === 'launcher');
-    document.querySelector('meta[name="theme-color"]').setAttribute('content', s.ui === 'launcher' ? '#0d1124' : '#b8875a');
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', s.ui === 'launcher' ? '#0a0718' : '#b8875a');
     BG.set(s);
     Sound.vol = s.se;
   }
@@ -356,83 +320,69 @@
     };
   };
 
-  /* ---------- ゲームランチャー風のホーム ---------- */
-  let launcherPick = 0;
-  const playGame = (g) => {
-    if (g.ownRoom && g.path) App.go('play', { gameId: g.id });
-    else App.go('roomMenu', { mode: g.modes[0], gameId: g.id });
-  };
+  /* ---------- ゲームランチャー（サイバー風）のタイトル ---------- */
+  // ノートのタイトルと中身は同じ。プレイ → 近く/オンライン → ゲーム → 部屋 の流れも同じ。
+  const CY_RING = `<svg class="cy-ring" viewBox="0 0 200 200" aria-hidden="true">
+    <defs>
+      <linearGradient id="cyA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5ad9"/><stop offset="1" stop-color="#8a5cff"/></linearGradient>
+      <linearGradient id="cyB" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46dcff"/><stop offset="1" stop-color="#7b5cff"/></linearGradient>
+      <radialGradient id="cyC"><stop offset="0" stop-color="#2a1a5e"/><stop offset="1" stop-color="#120b2c"/></radialGradient>
+    </defs>
+    <g class="cy-spin-slow"><circle cx="100" cy="100" r="95" fill="none" stroke="rgba(160,130,255,.4)" stroke-width="1" stroke-dasharray="1.5 4.5"/></g>
+    <g class="cy-spin"><circle cx="100" cy="100" r="82" fill="none" stroke="url(#cyB)" stroke-width="9" stroke-dasharray="132 18 70 18 150 127"/></g>
+    <circle cx="100" cy="100" r="71" fill="none" stroke="rgba(120,90,255,.25)" stroke-width="1"/>
+    <g class="cy-spin-rev"><circle cx="100" cy="100" r="63" fill="none" stroke="url(#cyA)" stroke-width="5" stroke-dasharray="64 22 110 200"/></g>
+    <circle cx="100" cy="100" r="47" fill="url(#cyC)" stroke="#f3eaff" stroke-width="3.5"/>
+    <g transform="translate(76 75) scale(1)" fill="none" stroke="#f6ecff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 23 24 7l19 16"/><path d="M10 19v21h28V19"/><path d="M20 40V29h8v11"/><path d="M33 13V8h4v8.5"/>
+    </g>
+  </svg>`;
   Screens.launcher = () => {
-    const games = GAMES.filter((g) => g.status === 'open');
-    let timer = null, keys = null;
-    const clock = (el) => {
-      const d = new Date();
-      $('[data-clock]', el).textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
-    };
-    const go = (i) => { const g = games[i]; if (g) playGame(g); else App.go('guide', { tab: 'feedback' }); };
-    const pick = (el, i, scroll = true) => {
-      const n = games.length + 1;
-      launcherPick = (i + n) % n;
-      const cards = $$('.lx-card', el);
-      cards.forEach((c, k) => { c.classList.toggle('on', k === launcherPick); c.setAttribute('aria-selected', k === launcherPick); });
-      if (scroll) cards[launcherPick].scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-      const g = games[launcherPick];
-      const box = $('[data-info]', el);
-      box.style.setProperty('--tint', g ? g.color || '#7c8cff' : '#7c8cff');
-      box.innerHTML = g ? `
-        ${Art.thumb(g, 'lx-feature-art')}
-        <div class="lx-feature-text">
-          <h2 class="lx-title">${esc(g.title)}</h2>
-          <div class="lx-tags"><span class="lx-tag">${Art.nav.friends}${players(g)}</span>${g.modes.map((m) => `<span class="lx-tag">${MODE[m]}</span>`).join('')}</div>
-          <p class="lx-sum">${esc(g.summary || '')}</p>
-          <div class="lx-actions">
-            <button class="btn primary big" data-play>${Art.nav.play}あそぶ</button>
-            <button class="btn big" data-go="guideDetail" data-params='${esc(JSON.stringify({ gameId: g.id }))}'>ルール</button>
-          </div>
-        </div>` : `
-        <div class="lx-feature-art lx-feature-plus">${Art.nav.plus}</div>
-        <div class="lx-feature-text">
-          <h2 class="lx-title">アイデアを送る</h2>
-          <p class="lx-sum">新しいゲームの案や、直してほしいところを送れるよ。</p>
-          <div class="lx-actions"><button class="btn primary big" data-play>書く</button></div>
-        </div>`;
-      $('[data-play]', box).onclick = () => go(launcherPick);
+    let ni = 0;
+    const paint = (el) => {
+      const me = Store.me(), u = Store.unread();
+      $('[data-me]', el).innerHTML = `${icon(me, 46)}<span class="cy-me-text"><b>${esc(me.name)}</b><span>#${esc(me.tag)}</span></span>`;
+      $('[data-badge=friend]', el).innerHTML = badge(u.friend);
+      $('[data-badge=news]', el).innerHTML = badge(u.news);
+      const ns = Store.news();
+      const box = $('[data-update]', el);
+      if (!ns.length) { box.hidden = true; return; }
+      ni = Math.min(ni, ns.length - 1);
+      const n = ns[ni], read = me.readNews.includes(n.id);
+      box.hidden = false;
+      $('[data-update-body]', box).innerHTML = `${read ? '' : '<span class="cy-new">NEW</span>'}<b>${esc(n.title)}</b><span class="cy-date">${esc(n.date)}</span>`;
+      $('[data-update-body]', box).dataset.params = JSON.stringify({ newsId: n.id });
+      $('[data-update-page]', box).textContent = `${ni + 1}/${ns.length}`;
+      $('[data-update-next]', box).hidden = ns.length < 2;
     };
     return {
       html: `
-        <header class="lx-head"><h1 class="lx-h1">ホーム</h1><span class="lx-clock" data-clock></span></header>
-        <section class="lx-feature" data-info aria-live="polite"></section>
-        <div class="lx-sec"><h2>ゲーム</h2><span class="lx-count">${games.length}</span></div>
-        <div class="lx-row" role="listbox" aria-label="ゲーム">
-          ${games.map((g, i) => `<button class="lx-card" role="option" data-i="${i}">
-            ${Art.thumb(g)}
-            <span class="lx-card-foot"><span class="lx-card-text"><b>${esc(g.title)}</b><span>${Art.nav.friends}${players(g)}</span></span><span class="lx-chev" aria-hidden="true">›</span></span>
-          </button>`).join('')}
-          <button class="lx-card lx-card-add" role="option" data-i="${games.length}">
-            <span class="lx-add-ic">${Art.nav.plus}</span>
-            <span class="lx-card-foot"><span class="lx-card-text"><b>アイデアを送る</b><span>ほしいゲーム・直してほしいところ</span></span></span>
-          </button>
-        </div>
-        <footer class="lx-keys"><span><kbd>←</kbd><kbd>→</kbd> えらぶ</span><span><kbd>Enter</kbd> あそぶ</span></footer>`,
+        <header class="cy-top">
+          <div class="cy-hud">
+            <button class="cy-me" data-go="profile" data-me aria-label="プロフィール"></button>
+            <button class="cy-ic" data-go="friends" aria-label="フレンド">${Art.nav.friends}<span data-badge="friend"></span></button>
+            <button class="cy-ic" data-go="news" aria-label="お知らせ">${Art.nav.bell}<span data-badge="news"></span></button>
+          </div>
+        </header>
+        <div class="cy-stage">
+          <h1 class="cy-logo">KOKOHOUSE</h1>
+          <div class="cy-core">${CY_RING}</div>
+          <nav class="cy-menu" aria-label="メニュー">
+            <button class="btn cy-play" data-go="playMode">プレイ</button>
+            <button class="btn" data-go="guide">ゲーム説明</button>
+            <button class="btn" data-go="settings">設定</button>
+          </nav>
+          <section class="cy-update" data-update hidden>
+            <span class="cy-update-label">UPDATE</span>
+            <button class="cy-update-body" data-go="mailRead" data-update-body></button>
+            <div class="cy-update-foot"><span data-update-page></span><button class="cy-update-next" data-update-next aria-label="次のお知らせ">›</button></div>
+          </section>
+        </div>`,
       mount(el) {
-        clock(el);
-        timer = setInterval(() => clock(el), 15000);
-        pick(el, Math.min(launcherPick, games.length), false);
-        $('.lx-row', el).addEventListener('click', (e) => {
-          const c = e.target.closest('.lx-card');
-          if (!c) return;
-          const i = Number(c.dataset.i);
-          if (i === launcherPick) go(i); else { Sound.play('pop'); pick(el, i); }
-        });
-        keys = (e) => {
-          if (modals.length || e.target.closest('input, textarea, select')) return;
-          if (e.key === 'ArrowRight') { e.preventDefault(); Sound.play('pop'); pick(el, launcherPick + 1); }
-          else if (e.key === 'ArrowLeft') { e.preventDefault(); Sound.play('pop'); pick(el, launcherPick - 1); }
-          else if (e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); go(launcherPick); }
-        };
-        document.addEventListener('keydown', keys);
+        paint(el);
+        $('[data-update-next]', el).onclick = () => { ni = (ni + 1) % Store.news().length; Sound.play('pop'); paint(el); };
       },
-      unmount() { clearInterval(timer); document.removeEventListener('keydown', keys); },
+      onData: paint,
     };
   };
 
@@ -1099,7 +1049,7 @@
           <h3 class="section-title">画面のスタイル</h3>
           <div class="ui-pick">
             <button class="card ui-opt ${s.ui !== 'launcher' ? 'on' : ''}" data-ui="note"><span class="ui-sw ui-sw-note"></span><b>ノート</b><span class="muted small">木の机にひろげたノート</span></button>
-            <button class="card ui-opt ${s.ui === 'launcher' ? 'on' : ''}" data-ui="launcher"><span class="ui-sw ui-sw-launcher"><i></i><i></i><i></i></span><b>ゲームランチャー</b><span class="muted small">ゲームがならぶ暗い画面</span></button>
+            <button class="card ui-opt ${s.ui === 'launcher' ? 'on' : ''}" data-ui="launcher"><span class="ui-sw ui-sw-launcher"><i></i><i></i><i></i></span><b>ゲームランチャー</b><span class="muted small">ネオンのサイバー風</span></button>
           </div>
           ${s.ui === 'launcher' ? '' : `<h3 class="section-title">背景</h3>
           <div class="theme-grid">${BG.themes.map(([k, t]) => {
