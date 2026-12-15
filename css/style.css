@@ -596,3 +596,55 @@ body.ui-launcher .cy-menu .cy-play { min-height: 66px; font-size: 22px; }
 }
 body.ui-launcher .cy-menu .cy-play { --fill: linear-gradient(100deg, #c23fc2, #6a45f0); --edge: linear-gradient(100deg, #ff8be6, #9f86ff); color: #fff; filter: drop-shadow(0 0 10px rgba(255, 90, 217, .45)); }
 body.ui-launcher .cy-menu .cy-play:hover, body.ui-launcher .cy-menu .cy-play:focus-visible { --fill: linear-gradient(100deg, #d64ed6, #7a55ff); filter: drop-shadow(0 0 16px rgba(255, 90, 217, .7)); }
+
+/* ---------- ゲームをえらぶ（サイバー風） ---------- */
+.thumb { position: relative; overflow: hidden; background: #1d1545; }
+.thumb svg { display: block; width: 100%; height: 100%; }
+body.ui-launcher .cy-thumb { width: 100%; aspect-ratio: 16 / 9; flex: none; }
+body.ui-launcher .cy-thumb svg { filter: brightness(.82) saturate(.9); transition: filter .2s, transform .3s; }
+/* うすい走査線と下のかげ */
+body.ui-launcher .cy-thumb::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(10, 6, 30, .18) 0 1px, transparent 1px 3px),
+    linear-gradient(transparent 55%, rgba(14, 9, 36, .75));
+}
+body.ui-launcher .screen-gameSelect .game-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; counter-reset: cyg; }
+body.ui-launcher .screen-gameSelect .game-card { --cut: 18px; flex-direction: column; align-items: stretch; gap: 0; padding: 0; counter-increment: cyg; }
+body.ui-launcher .screen-gameSelect .game-card .cy-thumb {
+  margin: 1.5px 1.5px 0; width: calc(100% - 3px);
+  clip-path: polygon(calc(var(--cut) - 1px) 0, 100% 0, 100% 100%, 0 100%, 0 calc(var(--cut) - 1px));
+}
+/* 番号 01 02 … */
+body.ui-launcher .screen-gameSelect .game-card .cy-thumb::before {
+  content: counter(cyg, decimal-leading-zero); position: absolute; z-index: 1; right: 10px; top: 8px;
+  font: 800 13px/1 var(--cy-en); letter-spacing: .1em; color: #fff; padding: 5px 8px 4px;
+  background: rgba(10, 6, 30, .7); border: 1px solid rgba(70, 220, 255, .6); box-shadow: 0 0 8px rgba(70, 220, 255, .4);
+}
+body.ui-launcher .screen-gameSelect .gc-text { position: relative; padding: 12px 34px 16px 16px; gap: 6px; }
+body.ui-launcher .screen-gameSelect .gc-text h3 { font-size: 18px; font-weight: 800; color: #fff; }
+body.ui-launcher .screen-gameSelect .gc-text p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+body.ui-launcher .screen-gameSelect .gc-text::after {
+  content: '›'; position: absolute; right: 14px; top: 10px; font-size: 26px; line-height: 1; color: var(--cy-cyan);
+  opacity: .5; transition: transform .15s, opacity .15s;
+}
+body.ui-launcher .screen-gameSelect .game-card:hover, body.ui-launcher .screen-gameSelect .game-card:focus-visible { transform: translateY(-3px); }
+body.ui-launcher .screen-gameSelect .game-card:hover .cy-thumb svg, body.ui-launcher .screen-gameSelect .game-card:focus-visible .cy-thumb svg { filter: none; transform: scale(1.04); }
+body.ui-launcher .screen-gameSelect .game-card:hover .gc-text::after, body.ui-launcher .screen-gameSelect .game-card:focus-visible .gc-text::after { opacity: 1; transform: translateX(3px); text-shadow: 0 0 8px var(--cy-cyan); }
+
+/* 部屋・ルールの画面の大きな絵 */
+body.ui-launcher .game-hero { flex-direction: column; align-items: stretch; gap: 14px; }
+body.ui-launcher .game-hero .cy-thumb {
+  aspect-ratio: 16 / 7; border: 1px solid var(--cy-edge); box-shadow: 0 0 20px rgba(138, 92, 255, .3);
+  clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+}
+body.ui-launcher .game-hero .cy-thumb svg { filter: brightness(.92); }
+@media (max-width: 520px) {
+  body.ui-launcher .screen-gameSelect .game-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  body.ui-launcher .screen-gameSelect .game-card { --cut: 12px; }
+  body.ui-launcher .screen-gameSelect .gc-text { padding: 10px 22px 12px 11px; }
+  body.ui-launcher .screen-gameSelect .gc-text h3 { font-size: 15px; }
+  body.ui-launcher .screen-gameSelect .gc-text p { display: none; }
+  body.ui-launcher .screen-gameSelect .gc-text::after { right: 8px; font-size: 22px; }
+  body.ui-launcher .screen-gameSelect .game-card .cy-thumb::before { font-size: 11px; right: 6px; top: 6px; }
+}

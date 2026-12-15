@@ -76,6 +76,8 @@
     `<header class="screen-head"><button class="btn small back" ${backAttr}>← もどる</button>
      <div class="head-text"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}</div></header>`;
   const gameMark = (g, size = '') => `<div class="game-mark ${size}" style="--c:${esc(g.color || '#777')}">${esc(g.mark || g.title[0])}</div>`;
+  // ランチャー（サイバー風）のときはゲームの絵、ノートのときは文字のマーク
+  const gameFace = (g, size = '') => isLauncher() ? Art.thumb(g, `cy-thumb ${size}`) : gameMark(g, size);
   const statusBadge = (g) => g.status === 'open' ? '<span class="pill ok">遊べる</span>' : '<span class="pill">準備中</span>';
   const players = (g) => g.players[0] === g.players[1] ? `${g.players[0]}人` : `${g.players[0]}〜${g.players[1]}人`;
   const badge = (n) => (n > 0 ? `<span class="badge">${n > 99 ? '99+' : n}</span>` : '');
@@ -408,7 +410,7 @@
         <div class="game-grid">
           ${list.map((g) => `
             <button class="card game-card" data-go="roomMenu" data-params='${esc(JSON.stringify({ mode, gameId: g.id }))}'>
-              ${gameMark(g)}
+              ${gameFace(g)}
               <div class="gc-text"><h3>${esc(g.title)}</h3><p>${esc(g.summary || '')}</p>
               <div class="pills"><span class="pill">${players(g)}</span>${statusBadge(g)}</div></div>
             </button>`).join('') || '<p class="empty panel">まだゲームがないよ。</p>'}
@@ -421,7 +423,7 @@
     return {
       html: `${head(esc(g.title), `${MODE[mode]} ・ ${players(g)}`)}
         <section class="panel narrow">
-          <div class="game-hero">${gameMark(g, 'lg')}<p>${esc(g.summary || '')}</p></div>
+          <div class="game-hero">${gameFace(g, 'lg')}<p>${esc(g.summary || '')}</p></div>
           ${g.ownRoom && g.path ? `
           <button class="btn big primary" data-go="play" data-params='${esc(JSON.stringify({ mode, gameId }))}'>あそぶ</button>
           <p class="hint">${mode === 'near' && g.players[1] === 2 ? '1台のスマホを2人の間に置いて、交代で遊べるよ。' : '部屋づくりはゲームの中でやるよ。部屋IDを友達に教えてね。'}</p>` : `
@@ -557,7 +559,7 @@
         <div class="stage-bar"><b>${esc(g.title)}</b>
           ${isHost ? '<button class="btn small" data-lobby>ロビーにもどる</button>' : '<span class="muted">ホストがロビーにもどすまで遊べるよ</span>'}</div>
         ${src ? `<iframe class="stage-frame" src="${esc(src)}" allow="autoplay; fullscreen"></iframe>`
-          : `<div class="stage-empty panel narrow"><div class="game-hero">${gameMark(g, 'lg')}</div>
+          : `<div class="stage-empty panel narrow"><div class="game-hero">${gameFace(g, 'lg')}</div>
               <p class="lead">ゲームスタート！</p>
               <p>…なんだけど、このゲームはまだ置かれていません（準備中）。<br>ゲームを置いたら、ここで遊べるようになるよ。</p></div>`}`;
     }
@@ -734,7 +736,7 @@
     return {
       html: `${head(esc(g.title))}
         <section class="panel">
-          <div class="game-hero">${gameMark(g, 'lg')}<div><p>${esc(g.summary || '')}</p>
+          <div class="game-hero">${gameFace(g, 'lg')}<div><p>${esc(g.summary || '')}</p>
             <div class="pills"><span class="pill">${players(g)}</span>${g.modes.map((m) => `<span class="pill">${MODE[m]}</span>`).join('')}${statusBadge(g)}</div></div></div>
           <dl class="facts"><dt>元ネタ</dt><dd>${esc(g.origin || '―')}</dd></dl>
           <h3 class="section-title">ルール</h3>
