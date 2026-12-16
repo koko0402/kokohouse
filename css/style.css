@@ -665,3 +665,17 @@ body.ui-launcher .game-hero .cy-thumb svg { filter: brightness(.92); }
 body.ui-launcher .odai-item { border-bottom: 1px solid var(--cy-line); }
 body.ui-launcher .odai-name { color: var(--cy-pink); text-shadow: 0 0 8px rgba(255, 90, 217, .45); }
 body.ui-launcher .odai-item.mine .odai-text::before { color: var(--cy-cyan); border-radius: 0; }
+
+/* ---------- 部屋 ---------- */
+.or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; margin: 14px 0 4px; }
+.or::before, .or::after { content: ''; flex: 1; border-top: 1px dashed currentColor; opacity: .5; }
+.room-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.room-no { display: flex; flex-direction: column; }
+.room-no .room-code { font-size: 40px; letter-spacing: .12em; line-height: 1.1; }
+.room-head .hint:empty { display: none; }
+.room-head .hint { flex-basis: 100%; margin: 0; }
+.room-now { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.room-now > span { flex: 1 1 12em; }
+.screen-roomLobby .game-card.on { box-shadow: 0 0 0 3px var(--blue), 0 4px 12px rgba(0, 0, 0, .12); }
+.screen-roomLobby .game-card:disabled { cursor: default; opacity: .8; transform: none; }
+body.ui-launcher .screen-roomLobby .game-card.on { --edge: linear-gradient(100deg, var(--cy-pink), var(--cy-cyan)); filter: drop-shadow(0 0 10px rgba(255, 90, 217, .5)); }

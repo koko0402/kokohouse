@@ -96,19 +96,55 @@ function useKhIcon() {
 
 function khPrefill() {
   const me = window.KH && KH.me();
-  if (!me) return;
+  if (!me) return Promise.resolve(false);
   const name = el('nameInput');
   if (!name.value) name.value = me.name.slice(0, 12);
   el('khIconBtn').hidden = !me.icon;
-  if (!state.pendingAvatar && me.icon) useKhIcon();
+  if (state.pendingAvatar || !me.icon) return Promise.resolve(true);
+  return KH.smallIcon(CONFIG.AVATAR_SIZE).then(url => { if (url) setAvatar(url); return true; });
 }
 
-// 名前の画面に来たら、kokohouse の名前とアイコンを先に入れておく
+// 名前の画面に来たら、kokohouse の名前とアイコンを先に入れておく。
+// kokohouse の部屋から来たときは、そのまま「決定」まで進める
+let khAuto = false;
 const goToNameScreenOriginal = goToNameScreen;
 goToNameScreen = function () {
   goToNameScreenOriginal();
-  khPrefill();
+  khPrefill().then(ok => {
+    if (khAuto && ok && el('nameInput').value.trim()) { khAuto = false; setName(); }
+  });
 };
+
+/* ---------- kokohouse の部屋から来たとき（?khroom=1234&khhost=1） ----------
+   ホストは部屋を作って入る。ほかの人は、ホストが入るのを待ってから入る。 */
+function khAutoJoin() {
+  const q = new URLSearchParams(location.search);
+  const id = q.get('khroom');
+  if (!/^[0-9]{4}$/.test(id || '')) return;
+  const host = q.get('khhost') === '1';
+  el('roomIdInput').value = id;
+  const hint = document.querySelector('#screen-enter .hint');
+  const say = t => { if (hint) hint.textContent = t; };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  waitForAuth().then(async () => {
+    // 再読みこみで同じ部屋にもどれたなら、何もしない
+    for (let i = 0; i < 25 && state.roomId && !state.joined; i++) await sleep(200);
+    if (state.joined) return;
+    khAuto = true;
+    if (host) { say('部屋を作ってるよ…'); enterRoom(); return; }
+    say('ホストが部屋に入るのを待ってるよ…');
+    for (let i = 0; i < 40; i++) {
+      const snap = await db.ref('rooms/' + id).once('value').catch(() => null);
+      const data = snap && snap.val();
+      const g = data && data.gameData;
+      if (g && data.players && data.players[g.hostId]) { enterRoom(); return; }
+      await sleep(1500);
+    }
+    khAuto = false;
+    say('ホストが見つからなかったよ。「入室する」を押して入ってね');
+  });
+}
 
 Object.assign(ACTIONS, {
   toggleHideNumber: toggleHideNumber,
@@ -122,3 +158,4 @@ if (window.KH && KH.odai('ito').length) {
   document.querySelectorAll('[data-kh-only]').forEach(b => { b.hidden = false; });
 }
 paintSecrets();
+khAutoJoin();

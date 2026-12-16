@@ -78,15 +78,28 @@ const Online = (() => {
     conn.on('error', () => set('通信エラー'));
   }
 
-  async function host() {
+  async function host(fixed) {
     set('準備中…');
     try { await load(); } catch (e) { return set('部品を読み込めなかった。ネットにつながってるか確認して'); }
-    code = newCode(); api.me = 0;
+    code = fixed || newCode(); api.me = 0;
     peer = new Peer(peerId(code));
     peer.on('open', () => { set('友達を待ってる…'); refresh(); });
     // 入り直してきたときは古い接続を捨てて、新しい方をつなぐ
     peer.on('connection', c => { if (conn) conn.close(); wire(c); });
     peer.on('error', e => set(e.type === 'unavailable-id' ? 'そのコードは使われてる。もう一度「部屋を作る」を押して' : '接続できなかった(' + e.type + ')'));
+  }
+
+  // kokohouse の部屋から来たときは、ホストの準備が遅れても何回か入り直す
+  let watching = false;
+  async function joinRetry(c, n = 0) {
+    await join(c);
+    if (!peer) return;
+    peer.on('error', e => {
+      if (e.type === 'peer-unavailable' && n < 8) {
+        set(`相手の準備を待ってる…（${n + 1}）`);
+        setTimeout(() => { try { peer.destroy(); } catch (x) {} peer = null; joinRetry(c, n + 1); }, 1500);
+      }
+    });
   }
 
   async function join(c) {
@@ -118,6 +131,7 @@ const Online = (() => {
       return;
     }
     box.style.borderStyle = 'dashed'; box.style.padding = '10px 12px';
+    if (watching) { box.innerHTML = `<div class="note" style="margin:0"><b>見てるだけ</b>　${status}</div>`; return; }
     if (api.active) {
       box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:6px">${person(0)}<span style="opacity:.6">vs</span>${person(1)}</div>
         <div class="note" style="margin:0"><b>オンライン中</b>　${status}</div>`;
@@ -155,12 +169,22 @@ const Online = (() => {
     });
     box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'o-code') join(e.target.value); });
     refresh();
-    const q = new URLSearchParams(location.search).get('room');
-    if (q) join(q);
+    // kokohouse の部屋から来たとき：?khhost=コード ならそのコードで部屋を作る、?room=コード なら入る
+    const sp = new URLSearchParams(location.search);
+    const kh = (sp.get('khhost') || '').toUpperCase();
+    if (sp.get('khwatch')) {
+      set('このゲームは2人用。部屋の最初の2人（ホストと2番目に入った人）が対戦してるよ');
+      watching = true; refresh();
+      return;
+    }
+    if (/^[A-Z0-9]{4}$/.test(kh)) { host(kh); return; }
+    const q = sp.get('room');
+    if (q) joinRetry(q);
   };
 
   // 今この端末で操作していいか。turn() が null なら誰でも操作できる
   api.canAct = () => {
+    if (watching) return false;
     if (!api.active) return !peer || api.me === 0 && !conn; // 相手を待ってる間は1台モードのまま
     const t = cfg.turn();
     return t === null || t === api.me;

@@ -41,6 +41,7 @@
 | `js/data/news.js` | **お知らせ**（アプデ情報。タイトル画面の「お知らせ」に出る） |
 | `js/app.js` | 画面たち |
 | `js/store.js` | データ置き場（オンライン化のときはここを差し替える） |
+| `js/room-live.js` | 部屋（みんなで入って、ホストがゲームをえらぶ）。Supabase Realtime の presence だけで動く |
 | `js/kh-bridge.js` | ゲームから kokohouse の名前・アイコン・お題箱を読む部品（`KH.me()` など） |
 | `js/data/odai.js` | お題箱の最初から入っているお題（〇〇 は参加者の名前になる） |
 | `js/icon-editor.js` | 絵をつくる道具（アイコン・じこしょうかい共通：自分で描く / 写真） |

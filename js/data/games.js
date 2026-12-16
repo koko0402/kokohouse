@@ -15,10 +15,13 @@
  *  path     : ゲーム本体のHTML（例 'games/xxx/index.html'）。公開ずみのゲームならそのURLでもOK。null なら「準備中」表示
  *  ownRoom  : true なら、部屋づくりはゲームの中でやる（kokohouse の部屋は使わず、すぐゲームを開く）
  *  odai     : true なら「お題箱」に出す（お題は js/data/odai.js）
+ *  roomKind : kokohouse の部屋からゲームの部屋へ入る方法
+ *             'ito'（4けたの部屋ID） / 'wau'（6文字の部屋ID） / 'peer2'（2人用・オンラインはホストと2番目の人）
  */
 window.GAMES = [
   {
     id: 'ito',
+    roomKind: 'ito',
     title: 'ito',
     mark: 'い',
     color: '#e0607e',
@@ -41,6 +44,7 @@ window.GAMES = [
   },
   {
     id: 'barricade',
+    roomKind: 'peer2',
     title: 'バリケード',
     mark: '壁',
     color: '#c0703a',
@@ -63,6 +67,7 @@ window.GAMES = [
   },
   {
     id: 'connections',
+    roomKind: 'peer2',
     title: '橋つなぎ',
     mark: '橋',
     color: '#4f86c6',
@@ -82,6 +87,7 @@ window.GAMES = [
   },
   {
     id: 'kieru-sanmoku',
+    roomKind: 'peer2',
     title: '消える三目並べ',
     mark: '〇',
     color: '#7bbf5a',
@@ -101,6 +107,7 @@ window.GAMES = [
   },
   {
     id: 'what-about-you',
+    roomKind: 'wau',
     title: 'そういうお前はどうなんだ',
     mark: '？',
     color: '#3a3a4a',

@@ -12,6 +12,7 @@ import { joinRoomSession } from "./core/session.js";
 import { secureAction, handleAction } from "./core/actions.js";
 import { compressImageFile } from "./core/utils.js";
 import { ICON_SIZE } from "./core/constants.js";
+import { khRoomId, khAutoJoin } from "./kokohouse.js";
 import { renderApp } from "./ui/render.js";
 import { showNotification } from "./ui/notify.js";
 import { closeOverlay, showCardZoom, showPlayerDetail, showDrawPad } from "./ui/overlay.js";
@@ -20,6 +21,12 @@ import { sfx, unlock, isMuted, setMuted } from "./ui/sound.js";
 onAuthStateChanged(auth, async (user) => {
   if (user) {
     state.currentUser = user;
+    // kokohouse の部屋から来たときは、その部屋に自動で入る
+    if (khRoomId) {
+      try { if (await khAutoJoin(user)) return; } catch (e) { console.error(e); }
+      renderApp(true);
+      return;
+    }
     const savedRoomId = loadSession();
     if (savedRoomId) {
       const snap = await getDoc(roomDoc(savedRoomId)).catch(() => null);

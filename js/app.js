@@ -305,7 +305,7 @@
           <div class="splash">${esc(splash)}</div>
         </div>
         <nav class="menu">
-          <button class="btn big" data-go="playMode">プレイ</button>
+          <button class="btn big" data-go="room">プレイ<span data-room-chip></span></button>
           <button class="btn big" data-go="guide">ゲーム説明</button>
           <button class="btn big" data-go="odai">お題箱</button>
           <div class="row">
@@ -371,7 +371,7 @@
           <h1 class="cy-logo">KOKOHOUSE</h1>
           <div class="cy-core">${CY_RING}</div>
           <nav class="cy-menu" aria-label="メニュー">
-            <button class="btn cy-play" data-go="playMode">プレイ</button>
+            <button class="btn cy-play" data-go="room">プレイ</button>
             <button class="btn" data-go="guide">ゲーム説明</button>
             <button class="btn" data-go="odai">お題箱</button>
             <button class="btn" data-go="settings">設定</button>
@@ -439,13 +439,30 @@
   // 自分で部屋を持っているゲームを、そのまま大きく開く
   // ゲームに「近く / オンライン」を伝える（ito は近くのとき数字をかくす）
   const withMode = (path, mode) => mode ? `${path}${path.includes('?') ? '&' : '?'}mode=${encodeURIComponent(mode)}` : path;
-  Screens.play = ({ gameId, mode }) => {
+  // kokohouse の部屋から入るときの、ゲームのURL（ゲームの部屋にそのまま入るための印をつける）
+  function roomSrc(g) {
+    const r = Room.get(), host = r.isHost ? 1 : 0;
+    const add = (q) => `${g.path}${g.path.includes('?') ? '&' : '?'}${q}`;
+    const mode = `mode=${encodeURIComponent(r.mode)}`;
+    if (g.roomKind === 'ito') return add(`${mode}&khroom=${Room.gameRoomId('digits4')}&khhost=${host}`);
+    if (g.roomKind === 'wau') return add(`${mode}&khroom=${Room.gameRoomId('chars6')}&khhost=${host}`);
+    if (g.roomKind === 'peer2') {
+      if (r.mode === 'near') return add(mode); // 同じ場所なら1台で遊ぶ
+      const seat = Room.seat(), id = Room.gameRoomId('chars4');
+      if (seat === 0) return add(`${mode}&khhost=${id}`);
+      if (seat === 1) return add(`${mode}&room=${id}`);
+      return add(`${mode}&khwatch=1`);
+    }
+    return add(mode);
+  }
+  Screens.play = ({ gameId, mode, room }) => {
     const g = gameById(gameId);
+    const src = room ? roomSrc(g) : withMode(g.path, mode);
     return {
       html: `<div class="stage">
-          <div class="stage-bar"><button class="btn small" data-back>← もどる</button><b>${esc(g.title)}</b>
+          <div class="stage-bar"><button class="btn small" data-back>${room ? '← 部屋' : '← もどる'}</button><b>${esc(g.title)}</b>
             <button class="btn small" data-go="guideDetail" data-params='${esc(JSON.stringify({ gameId }))}'>ルール</button></div>
-          <iframe class="stage-frame" src="${esc(withMode(g.path, mode))}" title="${esc(g.title)}" allow="autoplay; fullscreen; clipboard-write"></iframe>
+          <iframe class="stage-frame" src="${esc(src)}" title="${esc(g.title)}" allow="autoplay; fullscreen; clipboard-write"></iframe>
         </div>`,
     };
   };
@@ -749,7 +766,7 @@
           ${vids.length ? `<div class="list">${vids.map((v) => `<a class="list-item clickable" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">▶ <span class="li-main">${esc(v.title || v.url)}</span><span class="li-side">ひらく</span></a>`).join('')}</div>` : '<p class="muted">まだないよ。</p>'}
         </section>
         <div class="row wrap">
-          ${g.modes.map((m) => `<button class="btn primary" data-go="roomMenu" data-params='${esc(JSON.stringify({ mode: m, gameId }))}'>${MODE[m]}で遊ぶ</button>`).join('')}
+          <button class="btn primary" data-go="room">部屋に入って遊ぶ</button>
           <button class="btn" data-go="guide" data-params='${esc(JSON.stringify({ tab: 'feedback', gameId }))}'>改善案を送る</button>
         </div>`,
     };
@@ -848,6 +865,138 @@
   };
 
   /* ---------- メール ---------- */
+  /* ---------- 部屋（作る / 入る） ---------- */
+  // 部屋に入って、ホストがゲームをえらぶ。ゲームが終わっても部屋はそのまま。
+  Screens.room = () => {
+    if (Room.get().code) return Screens.roomLobby();
+    const fromUrl = new URLSearchParams(location.search).get('room') || '';
+    return {
+      html: `${head('部屋', 'みんなで同じ部屋に入って、ゲームをえらぶよ')}
+        <section class="panel narrow">
+          <button class="btn big primary" data-create>部屋を作る</button>
+          <div class="or"><span>または</span></div>
+          <label class="field"><span>部屋の番号（4けた）</span>
+            <input class="input code-input" inputmode="numeric" maxlength="4" placeholder="0000" data-code value="${esc(fromUrl.replace(/\D/g, '').slice(0, 4))}"></label>
+          <button class="btn big" data-join>入る</button>
+          <p class="hint">部屋を作ったら、番号か招待リンクを友達に送ってね。いっしょに遊ぶゲームは部屋の中でえらべるよ。</p>
+        </section>`,
+      mount(el) {
+        const input = $('[data-code]', el);
+        const go = (p) => p.then(() => App.replace('roomLobby')).catch((e) => toast(e.message, 'ng'));
+        $('[data-create]', el).onclick = () => go(Room.create());
+        const join = () => go(Room.join(input.value));
+        $('[data-join]', el).onclick = join;
+        input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, 4); });
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
+      },
+    };
+  };
+
+  Screens.roomLobby = () => {
+    let off = null;
+    const fits = (g, n) => n >= g.players[0] && n <= g.players[1];
+    const paint = (el) => {
+      const r = Room.get(), meId = Store.me().id;
+      if (!r.code) { App.replace('room'); return; }
+      $('[data-code-big]', el).textContent = r.code;
+      $('[data-status]', el).textContent = r.status === 'in' ? '' : r.status === 'error' ? 'つながらないよ。ネットを確認してね' : 'つないでる…';
+      $('[data-members]', el).innerHTML = r.members.map((m, i) => `
+        <li class="member${m.key === meId ? ' me' : ''}">${icon(m, 40)}<span class="m-name">${esc(m.name)}<span class="tag">#${esc(m.tag)}</span></span>${i === 0 ? '<span class="pill host">ホスト</span>' : ''}</li>`).join('')
+        || '<li class="muted">つないでる…</li>';
+      $('[data-count]', el).textContent = `${r.members.length}人`;
+      // 近く / オンライン
+      const mode = $('[data-mode]', el);
+      mode.innerHTML = r.isHost
+        ? ['near', 'online'].map((m) => `<button class="chip${r.mode === m ? ' on' : ''}" data-set-mode="${m}">${m === 'near' ? 'みんな同じ場所（近く）' : 'はなれてる（オンライン）'}</button>`).join('')
+        : `<span class="muted">${r.mode === 'near' ? 'みんな同じ場所（近く）' : 'はなれてる（オンライン）'}</span>`;
+      // いま遊んでいるゲーム
+      const now = $('[data-now]', el), g = r.game && gameById(r.game);
+      now.hidden = !g;
+      if (g) now.innerHTML = `<span>いま <b>${esc(g.title)}</b> であそんでるよ</span>
+          <button class="btn small primary" data-room-play>参加する</button>
+          ${r.isHost ? '<button class="btn small" data-room-end>みんなを部屋にもどす</button>' : ''}`;
+      // ゲーム
+      const n = r.members.length;
+      $('[data-pick-hint]', el).textContent = r.isHost ? 'えらぶと、部屋のみんなの画面でそのゲームが始まるよ' : 'ゲームはホストがえらぶよ';
+      $('[data-games]', el).innerHTML = GAMES.filter((x) => x.status === 'open' && x.path).map((x) => `
+        <button class="card game-card${r.game === x.id ? ' on' : ''}" ${r.isHost ? `data-pick="${esc(x.id)}"` : 'disabled'}>
+          ${gameFace(x)}
+          <div class="gc-text"><h3>${esc(x.title)}</h3>
+          <div class="pills"><span class="pill${fits(x, n) ? '' : ' warn'}">${players(x)}</span>${x.modes.includes(r.mode) ? '' : `<span class="pill warn">${r.mode === 'near' ? 'オンライン向け' : '近く向け'}</span>`}</div></div>
+        </button>`).join('');
+    };
+    return {
+      html: `${head('部屋', 'ゲームをえらんで、みんなで遊ぼう')}
+        <section class="panel room-head">
+          <div class="room-no"><span class="muted small">部屋の番号</span><b class="room-code" data-code-big></b></div>
+          <div class="row"><button class="btn small" data-invite>招待リンクをコピー</button><button class="btn small danger" data-room-leave>部屋を出る</button></div>
+          <p class="hint" data-status></p>
+        </section>
+        <section class="panel">
+          <h3 class="section-title">メンバー <span class="muted small" data-count></span></h3>
+          <ul class="members" data-members></ul>
+          <h3 class="section-title">遊ぶ場所</h3>
+          <div class="chips" data-mode></div>
+        </section>
+        <div class="room-now panel" data-now hidden></div>
+        <h3 class="section-title">ゲームをえらぶ</h3>
+        <p class="hint" data-pick-hint></p>
+        <div class="game-grid" data-games></div>`,
+      mount(el) {
+        paint(el);
+        off = Room.onChange(() => paint(el));
+        el.addEventListener('click', async (e) => {
+          const pick = e.target.closest('[data-pick]');
+          if (pick) {
+            const g = gameById(pick.dataset.pick), n = Room.get().members.length;
+            if (!fits(g, n) && !(await confirmBox(`${g.title} は ${players(g)} のゲームだよ。いまは ${n}人。それでも始める？`, { ok: '始める' }))) return;
+            Room.setGame(g.id);
+            return;
+          }
+          const m = e.target.closest('[data-set-mode]');
+          if (m) { Room.setMode(m.dataset.setMode); return; }
+          if (e.target.closest('[data-room-play]')) { App.go('play', { gameId: Room.get().game, room: true }); return; }
+          if (e.target.closest('[data-room-end]')) { Room.setGame(null); return; }
+          if (e.target.closest('[data-invite]')) {
+            const url = `${location.origin}${location.pathname}?room=${Room.get().code}`;
+            (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('招待リンクをコピーしたよ', 'ok'), () => toast(url));
+            return;
+          }
+          if (e.target.closest('[data-room-leave]')) {
+            if (!(await confirmBox('部屋を出る？'))) return;
+            await Room.leave();
+            App.reset('title');
+          }
+        });
+      },
+      unmount() { if (off) off(); },
+    };
+  };
+
+  // ホストがゲームをえらんだら、部屋のみんなの画面でそのゲームを開く。部屋にもどしたら閉じる。
+  (function followRoom() {
+    let known = null, launched = 0;
+    const top = () => App.stack[App.stack.length - 1] || {};
+    Room.onChange((r) => {
+      if (!r.code) { known = null; return; }
+      if (r.code !== known) {
+        if (!r.host) return;
+        known = r.code; launched = r.round; // 途中から入った人は、自分で「参加する」を押す
+        return;
+      }
+      const t = top(), inRoom = t.name === 'roomLobby' || (t.name === 'play' && t.params.room);
+      if (r.game && r.round !== launched) {
+        launched = r.round;
+        const g = gameById(r.game);
+        if (t.name === 'play' && t.params.room) App.replace('play', { gameId: r.game, room: true });
+        else if (inRoom) App.go('play', { gameId: r.game, room: true });
+        else toast(`部屋で ${g.title} がはじまったよ。プレイから参加してね`);
+        return;
+      }
+      if (!r.game && t.name === 'play' && t.params.room) { App.back(); toast('部屋にもどったよ'); }
+    });
+  })();
+
   /* ---------- お題箱 ---------- */
   // お題が必要なゲームのお題の案を置いておく場所。〇〇 は参加者の名前に入れかわる。
   const ODAI_GAMES = () => GAMES.filter((g) => g.odai);
@@ -1268,7 +1417,20 @@
   Store.onChange(() => { applySettings(); App.refresh(); });
   applySettings();
   App.reset(Store.me() ? 'title' : 'welcome');
-  window.kokohouse = { App, Store };
+  window.kokohouse = { App, Store, Room };
+  // 部屋に入ったまま再読みこみしたら、同じ部屋にもどる。招待リンク（?room=1234）なら部屋の画面へ
+  const openInvite = () => {
+    const t = App.stack[App.stack.length - 1] || {};
+    if (Store.me() && new URLSearchParams(location.search).get('room') && !['room', 'roomLobby', 'play'].includes(t.name)) App.go('room');
+  };
+  if (Store.me()) {
+    // 部屋にいたまま再読みこみしたら、部屋の画面にもどる
+    Room.resume().then((back) => {
+      const t = App.stack[App.stack.length - 1] || {};
+      if (back && t.name === 'title') App.go('roomLobby');
+    });
+    openInvite();
+  }
 
   // Googleから戻ってきたときの処理
   Auth.start().then(async (r) => {
@@ -1287,5 +1449,6 @@
     } else if (r.kind === 'error') {
       toast(`ログインでエラー：${r.message}`, 'ng');
     }
+    openInvite(); // ログインで画面がタイトルにもどっても、招待リンクなら部屋の画面へ
   });
 })();
