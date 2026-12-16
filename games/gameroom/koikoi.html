@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2d1f1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>花札こいこい</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  /* 座布団の上 */
+  :root, :root:not([data-theme="light"]) { --felt: #6e1f2a; --felt2: #4a121b; --gold: #ffd27a; }
+  body { background: radial-gradient(circle at 50% 40%, #8a2c38, #3a0d14 75%); }
+  .hf { width: 44px; height: 68px; border-radius: 4px; border: 2px solid #1d1410; background: var(--m); position: relative; flex: none; padding: 0; overflow: hidden; color: #fff; font: inherit; box-shadow: 0 2px 0 rgba(0,0,0,.4); }
+  .hf .mo { position: absolute; top: 2px; left: 3px; font-size: 11px; font-weight: 800; text-shadow: 0 1px 0 rgba(0,0,0,.5); }
+  .hf .fl { position: absolute; right: -6px; bottom: -8px; font-size: 30px; opacity: .55; }
+  .hf .hk { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 15px; }
+  .hf .hk.l { background: #d9302c; color: #ffe9a0; box-shadow: 0 0 0 2px #ffe9a0; }
+  .hf .hk.t { background: #fff6e0; color: #2a1a10; }
+  .hf .tz { position: absolute; left: 50%; top: 12px; transform: translateX(-50%) rotate(-8deg); width: 12px; height: 44px; border-radius: 2px; }
+  .hf .tz.r { background: #d52d2d; } .hf .tz.b { background: #2c56b8; }
+  .hf .tz i { position: absolute; left: 1px; right: 1px; top: 6px; font-style: normal; font-size: 8px; color: #fff; writing-mode: vertical-rl; }
+  .hf.back { background: repeating-linear-gradient(45deg, #2a1a12 0 6px, #3a2418 6px 12px); }
+  button.hf { cursor: pointer; }
+  button.hf:disabled { cursor: default; filter: brightness(.6); }
+  button.hf.on, .hf.hot { outline: 3px solid var(--gold); }
+  .field { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; background: rgba(0,0,0,.2); border-radius: 14px; padding: 10px; min-height: 90px; margin: 8px 0; }
+  .gets { display: flex; flex-wrap: wrap; gap: 8px; }
+  .gets .grp { display: flex; padding-right: 14px; }
+  .gets .grp .hf { width: 26px; height: 40px; margin-right: -12px; }
+  .gets .grp .hf .hk { width: 18px; height: 18px; font-size: 10px; }
+  .gets .grp .hf .tz { width: 7px; height: 26px; top: 6px; } .gets .grp .hf .tz i, .gets .grp .hf .fl { display: none; } .gets .grp .hf .mo { font-size: 8px; }
+  .yaku { font-size: 13px; color: var(--gold); }
+  .score { display: flex; justify-content: space-between; font-size: 14px; }
+  .hand { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+// 48枚：月ごとに4枚。種類 L=光 T=タネ R=赤短 B=青短 Z=短冊 K=カス
+const MONTH = [
+  ['松', '#2f6b3a', '🌲', ['L鶴', 'R', 'K', 'K']], ['梅', '#b8384a', '🌸', ['T鶯', 'R', 'K', 'K']], ['桜', '#d77a97', '🌸', ['L幕', 'R', 'K', 'K']],
+  ['藤', '#6b4f9e', '🪻', ['T鳥', 'Z', 'K', 'K']], ['菖蒲', '#3b5aa8', '💠', ['T橋', 'Z', 'K', 'K']], ['牡丹', '#a8243c', '🌺', ['T蝶', 'B', 'K', 'K']],
+  ['萩', '#9a4a2c', '🍂', ['T猪', 'Z', 'K', 'K']], ['芒', '#8c7a4a', '🌾', ['L月', 'T雁', 'K', 'K']], ['菊', '#c9952a', '🌼', ['T盃', 'B', 'K', 'K']],
+  ['紅葉', '#c2461f', '🍁', ['T鹿', 'B', 'K', 'K']], ['柳', '#557a4a', '🌿', ['L雨', 'T燕', 'Z', 'K']], ['桐', '#6e4a6e', '🍃', ['L鳳', 'K', 'K', 'K']],
+];
+const CARD = []; MONTH.forEach((m, mo) => m[3].forEach(k => CARD.push({ mo, k: k[0], nm: k.slice(1) })));
+const mon = c => CARD[c].mo;
+const find = (mo, nm) => CARD.findIndex(c => c.mo === mo && c.nm === nm);
+const RAIN = find(10, '雨'), SAKE = find(8, '盃'), MAKU = find(2, '幕'), TSUKI = find(7, '月');
+const INO = [find(6, '猪'), find(9, '鹿'), find(5, '蝶')];
+function hf(c, o = {}) {
+  if (c === null) return `<div class="hf back"></div>`;
+  const C = CARD[c], m = MONTH[C.mo], tag = o.a ? 'button' : 'div';
+  const mid = C.k === 'L' ? `<span class="hk l">${C.nm}</span>` : C.k === 'T' ? `<span class="hk t">${C.nm}</span>`
+    : C.k === 'R' ? '<span class="tz r"><i>あかよ</i></span>' : C.k === 'B' ? '<span class="tz b"><i>あを</i></span>' : C.k === 'Z' ? '<span class="tz r"></span>' : '';
+  return `<${tag} class="hf${o.on ? ' on' : ''}${o.hot ? ' hot' : ''}" style="--m:${m[1]}"${o.a ? ` data-a="${o.a}"` : ''}${o.dis ? ' disabled' : ''} title="${m[0]}"><span class="mo">${C.mo + 1}${m[0]}</span><span class="fl">${m[2]}</span>${mid}</${tag}>`;
+}
+// 役
+function yaku(g) {
+  const L = g.filter(c => CARD[c].k === 'L'), T = g.filter(c => CARD[c].k === 'T'), K = g.filter(c => CARD[c].k === 'K');
+  const tan = g.filter(c => 'RBZ'.includes(CARD[c].k)), R = g.filter(c => CARD[c].k === 'R'), B = g.filter(c => CARD[c].k === 'B');
+  const out = [];
+  const rain = L.includes(RAIN);
+  if (L.length === 5) out.push(['五光', 10]);
+  else if (L.length === 4) out.push(rain ? ['雨四光', 7] : ['四光', 8]);
+  else if (L.length === 3 && !rain) out.push(['三光', 5]);
+  if (INO.every(c => g.includes(c))) out.push(['猪鹿蝶', 5 + T.length - 3]);
+  if (g.includes(SAKE) && g.includes(MAKU)) out.push(['花見で一杯', 5]);
+  if (g.includes(SAKE) && g.includes(TSUKI)) out.push(['月見で一杯', 5]);
+  if (R.length === 3 && B.length === 3) out.push(['赤短・青短', 10 + tan.length - 6]);
+  else { if (R.length === 3) out.push(['赤短', 5 + tan.length - 3]); if (B.length === 3) out.push(['青短', 5 + tan.length - 3]); }
+  if (T.length >= 5) out.push(['タネ', T.length - 4]);
+  if (tan.length >= 5) out.push(['タン', tan.length - 4]);
+  if (K.length >= 10) out.push(['カス', K.length - 9]);
+  return out;
+}
+const pts = g => yaku(g).reduce((a, y) => a + y[1], 0);
+const ROUNDS = 6;
+function deal(S) {
+  let deck, field;
+  do { deck = Kit.shuffle(Kit.range(48)); field = deck.splice(-8); }
+  while (Kit.range(12).some(m => field.filter(c => mon(c) === m).length === 4));
+  S.hand = [deck.splice(-8), deck.splice(-8)].map(h => h.sort((a, b) => a - b));
+  S.field = field; S.deck = deck; S.got = [[], []]; S.koi = [0, 0]; S.base = [0, 0];
+  S.p = S.oya; S.phase = 'play'; S.sel = null; S.drawn = null; S.res = null;
+}
+function take(S, p, c, t) {
+  // 場に同じ月が3枚あったら、ぜんぶ取れる
+  const same = S.field.filter(f => mon(f) === mon(c));
+  const grab = same.length === 3 ? same : [t];
+  S.field = S.field.filter(f => !grab.includes(f));
+  S.got[p].push(c, ...grab);
+}
+function afterPlay(S, p) {
+  // 山から1枚めくる
+  const c = S.deck.pop(), m = S.field.filter(f => mon(f) === mon(c));
+  if (m.length === 2) { S.drawn = c; S.phase = 'pickdraw'; return; }
+  if (m.length) take(S, p, c, m[0]); else S.field.push(c);
+  checkYaku(S, p);
+}
+function checkYaku(S, p) {
+  const now = pts(S.got[p]);
+  if (now > S.base[p]) {
+    S.base[p] = now;
+    if (!S.hand[p].length) return finish(S, p, now);
+    S.phase = 'koi'; return;
+  }
+  nextTurn(S);
+}
+function nextTurn(S) {
+  S.p = 1 - S.p; S.phase = 'play'; S.sel = null; S.drawn = null;
+  if (!S.hand[0].length && !S.hand[1].length) { S.res = { w: null, n: 0, why: '手札がなくなって引き分け' }; S.phase = 'end'; S.oya = 1 - S.oya; }
+}
+function finish(S, p, n) {
+  const dbl = S.koi[1 - p] ? 2 : 1; // 相手がこいこいしていたら倍
+  const v = n * dbl;
+  S.total[p] += v; S.res = { w: p, n: v, y: yaku(S.got[p]), why: dbl > 1 ? '相手がこいこいしていたので倍' : '' };
+  S.phase = 'end'; S.oya = p;
+}
+Kit.start({
+  id: 'koikoi', title: '花札こいこい', min: 2, max: 2, hidden: true,
+  setup: () => { const S = { oya: 0, total: [0, 0], round: 1 }; deal(S); return S; },
+  actor: S => (S.phase === 'end' || S.phase === 'over' ? null : S.p),
+  move(S, p, a) {
+    if (a.t === 'next' && S.phase === 'end') {
+      if (S.round >= ROUNDS) { S.phase = 'over'; return; }
+      S.round++; deal(S); return;
+    }
+    if (p !== S.p) return;
+    if (S.phase === 'koi') {
+      if (a.t === 'koi') { S.koi[p]++; nextTurn(S); return; }
+      if (a.t === 'stop') { finish(S, p, S.base[p]); return; }
+      return;
+    }
+    if (S.phase === 'pickdraw' && a.t === 'f') {
+      if (!S.field.includes(a.v) || mon(a.v) !== mon(S.drawn)) return;
+      take(S, p, S.drawn, a.v); S.drawn = null; S.phase = 'play';
+      return checkYaku(S, p);
+    }
+    if (S.phase !== 'play') return;
+    if (a.t === 'h') {
+      if (!S.hand[p].includes(a.v)) return;
+      const m = S.field.filter(f => mon(f) === mon(a.v));
+      if (m.length === 2) { S.sel = S.sel === a.v ? null : a.v; return; }
+      S.hand[p].splice(S.hand[p].indexOf(a.v), 1); S.sel = null;
+      if (m.length) take(S, p, a.v, m[0]); else S.field.push(a.v);
+      return afterPlay(S, p);
+    }
+    if (a.t === 'f' && S.sel !== null && S.field.includes(a.v) && mon(a.v) === mon(S.sel)) {
+      S.hand[p].splice(S.hand[p].indexOf(S.sel), 1);
+      take(S, p, S.sel, a.v); S.sel = null;
+      return afterPlay(S, p);
+    }
+  },
+  view(S, me) {
+    const mine = me !== null && me !== undefined ? me : null, my = mine !== null && mine === S.p && S.phase !== 'end' && S.phase !== 'over';
+    const opp = mine === null ? 1 : 1 - mine;
+    const pick = !my ? null : S.phase === 'pickdraw' ? S.drawn : S.phase === 'play' ? S.sel : null;
+    const gets = p => {
+      const grp = ['L', 'T', 'RBZ', 'K'].map(k => S.got[p].filter(c => k.includes(CARD[c].k)));
+      const y = yaku(S.got[p]);
+      return `<div class="gets">${grp.map(g => (g.length ? `<div class="grp">${g.map(c => hf(c)).join('')}</div>` : '')).join('')}</div>${y.length ? `<div class="yaku">${y.map(v => `${v[0]} ${v[1]}点`).join('・')}</div>` : ''}`;
+    };
+    const field = S.field.map(c => hf(c, { a: pick !== null && mon(c) === mon(pick) ? `f:${c}` : '', hot: pick !== null && mon(c) === mon(pick) })).join('');
+    const top = `<div class="zone"><h2>${Kit.who(opp)}<small> 手札${S.hand[opp].length}枚${S.koi[opp] ? `・こいこい${S.koi[opp]}回` : ''}</small></h2>${gets(opp)}</div>`;
+    let center = `<div class="field">${field || '<span class="sub">場は空っぽ</span>'}</div><p class="sub" style="text-align:center">山 ${S.deck.length}枚・${S.round}/${ROUNDS}月目・親は${Kit.esc(Kit.name(S.oya))}</p>`;
+    if (S.phase === 'pickdraw') center = `<p class="say" style="text-align:center">山から ${MONTH[mon(S.drawn)][0]} をめくった。${my ? 'どっちを取る？' : ''}</p><div class="row" style="justify-content:center">${hf(S.drawn)}</div>` + center;
+    let ctl = '';
+    if (my && S.phase === 'koi') ctl = `<p class="say" style="text-align:center">役ができた！（${S.base[S.p]}点）</p><div class="choices" style="justify-content:center"><button class="choice on" data-a="stop">勝負（ここでやめる）</button><button class="choice" data-a="koi">こいこい（続ける）</button></div>`;
+    else if (!my && S.phase === 'koi') ctl = `<p class="say" style="text-align:center">${Kit.esc(Kit.name(S.p))}が考え中…</p>`;
+    if (S.phase === 'end') {
+      const r = S.res;
+      ctl = `<div class="zone"><p class="say">${r.w === null ? Kit.esc(r.why) : `${Kit.esc(Kit.name(r.w))}が ${r.n}点 ${r.why ? `（${Kit.esc(r.why)}）` : ''}`}</p>${r.y ? `<div class="yaku">${r.y.map(v => `${v[0]} ${v[1]}点`).join('・')}</div>` : ''}<div class="choices"><button class="choice on" data-a="next">${S.round >= ROUNDS ? 'けっかを見る' : '次の月へ'}</button></div></div>`;
+    }
+    if (S.phase === 'over') ctl = `<div class="zone"><p class="say">${S.total[0] === S.total[1] ? '引き分け' : `${Kit.esc(Kit.name(S.total[0] > S.total[1] ? 0 : 1))}の勝ち`}（${S.total[0]} 対 ${S.total[1]}）</p><div class="choices"><button class="choice on" data-a="__new">もう一回</button></div></div>`;
+    const hand = mine !== null ? `<div class="zone${my ? ' now' : ''}"><h2>${Kit.who(mine)}<small> の手札${S.koi[mine] ? `・こいこい${S.koi[mine]}回` : ''}</small></h2><div class="hand">${S.hand[mine].map(c => hf(c, { a: my && S.phase === 'play' ? `h:${c}` : '', on: S.sel === c })).join('')}</div>${gets(mine)}</div>` : '';
+    return `<div class="score"><span>${Kit.who(0)} ${S.total[0]}点</span><span>${Kit.who(1)} ${S.total[1]}点</span></div>${top}${center}${ctl}${hand}`;
+  },
+  status(S) {
+    if (S.phase === 'over') return 'おしまい';
+    if (S.phase === 'end') return `${S.round}月目おわり`;
+    return `${Kit.who(S.p)}の番${S.phase === 'pickdraw' ? '<span class="sub">（めくった札で取る札をえらぶ）</span>' : S.sel !== null ? '<span class="sub">（場の札をえらぶ）</span>' : ''}`;
+  },
+  rules: [
+    '2人。手札8枚、場に8枚。手札を1枚出して、場の同じ月の札と合わせて取る（なければ場に置く）。そのあと山を1枚めくって同じようにする',
+    '取った札で役ができたら「勝負」でその月をおわらせて点をもらうか、「こいこい」で続けてもっと点をねらう',
+    'こいこいしたあとに相手が先に勝負すると、相手の点が倍になる',
+    '役：五光10・四光8・雨四光7・三光5・猪鹿蝶5・花見で一杯5・月見で一杯5・赤短5・青短5・タネ5枚1・タン5枚1・カス10枚1（1枚ふえるごとに+1）',
+    '6か月（6回）遊んで、点の多い人の勝ち。札の月は左上の数字と色で見分けてね',
+  ],
+});
+</script>
+</body>
+</html>

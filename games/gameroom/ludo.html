@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3efe4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>ルド</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #f3efe4; --felt2: #e5dfcd; --ink: #2f2a22; --sub: #7a705e; --board: rgba(0,0,0,.06); --gold: #e07a00; }
+  body { background: #f3efe4; }
+  .btn.on { color: #f3efe4; }
+  .choice { border-color: rgba(47,42,34,.35); background: rgba(255,255,255,.6); }
+  .bd { max-width: 460px; margin: 0 auto; padding: 0; background: none; box-shadow: none; }
+  .dice { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 10px 0; }
+  .die { width: 54px; height: 54px; border-radius: 12px; background: #fff; border: 2px solid #2f2a22; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 6px; box-shadow: 0 3px 0 #2f2a22; }
+  .die i { width: 9px; height: 9px; border-radius: 50%; background: #2f2a22; place-self: center; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+// 15×15 のマス。まわりの道は52マス（左上の色のスタートから時計まわり）
+const TRACK = [];
+const run = (x, y, dx, dy, n) => { for (let k = 0; k < n; k++) TRACK.push([x + dx * k, y + dy * k]); };
+run(1, 6, 1, 0, 5); run(6, 5, 0, -1, 6); run(7, 0, 1, 0, 2); run(8, 1, 0, 1, 5); run(9, 6, 1, 0, 6); run(14, 7, 0, 1, 2);
+run(13, 8, -1, 0, 5); run(8, 9, 0, 1, 6); run(7, 14, -1, 0, 2); run(6, 13, 0, -1, 5); run(5, 8, -1, 0, 6); run(0, 7, 0, -1, 2);
+// ゴールへの道（5マス）と、陣地
+const LANE = [[[1, 7], 1, 0], [[7, 1], 0, 1], [[13, 7], -1, 0], [[7, 13], 0, -1]].map(([[x, y], dx, dy]) => [0, 1, 2, 3, 4].map(k => [x + dx * k, y + dy * k]));
+const BASE = [[1, 1], [10, 1], [10, 10], [1, 10]];
+const PCOL = ['#e0483a', '#2f9a52', '#f2b705', '#3a72d6'], PNAME = ['赤', '緑', '黄', '青'];
+const SAFE = [0, 8, 13, 21, 26, 34, 39, 47];
+const SEATS = { 2: [0, 2], 3: [0, 1, 2], 4: [0, 1, 2, 3] };
+const SEATCOL = PCOL.slice(); // 席ごとの色（2人のときは赤と黄）
+const useSeats = S => S.c.forEach((c, i) => (SEATCOL[i] = PCOL[c]));
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const abs = (c, k) => (c * 13 + k) % 52; // 色 c のこまが k 進んだときの道の番号
+// こまの位置：-1 = 陣地、0〜50 = まわりの道、51〜55 = ゴールへの道、56 = ゴール
+function canMove(S, p, i, d) {
+  const k = S.pc[p][i];
+  if (k === 56) return false;
+  if (k === -1) return d === 6;
+  return k + d <= 56;
+}
+const movable = (S, p) => [0, 1, 2, 3].filter(i => canMove(S, p, i, S.die));
+function nextP(S) { S.p = (S.p + 1) % S.n; S.six = 0; S.phase = 'roll'; }
+Kit.start({
+  id: 'ludo', title: 'ルド', min: 2, max: 4, start: 4,
+  names: n => (SEATS[n] || SEATS[4]).map(c => PNAME[c]),
+  colors: SEATCOL,
+  setup(n) { SEATS[n].forEach((c, i) => (SEATCOL[i] = PCOL[c])); return { n, c: SEATS[n], pc: Kit.range(n).map(() => [-1, -1, -1, -1]), p: 0, phase: 'roll', die: null, six: 0, win: null, log: [] }; },
+  actor: S => (S.win !== null ? null : S.p),
+  move(S, p, a) {
+    if (S.phase === 'roll' && a.t === 'roll') {
+      S.die = 1 + Kit.rnd(6);
+      if (S.die === 6) S.six++;
+      if (S.six === 3) { Kit.log(S, `${Kit.name(p)}は6が3回続いたので交代`); return nextP(S); }
+      const m = movable(S, p);
+      if (!m.length) { Kit.log(S, `${Kit.name(p)}は${S.die}。動かせるこまがない`); if (S.die === 6) return; return nextP(S); }
+      S.phase = 'move'; return;
+    }
+    if (S.phase === 'move' && a.t === 'pc' && canMove(S, p, a.v, S.die)) {
+      const c = S.c[p], k = S.pc[p][a.v], nk = k === -1 ? 0 : k + S.die;
+      S.pc[p][a.v] = nk;
+      let hit = false;
+      if (nk <= 50 && !SAFE.includes(abs(c, nk))) {
+        for (let q = 0; q < S.n; q++) if (q !== p) S.pc[q].forEach((kk, j) => {
+          if (kk >= 0 && kk <= 50 && abs(S.c[q], kk) === abs(c, nk)) { S.pc[q][j] = -1; hit = true; Kit.log(S, `${Kit.name(p)}が${Kit.name(q)}のこまを陣地にもどした`); }
+        });
+      }
+      if (S.pc[p].every(x => x === 56)) { S.win = p; S.phase = 'end'; return; }
+      // 6 か、相手をもどしたか、ゴールしたら、もう一回
+      if (S.die === 6 || hit || nk === 56) { S.phase = 'roll'; if (S.die !== 6) S.six = 0; return; }
+      nextP(S);
+    }
+  },
+  view(S) {
+    useSeats(S);
+    const me = S.win === null && Kit.mine(S.p), C = 30;
+    let s = '';
+    const cell = (x, y, fill, extra = '') => `<rect x="${x * C}" y="${y * C}" width="${C}" height="${C}" fill="${fill}" stroke="#2f2a22" stroke-width=".8"${extra}/>`;
+    BASE.forEach(([x, y], c) => {
+      s += `<rect x="${(x - 1) * C}" y="${(y - 1) * C}" width="${C * 6}" height="${C * 6}" fill="${PCOL[c]}" stroke="#2f2a22"/><rect x="${x * C}" y="${y * C}" width="${C * 4}" height="${C * 4}" rx="10" fill="#fffdf6" stroke="#2f2a22"/>`;
+    });
+    TRACK.forEach(([x, y], i) => {
+      const st = [0, 13, 26, 39].indexOf(i);
+      s += cell(x, y, st >= 0 ? PCOL[st] : '#fffdf6');
+      if (SAFE.includes(i) && st < 0) s += `<text x="${x * C + C / 2}" y="${y * C + C * .72}" text-anchor="middle" font-size="18" fill="#b9ad92">★</text>`;
+    });
+    LANE.forEach((l, c) => l.forEach(([x, y]) => (s += cell(x, y, PCOL[c], ' opacity=".75"'))));
+    // まん中のゴール
+    const m = 7.5 * C;
+    [[0, [[6, 6], [6, 9]]], [1, [[6, 6], [9, 6]]], [2, [[9, 6], [9, 9]]], [3, [[6, 9], [9, 9]]]].forEach(([c, [[ax, ay], [bx, by]]]) => {
+      s += `<polygon points="${ax * C},${ay * C} ${bx * C},${by * C} ${m},${m}" fill="${PCOL[c]}" stroke="#2f2a22"/>`;
+    });
+    // こま
+    const spots = {};
+    Kit.range(S.n).forEach(p => S.pc[p].forEach((k, i) => {
+      const c = S.c[p];
+      let x, y;
+      if (k === -1) { [x, y] = BASE[c]; x += (i % 2) * 2 + 1; y += Math.floor(i / 2) * 2 + 1; x = x * C; y = y * C; }
+      else if (k === 56) { const o = [[-1, 0], [0, -1], [1, 0], [0, 1]][c]; x = m + o[0] * 24 + (i % 2 ? 6 : -6) * (o[1] ? 1 : 0); y = m + o[1] * 24 + (i % 2 ? 6 : -6) * (o[0] ? 1 : 0); }
+      else { const [cx, cy] = k <= 50 ? TRACK[abs(c, k)] : LANE[c][k - 51]; x = cx * C + C / 2; y = cy * C + C / 2; }
+      const key = Math.round(x) + ',' + Math.round(y), n = spots[key] = (spots[key] || 0) + 1;
+      if (n > 1) { x += (n - 1) * 5; y -= (n - 1) * 5; }
+      const can = me && p === S.p && S.phase === 'move' && canMove(S, p, i, S.die);
+      s += `<g${can ? ` data-a="pc:${i}" style="cursor:pointer"` : ''}><circle cx="${x}" cy="${y + 2}" r="11" fill="rgba(0,0,0,.35)"/><circle cx="${x}" cy="${y}" r="11" fill="${PCOL[c]}" stroke="${can ? '#fff' : '#2f2a22'}" stroke-width="${can ? 3 : 1.5}"/><circle cx="${x}" cy="${y}" r="4.5" fill="rgba(255,255,255,.7)"/>${can ? `<circle cx="${x}" cy="${y}" r="16" fill="transparent"/>` : ''}</g>`;
+    }));
+    const die = S.die ? `<div class="die">${Kit.range(9).map(k => (PIPS[S.die].includes(k) ? '<i></i>' : '<span></span>')).join('')}</div>` : '';
+    const ctl = S.win !== null ? '<button class="choice on" data-a="__new">もう一回</button>'
+      : me && S.phase === 'roll' ? '<button class="choice on" data-a="roll">サイコロをふる</button>'
+      : me && S.phase === 'move' ? '<span class="sub">動かすこまをタップ</span>' : '';
+    return `<div class="dice">${die}${ctl}</div><div class="bd"><svg viewBox="0 0 450 450">${s}</svg></div><ul class="klog">${S.log.slice(-3).map(t => `<li>${Kit.esc(t)}</li>`).join('')}</ul>`;
+  },
+  status: S => (S.win !== null ? `${Kit.who(S.win)}の勝ち！` : `${Kit.who(S.p)}の番`),
+  rules: [
+    '2〜4人。こまを4こずつ持って、盤をぐるっと1周してまん中のゴールへ。4こぜんぶ先に入れた人の勝ち',
+    'サイコロで6が出たら、陣地からこまを1こ出せる。6が出たらもう一回ふれる（3回続いたら交代）',
+    '相手のこまと同じマスに止まったら、そのこまを陣地にもどせる（もう一回ふれる）。★とスタートのマスでは取られない',
+    'ゴールにはぴったりの目で入る。こまがゴールしたら、もう一回ふれる',
+  ],
+});
+</script>
+</body>
+</html>
