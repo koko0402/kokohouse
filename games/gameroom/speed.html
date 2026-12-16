@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2b4a2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>スピード</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #2b4a2a; --felt2: #1c321b; --gold: #ffd166; }
+  .wrap { padding-bottom: 20px; }
+  .side { background: rgba(0,0,0,.18); border-radius: 16px; padding: 10px; }
+  .side.flip { transform: rotate(180deg); }
+  .side .top { display: flex; justify-content: space-between; align-items: center; margin: 0 0 8px; font-size: 14px; }
+  .slots { display: grid; grid-template-columns: repeat(4, 1fr) 0.8fr; gap: 8px; align-items: center; }
+  .slots .pc { width: 100%; height: auto; aspect-ratio: 5 / 7; }
+  .slots .pc b, .piles .pc b { font-size: 24px; } .slots .pc i, .piles .pc i { font-size: 22px; }
+  .slots .stock { text-align: center; font-size: 12px; color: var(--sub); }
+  .slots .stock .pc { width: 70%; margin: 0 auto 2px; }
+  .piles { display: flex; justify-content: center; gap: 22px; margin: 14px 0; }
+  .piles .pc { width: 78px; height: 110px; }
+  .piles .pc.can { box-shadow: 0 0 0 4px var(--gold), 0 4px 0 rgba(0,0,0,.3); }
+  .go { width: 100%; margin-top: 8px; font-size: 18px; }
+  .empty { aspect-ratio: 5 / 7; border-radius: 7px; border: 2px dashed rgba(255,255,255,.2); }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+const fits = (a, b) => { const d = Math.abs(Kit.rank(a) - Kit.rank(b)); return d === 1 || d === 12; };
+const left = (S, p) => S.deck[p].length + S.field[p].filter(c => c !== null).length;
+const anyMove = S => [0, 1].some(p => S.field[p].some(c => c !== null && S.pile.some(t => t !== null && fits(c, t))));
+function flipBoth(S) {
+  for (const p of [0, 1]) {
+    let c = S.deck[p].pop();
+    if (c === undefined) { const k = S.field[p].findIndex(x => x !== null); if (k >= 0) { c = S.field[p][k]; S.field[p][k] = null; } }
+    if (c !== undefined) S.pile[p] = c;
+  }
+  S.ready = [false, false]; S.phase = 'play';
+  for (const p of [0, 1]) if (!left(S, p)) S.win = p;
+}
+function play(S, p, slot, pile) {
+  const c = S.field[p][slot];
+  if (c === null || S.pile[pile] === null || !fits(c, S.pile[pile])) return false;
+  S.pile[pile] = c;
+  S.field[p][slot] = S.deck[p].length ? S.deck[p].pop() : null;
+  S.sel[p] = null; S.ready = [false, false];
+  if (!left(S, p)) S.win = p;
+  return true;
+}
+Kit.start({
+  id: 'speed', title: 'スピード', min: 2, max: 2, free: true,
+  setup() {
+    const deck = [Kit.shuffle(Kit.range(26).map(i => 13 + i)), Kit.shuffle([...Kit.range(13), ...Kit.range(13).map(i => 39 + i)])];
+    return { deck, field: deck.map(d => d.splice(-4)), pile: [null, null], sel: [null, null], ready: [false, false], phase: 'start', win: null };
+  },
+  actor: S => (S.win !== null ? null : [0, 1]),
+  move(S, p, a) {
+    if (a.t === 'go') {
+      if (S.phase === 'play' && anyMove(S)) return;
+      S.ready[p] = true;
+      if (S.ready[0] && S.ready[1]) flipBoth(S);
+      return;
+    }
+    if (S.phase !== 'play') return;
+    if (a.t === 'sel') {
+      const c = S.field[p][a.v];
+      if (c === null) return;
+      const ok = [0, 1].filter(k => S.pile[k] !== null && fits(c, S.pile[k]));
+      if (ok.length === 1) return play(S, p, a.v, ok[0]);
+      S.sel[p] = S.sel[p] === a.v ? null : a.v;
+    }
+    if (a.t === 'pile' && S.sel[p] !== null) play(S, p, S.sel[p], a.v);
+  },
+  view(S) {
+    const near = !Online.active, me = Online.active ? Online.me : null;
+    const bottom = near ? 0 : me === 1 ? 1 : 0, top = 1 - bottom;
+    const stuck = S.phase === 'start' || (S.win === null && !anyMove(S));
+    const side = (p, flip) => {
+      const act = S.win === null && (near || p === me);
+      const at = near ? ` data-p="${p}"` : '';
+      const slots = S.field[p].map((c, k) => c === null ? '<span class="empty"></span>' : Kit.card(c, { a: act ? `sel:${k}` : '', on: S.sel[p] === k }).replace('data-a=', `${at} data-a=`)).join('');
+      const stock = `<div class="stock">${S.deck[p].length ? Kit.card(null, { back: true }) : '<span class="empty" style="display:block;width:70%;margin:0 auto 2px"></span>'}<span style="white-space:nowrap">山${S.deck[p].length}</span></div>`;
+      const go = stuck && act ? `<button class="choice go${S.ready[p] ? ' on' : ''}" data-a="go"${at} ${S.ready[p] ? 'disabled' : ''}>${S.ready[p] ? '相手を待ってる…' : 'せーの！'}</button>` : '';
+      return `<div class="side${flip ? ' flip' : ''}"><div class="top">${Kit.who(p)}<span class="sub">あと${left(S, p)}枚</span></div><div class="slots">${slots}${stock}</div>${go}</div>`;
+    };
+    // まん中の2つの山。えらんだカードが置ける山は光る
+    const selP = near ? [0, 1].find(p => S.sel[p] !== null) : me;
+    const selC = selP !== undefined && selP !== null && S.sel[selP] !== null ? S.field[selP][S.sel[selP]] : null;
+    const piles = S.pile.map((c, k) => {
+      if (c === null) return '<span class="empty" style="width:78px"></span>';
+      const can = selC !== null && fits(selC, c);
+      return Kit.card(c, { a: can ? `pile:${k}` : '', cls: can ? 'can' : '' }).replace('data-a=', near && can ? `data-p="${selP}" data-a=` : 'data-a=');
+    }).join('');
+    const msg = S.win !== null ? `<p class="say" style="text-align:center">${Kit.esc(Kit.name(S.win))}の勝ち！</p><div class="choices" style="justify-content:center"><button class="choice on" data-a="__new">もう一回</button></div>`
+      : S.phase === 'start' ? '<p class="sub" style="text-align:center">2人とも「せーの！」を押したらスタート</p>' : stuck ? '<p class="sub" style="text-align:center">どちらも出せない。「せーの！」で山をめくる</p>' : '';
+    return `${side(top, near)}<div class="piles">${piles}</div>${msg}${side(bottom, false)}`;
+  },
+  status: S => (S.win !== null ? `${Kit.who(S.win)}の勝ち` : S.phase === 'start' ? 'じゅんび' : 'はやいもの勝ち！'),
+  rules: [
+    '2人用。赤（♥♦）と黒（♠♣）で26枚ずつ。手前に4枚ならべて、のこりは山にする',
+    '2人で「せーの！」を押すと、まん中にカードが1枚ずつ出る',
+    '自分の4枚から、まん中のカードと数字が1つちがいのカードを、どちらかの山に重ねる（K と A もつながる）。順番はなし、早い者勝ち',
+    '出したら自分の山から1枚おぎなわれる。2人とも出せなくなったら、また「せーの！」',
+    '先に全部のカードを出しきった人の勝ち',
+    '近くで遊ぶときは1台を2人のあいだに置く（上の人は画面が逆さまになる）',
+  ],
+});
+</script>
+</body>
+</html>

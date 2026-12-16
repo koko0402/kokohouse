@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2d2a4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>神経衰弱</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #2d2a4a; --felt2: #1d1b33; --gold: #ffd166; }
+  .grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; max-width: 520px; margin: 0 auto 10px; }
+  @media (min-width: 640px) { .grid { grid-template-columns: repeat(13, 1fr); max-width: 720px; } }
+  .grid .pc { width: 100%; height: auto; aspect-ratio: 5 / 7; border-radius: 5px; }
+  .grid .pc b { font-size: 13px; } .grid .pc i { font-size: 12px; }
+  .grid .pc.back { background: repeating-linear-gradient(-45deg, #3c63c4 0 4px, #3155ad 4px 8px); }
+  .grid .gone { aspect-ratio: 5 / 7; }
+  .grid .pc.hit { box-shadow: 0 0 0 3px var(--gold); }
+  .score { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-bottom: 8px; }
+  .score span { background: rgba(0,0,0,.2); border-radius: 10px; padding: 4px 10px; }
+  .score .now { box-shadow: 0 0 0 2px var(--gold) inset; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+let timer = null, waitingFor = null;
+Kit.start({
+  id: 'shinkei', title: '神経衰弱', min: 1, max: 6, start: 2,
+  setup: n => ({ cards: Kit.shuffle(Kit.deck()), gone: Array(52).fill(-1), open: [], p: 0, got: Array(n).fill(0), miss: 0, over: false }),
+  actor: S => (S.over || S.open.length === 2 ? null : S.p),
+  move(S, p, a) {
+    if (a.t === 'flip') {
+      if (S.open.length >= 2 || S.gone[a.v] !== -1 || S.open.includes(a.v)) return;
+      if (!S.open.length) S.hit = null;
+      S.open.push(a.v);
+      if (S.open.length === 2) {
+        const [x, y] = S.open;
+        if (Kit.rank(S.cards[x]) === Kit.rank(S.cards[y])) { S.gone[x] = S.gone[y] = p; S.got[p]++; S.open = []; S.hit = [x, y]; if (S.gone.every(g => g !== -1)) S.over = true; }
+        else S.miss++;
+      }
+    }
+  },
+  // はずれた2枚は少し見せてから裏にもどす（部屋を作った人の画面が動かす）
+  after(S) {
+    if (S.open.length === 2 && Kit.host() && waitingFor !== S._m) {
+      waitingFor = S._m; clearTimeout(timer);
+      timer = setTimeout(() => Kit.tick(T => { if (T.open.length === 2) { T.open = []; T.hit = null; T.p = (T.p + 1) % T.n; } }), 1300);
+    }
+  },
+  view(S) {
+    const me = Kit.mine(S.p) && !S.over && S.open.length < 2;
+    const grid = S.cards.map((c, i) => {
+      if (S.gone[i] !== -1) return S.hit && S.hit.includes(i) ? Kit.card(c, { cls: 'hit' }) : '<span class="gone"></span>';
+      if (S.open.includes(i)) return Kit.card(c);
+      return Kit.card(c, { back: true, a: me ? `flip:${i}` : '' });
+    }).join('');
+    const score = Kit.range(S.n).map(p => `<span class="${!S.over && S.p === p ? 'now' : ''}">${Kit.who(p)} ${S.got[p]}組</span>`).join('');
+    return `<div class="score">${score}</div><div class="grid">${grid}</div>
+      ${S.over ? `<div class="choices" style="justify-content:center"><button class="choice on" data-a="__new">もう一回</button></div>` : ''}`;
+  },
+  status(S) {
+    if (S.over) {
+      if (S.n === 1) return `ぜんぶそろった！（はずれ ${S.miss}回）`;
+      const top = Math.max(...S.got), w = Kit.range(S.n).filter(p => S.got[p] === top);
+      return w.length > 1 ? `${w.map(Kit.who).join('・')}が${top}組で引き分け` : `${Kit.who(w[0])}の勝ち（${top}組）`;
+    }
+    if (S.open.length === 2) return 'はずれ…';
+    return `${Kit.who(S.p)}の番<span class="sub">（${S.open.length ? 'もう1枚' : '2枚めくる'}）</span>`;
+  },
+  rules: [
+    '52枚を裏にしてならべる。自分の番に2枚めくる',
+    '同じ数字だったらもらえて、もう1回。ちがったら裏にもどして次の人へ',
+    'ぜんぶなくなったら終わり。たくさん取った人の勝ち。1人なら、はずれの回数を少なくしよう',
+  ],
+});
+</script>
+</body>
+</html>

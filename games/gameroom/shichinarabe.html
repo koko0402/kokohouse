@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f4f5a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>七並べ</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #1f4f5a; --felt2: #14363e; --gold: #ffd166; }
+  .table { background: rgba(0,0,0,.2); border-radius: 14px; padding: 8px 6px; display: grid; gap: 4px; margin-bottom: 10px; overflow-x: auto; }
+  .line { display: grid; grid-template-columns: repeat(13, minmax(22px, 1fr)); gap: 2px; }
+  .line .pc { width: 100%; height: auto; aspect-ratio: 5 / 7; border-radius: 4px; }
+  .line .pc b { font-size: 12px; } .line .pc i { font-size: 11px; }
+  .line .slot { aspect-ratio: 5 / 7; border-radius: 4px; border: 1px dashed rgba(255,255,255,.18); }
+  .line .slot.can { border: 2px solid var(--gold); background: rgba(255,209,102,.12); }
+  .seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin-bottom: 10px; font-size: 13px; }
+  .seat { background: rgba(0,0,0,.2); border-radius: 10px; padding: 6px 8px; }
+  .seat.now { box-shadow: 0 0 0 2px var(--gold) inset; }
+  .hand { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+  .hand .pc { width: 42px; height: 60px; }
+  .pass i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--sub); margin-left: 2px; }
+  .pass i.u { background: #e4572e; border-color: #e4572e; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+const PASSES = 3;
+// 7 から順につながっているところのとなりだけ出せる
+function can(S, c) {
+  if (S.on[c]) return false;
+  const s = Kit.suit(c), r = Kit.rank(c);
+  if (r < 7) { for (let k = r + 1; k <= 7; k++) if (!S.on[s * 13 + k - 1]) return false; return true; }
+  for (let k = 7; k < r; k++) if (!S.on[s * 13 + k - 1]) return false;
+  return true;
+}
+const live = S => Kit.range(S.n).filter(p => !S.done.includes(p) && !S.lost.includes(p));
+function next(S, p) { const L = live(S); if (!L.length) return p; let q = p; do { q = (q + 1) % S.n; } while (!L.includes(q)); return q; }
+function checkEnd(S) {
+  const L = live(S);
+  if (L.length <= 1) {
+    if (L.length) S.done.push(L[0]);
+    S.rank = S.done.concat(S.lost.slice().reverse());
+    S.over = true;
+  }
+}
+Kit.start({
+  id: 'shichinarabe', title: '七並べ', min: 2, max: 6, start: 4, hidden: true,
+  setup(n) {
+    const d = Kit.shuffle(Kit.deck()), hand = Kit.range(n).map(() => []);
+    d.forEach((c, i) => hand[i % n].push(c));
+    const on = Array(52).fill(false);
+    hand.forEach(h => { for (const s of [0, 1, 2, 3]) { const k = h.indexOf(s * 13 + 6); if (k >= 0) { h.splice(k, 1); on[s * 13 + 6] = true; } } h.sort((a, b) => a - b); });
+    // ♦7 を持っていた人から
+    const first = d.indexOf(2 * 13 + 6) % n;
+    return { hand, on, p: first, pass: Array(n).fill(0), done: [], lost: [], over: false, log: [] };
+  },
+  actor: S => (S.over ? null : S.p),
+  move(S, p, a) {
+    if (a.t === 'put') {
+      if (!S.hand[p].includes(a.v) || !can(S, a.v)) return;
+      S.hand[p].splice(S.hand[p].indexOf(a.v), 1); S.on[a.v] = true;
+      Kit.log(S, `${Kit.name(p)}が ${Kit.cardName(a.v)}`);
+      if (!S.hand[p].length) { S.done.push(p); Kit.log(S, `${Kit.name(p)}があがり！`); }
+    } else if (a.t === 'pass') {
+      if (S.pass[p] >= PASSES) {
+        // 4回目のパスで負け。手札はぜんぶ場に出す
+        S.lost.push(p); S.hand[p].forEach(c => (S.on[c] = true)); S.hand[p] = [];
+        Kit.log(S, `${Kit.name(p)}は4回目のパスで負け`);
+      } else { S.pass[p]++; Kit.log(S, `${Kit.name(p)}はパス（${S.pass[p]}回目）`); }
+    } else return;
+    checkEnd(S);
+    if (!S.over) S.p = next(S, p);
+  },
+  view(S, me) {
+    const mine = me !== null && me !== undefined ? me : null;
+    const playable = mine !== null && S.p === mine && !S.over ? S.hand[mine].filter(c => can(S, c)) : [];
+    const lines = [0, 1, 2, 3].map(s => `<div class="line">${Kit.range(13).map(r => { const c = s * 13 + r; return S.on[c] ? Kit.card(c, { small: true }) : `<span class="slot${playable.includes(c) ? ' can' : ''}"></span>`; }).join('')}</div>`).join('');
+    const seats = Kit.range(S.n).map(p => `<div class="seat${!S.over && S.p === p ? ' now' : ''}">${Kit.who(p)}<br><span class="sub">${S.done.includes(p) ? `${S.done.indexOf(p) + 1}位であがり` : S.lost.includes(p) ? 'パスしすぎで負け' : `のこり${S.hand[p].length}枚`}</span>
+      <span class="pass">${Kit.range(PASSES).map(k => `<i class="${k < S.pass[p] ? 'u' : ''}"></i>`).join('')}</span></div>`).join('');
+    let hand = '';
+    if (mine !== null && S.hand[mine]) {
+      const my = S.p === mine && !S.over;
+      hand = `<div class="zone${my ? ' now' : ''}"><h2>${Kit.who(mine)}<small>の手札${my ? (playable.length ? '（光っているところに出せる）' : '（出せるカードがない）') : ''}</small></h2>
+        <div class="hand">${S.hand[mine].map(c => Kit.card(c, { a: my && playable.includes(c) ? `put:${c}` : '', dim: my && !playable.includes(c) })).join('') || '<span class="sub">なし</span>'}</div>
+        ${my ? `<div class="choices" style="justify-content:center"><button class="choice" data-a="pass">${S.pass[mine] >= PASSES ? 'パス（これで負け）' : `パス（あと${PASSES - S.pass[mine]}回）`}</button></div>` : ''}</div>`;
+    }
+    const end = S.over ? `<div class="zone"><p class="say">けっか</p>${S.rank.map((q, i) => `<div>${i + 1}位：${Kit.who(q)}</div>`).join('')}<div class="choices"><button class="choice on" data-a="__new">もう一回</button></div></div>` : '';
+    return `<div class="seats">${seats}</div><div class="table">${lines}</div>${end}${hand}<ul class="klog">${S.log.slice(-3).map(t => `<li>${Kit.esc(t)}</li>`).join('')}</ul>`;
+  },
+  status: S => (S.over ? `${Kit.who(S.rank[0])}の勝ち` : `${Kit.who(S.p)}の番`),
+  rules: [
+    'カードをぜんぶ配って、7 は最初から場にならべる。♦7 を持っていた人からスタート',
+    '自分の番に、場のカードのとなり（7 からつながっているところ）に1枚出す',
+    '出せないとき・出したくないときはパス。パスは3回まで。4回目のパスで負けになり、手札はぜんぶ場に出る',
+    '先に手札がなくなった人から順に勝ち',
+  ],
+});
+</script>
+</body>
+</html>

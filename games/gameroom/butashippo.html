@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7a3a52">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>ぶたのしっぽ</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #7a3a52; --felt2: #552739; --gold: #ffd166; }
+  .ring { position: relative; width: min(100%, 420px); aspect-ratio: 1; margin: 0 auto 10px; }
+  .ring .pc { position: absolute; width: 30px; height: 42px; margin: -21px 0 0 -15px; border-radius: 4px; }
+  .ring .pc.back { background: repeating-linear-gradient(45deg, #e8a0b4 0 4px, #f2b9c9 4px 8px); border: 2px solid #fff3f6; }
+  .ring .center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; }
+  .ring .center .pc { position: static; margin: 0; width: 64px; height: 90px; }
+  .ring .center .pc b { font-size: 24px; } .ring .center .pc i { font-size: 22px; }
+  .seats { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 8px; font-size: 14px; }
+  .seat { background: rgba(0,0,0,.2); border-radius: 10px; padding: 4px 10px; }
+  .seat.now { box-shadow: 0 0 0 2px var(--gold) inset; }
+  .hand { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
+  .hand .pc { width: 38px; height: 54px; }
+  .hand .pc b { font-size: 15px; } .hand .pc i { font-size: 14px; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+const same = (a, b) => Kit.suit(a) === Kit.suit(b) || Kit.rank(a) === Kit.rank(b);
+function put(S, p, c, from) {
+  const top = S.pile.at(-1);
+  S.pile.push(c);
+  if (top !== undefined && same(c, top)) {
+    S.hand[p].push(...S.pile); S.hand[p].sort((a, b) => a - b);
+    Kit.log(S, `${Kit.name(p)}が ${Kit.cardName(c)}（${from}）で${Kit.cardName(top)}とそろって、${S.pile.length}枚もらった`);
+    S.pile = [];
+  } else Kit.log(S, `${Kit.name(p)}が ${Kit.cardName(c)}（${from}）`);
+  if (S.ring.every(x => x === null)) S.over = true;
+  else S.p = (p + 1) % S.n;
+}
+Kit.start({
+  id: 'butashippo', title: 'ぶたのしっぽ', min: 2, max: 6, start: 3,
+  setup: n => ({ ring: Kit.shuffle(Kit.deck()), pile: [], hand: Kit.range(n).map(() => []), p: 0, over: false, log: [] }),
+  actor: S => (S.over ? null : S.p),
+  move(S, p, a) {
+    if (a.t === 'ring' && S.ring[a.v] !== null) { const c = S.ring[a.v]; S.ring[a.v] = null; put(S, p, c, 'まわりから'); }
+    if (a.t === 'hand' && S.hand[p].includes(a.v)) { S.hand[p].splice(S.hand[p].indexOf(a.v), 1); put(S, p, a.v, '手札から'); }
+  },
+  view(S, me) {
+    const my = !S.over && Kit.mine(S.p);
+    const ring = S.ring.map((c, i) => {
+      if (c === null) return '';
+      const ang = i / 52 * Math.PI * 2 - Math.PI / 2, r = 44 + (i % 2) * 4;
+      return Kit.card(null, { back: true, a: my ? `ring:${i}` : '' }).replace('class="', `style="left:${50 + Math.cos(ang) * r}%;top:${50 + Math.sin(ang) * r}%;transform:rotate(${ang * 180 / Math.PI + 90}deg)" class="`);
+    }).join('');
+    const top = S.pile.at(-1);
+    const center = `<div class="center">${top !== undefined ? Kit.card(top) : '<span class="pc empty" style="position:static;width:64px;height:90px;margin:0;display:inline-block"></span>'}<div class="sub">まん中 ${S.pile.length}枚</div></div>`;
+    const seats = Kit.range(S.n).map(p => `<span class="seat${!S.over && S.p === p ? ' now' : ''}">${Kit.who(p)} ${S.hand[p].length}枚</span>`).join('');
+    const who = Online.active ? Online.me : S.p;
+    const hand = who !== null && S.hand[who] && S.hand[who].length ? `<div class="zone${my ? ' now' : ''}"><h2>${Kit.who(who)}<small>の手札（${my ? 'まわりのカードのかわりに出してもいい' : '自分の番に出せる'}）</small></h2>
+      <div class="hand">${S.hand[who].map(c => Kit.card(c, { a: my && who === S.p ? `hand:${c}` : '' })).join('')}</div></div>` : '';
+    const end = S.over ? (() => { const low = Math.min(...S.hand.map(h => h.length)); return `<div class="zone"><p class="say">おしまい！ いちばん少ない人の勝ち</p>${Kit.range(S.n).map(p => `<div>${Kit.who(p)} ${S.hand[p].length}枚${S.hand[p].length === low ? ' 👑' : ''}</div>`).join('')}<div class="choices"><button class="choice on" data-a="__new">もう一回</button></div></div>`; })() : '';
+    return `<div class="seats">${seats}</div><div class="ring">${ring}${center}</div>${end}${hand}<ul class="klog">${S.log.slice(-3).map(t => `<li>${Kit.esc(t)}</li>`).join('')}</ul>`;
+  },
+  status: S => {
+    if (!S.over) return `${Kit.who(S.p)}の番<span class="sub">（まわりから1枚めくる）</span>`;
+    const low = Math.min(...S.hand.map(h => h.length)), w = Kit.range(S.n).filter(p => S.hand[p].length === low);
+    return `${w.map(Kit.who).join('・')}の勝ち（${low}枚）`;
+  },
+  rules: [
+    'カードを裏にして、ぶたのしっぽみたいに丸くならべる',
+    '自分の番に、まわりから1枚とって、まん中に表にして出す',
+    'いちばん上のカードと同じマークか同じ数字が出たら、まん中のカードを全部もらって手札にする',
+    '手札があるときは、まわりのカードのかわりに手札から出してもいい（そろったらまたもらう）',
+    'まわりのカードがなくなったら終わり。手札がいちばん少ない人の勝ち',
+  ],
+});
+</script>
+</body>
+</html>

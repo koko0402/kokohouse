@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4a3b2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>戦争</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #5b4630; --felt2: #3e2f1f; --gold: #ffd166; }
+  body { background: repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 2px, transparent 2px 9px), #5b4630; }
+  .duel { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin: 10px 0; }
+  .duel .col { text-align: center; }
+  .duel .pc { width: 86px; height: 120px; }
+  .duel .pc b { font-size: 30px; } .duel .pc i { font-size: 28px; }
+  .duel .vs { font-weight: 800; font-size: 20px; color: var(--sub); }
+  .pot { display: flex; justify-content: center; gap: 2px; margin: 4px 0; flex-wrap: wrap; }
+  .meter { height: 12px; border-radius: 6px; background: var(--p2, #2f6fde); overflow: hidden; margin: 8px 0; }
+  .meter i { display: block; height: 100%; background: #e4572e; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+const LIMIT = 150;
+const pow = c => (Kit.rank(c) + 11) % 13; // 2がいちばん弱く、Aがいちばん強い
+Kit.start({
+  id: 'sensou', title: '戦争', min: 2, max: 2, free: true,
+  setup() {
+    const d = Kit.shuffle(Kit.deck());
+    return { deck: [d.slice(0, 26), d.slice(26)], up: [null, null], pot: [], flip: [false, false], war: false, turns: 0, win: null, msg: '' };
+  },
+  actor: S => (S.win !== null ? null : [0, 1].filter(p => !S.flip[p])),
+  move(S, p, a) {
+    if (a.t !== 'flip' || S.flip[p] || S.win !== null) return;
+    if (!S.war && S.up[0] !== null && S.up[1] !== null) { S.up = [null, null]; } // 前の勝負を片づける
+    // 戦争のときは、まず3枚を裏のまま出す
+    if (S.war) for (let k = 0; k < 3 && S.deck[p].length > 1; k++) S.pot.push(S.deck[p].shift());
+    S.up[p] = S.deck[p].shift(); S.flip[p] = true;
+    if (!S.flip[0] || !S.flip[1]) return;
+    S.turns++;
+    const [a0, a1] = S.up;
+    S.pot.push(a0, a1);
+    if (pow(a0) === pow(a1)) {
+      S.war = true; S.msg = '同じ強さ！ 戦争だ（3枚ふせて、もう1枚）';
+    } else {
+      const w = pow(a0) > pow(a1) ? 0 : 1;
+      S.deck[w].push(...Kit.shuffle(S.pot)); S.msg = `${Kit.name(w)}が${S.pot.length}枚もらった`; S.pot = []; S.war = false;
+    }
+    S.flip = [false, false];
+    for (const q of [0, 1]) if (!S.deck[q].length) S.win = 1 - q;
+    if (S.win === null && S.turns >= LIMIT && !S.war) S.win = S.deck[0].length === S.deck[1].length ? -1 : S.deck[0].length > S.deck[1].length ? 0 : 1;
+  },
+  view(S) {
+    const near = !Online.active;
+    const col = p => `<div class="col">${Kit.who(p)}<div class="sub">山 ${S.deck[p].length}枚</div>
+      <div style="margin:8px 0">${S.up[p] !== null && (S.flip[1 - p] || !S.flip[p]) ? Kit.card(S.up[p]) : S.flip[p] ? Kit.card(null, { back: true }) : '<span class="pc empty" style="width:86px;height:120px"></span>'}</div>
+      ${S.win === null && (near || Online.me === p) ? `<button class="choice on" data-a="flip"${near ? ` data-p="${p}"` : ''} ${S.flip[p] ? 'disabled' : ''}>${S.flip[p] ? '待ってる…' : 'めくる'}</button>` : ''}</div>`;
+    const pct = S.deck[0].length / Math.max(1, S.deck[0].length + S.deck[1].length) * 100;
+    return `<div class="meter"><i style="width:${pct}%"></i></div>
+      <div class="duel">${col(0)}<span class="vs">VS</span>${col(1)}</div>
+      ${S.pot.length && S.war ? `<div class="pot">${S.pot.map(() => Kit.card(null, { back: true, small: true })).join('')}</div>` : ''}
+      <p class="say" style="text-align:center">${Kit.esc(S.msg)}</p>
+      ${S.win !== null ? `<div class="choices" style="justify-content:center"><button class="choice on" data-a="__new">もう一回</button></div>` : ''}`;
+  },
+  status: S => (S.win === -1 ? '同じ枚数で引き分け' : S.win !== null ? `${Kit.who(S.win)}の勝ち` : `${S.turns + 1}回目の勝負<span class="sub">（${LIMIT}回までに多く持っていた方の勝ち）</span>`),
+  rules: [
+    '2人で26枚ずつ山に持つ。2人とも「めくる」を押すと、1枚ずつ表になる',
+    '強いほう（A がいちばん強くて、2 がいちばん弱い）が2枚とももらって、自分の山の下に入れる',
+    '同じ強さなら「戦争」。3枚をふせて、もう1枚めくって勝負。勝った人が全部もらう',
+    '相手のカードを全部とったら勝ち。150回で終わらなければ、多く持っている方の勝ち',
+  ],
+});
+</script>
+</body>
+</html>

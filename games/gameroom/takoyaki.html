@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3a2c22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>たこやき</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  /* 鉄板の上のたこ焼き器 */
+  :root, :root:not([data-theme="light"]) { --felt: #3a2c22; --felt2: #261c15; --gold: #ffd166; }
+  body { background: radial-gradient(circle at 50% 0%, #5a4434, #2a1f17 70%); }
+  .plate { background: linear-gradient(#4a4a4f, #2c2c30); border-radius: 18px; padding: 10px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; box-shadow: inset 0 2px 0 rgba(255,255,255,.12), 0 6px 0 #18181b; }
+  .hole { aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 60%, #151517, #2b2b30); display: grid; place-items: center; position: relative; border: 0; padding: 0; }
+  .hole .n { position: absolute; top: -4px; left: 2px; font-size: 11px; color: #b8b8c0; font-weight: 700; }
+  .ball { width: 86%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f0b86a, #b0651f 70%, #7a3e10); box-shadow: inset -3px -4px 0 rgba(0,0,0,.2); }
+  .ball.done { background: radial-gradient(circle at 35% 30%, #f6cf85, #c27a2c 70%); display: grid; place-items: center; font: 800 16px Georgia, serif; color: #3a1d06; }
+  .ball.done.red { color: #8a1a10; }
+  .ball.done::after { content: ''; position: absolute; width: 40%; height: 10%; bottom: 26%; background: repeating-linear-gradient(90deg, #3d6b2e 0 2px, transparent 2px 4px); border-radius: 4px; }
+  button.hole { cursor: pointer; }
+  button.hole.can { box-shadow: 0 0 0 3px var(--gold); }
+  .others { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .mini { background: rgba(0,0,0,.2); border-radius: 10px; padding: 6px; font-size: 13px; }
+  .mini.now { box-shadow: 0 0 0 2px var(--gold) inset; }
+  .mini .plate { gap: 3px; padding: 4px; border-radius: 8px; margin-top: 4px; }
+  .mini .hole .n { display: none; }
+  .mini .ball.done { font-size: 9px; }
+  .mini .ball.done::after { display: none; }
+  .holdline { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 10px 0; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+// 1〜10 の穴に裏のカード。A=1、J は好きな穴、Q・K は使えない
+const fitsHole = (c, k, row) => !row[k].up && (Kit.rank(c) === 11 || Kit.rank(c) === k + 1);
+const usable = (c, row) => c !== null && Kit.range(10).some(k => fitsHole(c, k, row));
+function deal(S) {
+  S.deck = Kit.shuffle(Kit.deck());
+  S.rows = Kit.range(S.n).map(() => Kit.range(10).map(() => ({ c: S.deck.pop(), up: false })));
+  S.trash = []; S.hold = null; S.win = null;
+}
+function endTurn(S, p) {
+  if (S.hold !== null) { S.trash.push(S.hold); S.hold = null; }
+  S.p = (p + 1) % S.n;
+  if (!S.deck.length) { S.deck = Kit.shuffle(S.trash.splice(0, S.trash.length - 1)); }
+}
+Kit.start({
+  id: 'takoyaki', title: 'たこやき', min: 2, max: 4,
+  setup: n => { const S = { n, p: 0 }; deal(S); return S; },
+  actor: S => (S.win !== null ? null : S.p),
+  move(S, p, a) {
+    const row = S.rows[p];
+    if (a.t === 'draw' && S.hold === null) {
+      if (!S.deck.length) S.deck = Kit.shuffle(S.trash.splice(0));
+      if (!S.deck.length) return;
+      S.hold = S.deck.pop();
+    }
+    if (a.t === 'take' && S.hold === null && S.trash.length && usable(S.trash.at(-1), row)) { S.hold = S.trash.pop(); }
+    if (a.t === 'put' && S.hold !== null && fitsHole(S.hold, a.v, row)) {
+      const under = row[a.v].c;
+      row[a.v] = { c: S.hold, up: true };
+      S.hold = under;
+      if (row.every(h => h.up)) { S.win = p; S.trash.push(S.hold); S.hold = null; return; }
+    }
+    if (a.t === 'end' && S.hold !== null && !usable(S.hold, row)) endTurn(S, p);
+  },
+  view(S, me) {
+    const who = Online.active ? (Online.me ?? 0) : S.p, my = S.win === null && Kit.mine(S.p) && who === S.p;
+    const plate = (p, big) => `<div class="plate">${S.rows[p].map((h, k) => {
+      const can = big && my && S.hold !== null && fitsHole(S.hold, k, S.rows[p]);
+      const ball = h.up ? `<span class="ball done${Kit.suit(h.c) === 1 || Kit.suit(h.c) === 2 ? ' red' : ''}">${Kit.RANKS[Kit.rank(h.c)]}${Kit.SUITS[Kit.suit(h.c)]}</span>` : '<span class="ball"></span>';
+      return can ? `<button class="hole can" data-a="put:${k}"><span class="n">${k + 1}</span>${ball}</button>` : `<span class="hole"><span class="n">${k + 1}</span>${ball}</span>`;
+    }).join('')}</div>`;
+    const others = Kit.range(S.n).filter(p => p !== who).map(p => `<div class="mini${S.p === p && S.win === null ? ' now' : ''}">${Kit.who(p)} <span class="sub">${S.rows[p].filter(h => h.up).length}/10</span>${plate(p, false)}</div>`).join('');
+    const top = S.trash.at(-1);
+    let hold = '';
+    if (my) {
+      if (S.hold === null) hold = `<div class="holdline"><button class="choice on" data-a="draw">山から1枚ひく</button>${top !== undefined && usable(top, S.rows[who]) ? '<button class="choice" data-a="take">捨て札を取る</button>' : ''}</div>`;
+      else hold = `<div class="holdline">${Kit.card(S.hold)}<span>${usable(S.hold, S.rows[who]) ? (Kit.rank(S.hold) === 11 ? 'J は好きな穴に入れられる' : `${Kit.rank(S.hold)}番の穴に入れて！`) : 'これは入らない'}</span>${usable(S.hold, S.rows[who]) ? '' : '<button class="choice on" data-a="end">捨てて交代</button>'}</div>`;
+    }
+    return `<div class="others">${others}</div>
+      <div class="zone${my ? ' now' : ''}"><h2>${Kit.who(who)}<small>のたこ焼き ${S.rows[who].filter(h => h.up).length}/10</small></h2>${plate(who, true)}${hold}</div>
+      <div class="row" style="justify-content:center;gap:16px"><span class="sub">山 ${S.deck.length}枚</span><span class="sub">捨て札</span>${top !== undefined ? Kit.card(top, { small: true }) : ''}</div>
+      ${S.win !== null ? `<div class="choices" style="justify-content:center"><button class="choice on" data-a="__new">もう一回</button></div>` : ''}`;
+  },
+  status: S => (S.win !== null ? `${Kit.who(S.win)}の勝ち！ ぜんぶ焼けた` : `${Kit.who(S.p)}の番`),
+  rules: [
+    '1人10枚を、たこ焼き器の 1〜10 の穴に裏のまま入れる',
+    '自分の番に山から1枚ひく（または、使えそうなら捨て札のいちばん上を取る）',
+    'A〜10 なら、その番号の穴に入れて表にする。中にあったカードを取り出して、それをまた入れられるなら続ける',
+    'J は好きな穴に入れられる。Q・K や、もう焼けている穴の番号が出たら捨てて交代',
+    '先に10こぜんぶ焼けた（表になった）人の勝ち',
+  ],
+});
+</script>
+</body>
+</html>

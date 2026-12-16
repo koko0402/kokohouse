@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f4a3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>ブラックジャック</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #0f5a44; --felt2: #0a3d2e; --gold: #f6c453; }
+  body { background: radial-gradient(ellipse at 50% -10%, #1d7a5c, #0b3f30 70%); }
+  .dealer { text-align: center; padding: 10px 0 16px; border-bottom: 2px solid rgba(246,196,83,.4); margin-bottom: 12px; position: relative; }
+  .dealer::after { content: 'ディーラーは17以上になるまでひく'; display: block; font-size: 11px; color: rgba(246,196,83,.8); letter-spacing: .1em; margin-top: 6px; }
+  .hands { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+  .hand { background: rgba(0,0,0,.18); border-radius: 12px; padding: 8px; }
+  .hand.now { box-shadow: 0 0 0 2px var(--gold) inset; }
+  .hand .row { min-height: 52px; }
+  .hand .row.tight > .pc + .pc { margin-left: -16px; }
+  .tot { font-weight: 800; font-size: 18px; }
+  .chip { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 50%; border: 4px dashed #fff; font-weight: 800; color: #fff; cursor: pointer; font-size: 15px; padding: 0; }
+  .chip:disabled { opacity: .3; cursor: default; }
+  .res { font-weight: 800; }
+  .res.w { color: #8ff0b8; } .res.l { color: #ff9a8a; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+const START = 100, BETS = [[10, '#2f6fde'], [20, '#2e9e6a'], [50, '#e4572e']];
+const pts = c => Math.min(10, Kit.rank(c));
+function total(h) {
+  let t = h.reduce((a, c) => a + pts(c), 0), soft = h.some(c => Kit.rank(c) === 1) && t + 10 <= 21;
+  return { t: soft ? t + 10 : t, soft };
+}
+const isBJ = h => h.length === 2 && total(h).t === 21;
+const draw = S => { if (!S.shoe.length) S.shoe = Kit.shuffle([...Kit.deck(), ...Kit.deck()]); return S.shoe.pop(); };
+function startRound(S) {
+  S.phase = 'bet'; S.bet = Array(S.n).fill(0); S.hand = Kit.range(S.n).map(() => []); S.dealer = []; S.done = Array(S.n).fill(false); S.res = Array(S.n).fill(null);
+  S.chips = S.chips.map(c => (c <= 0 ? START : c)); // なくなったら、また100枚
+}
+function nextPlayer(S) {
+  const p = Kit.range(S.n).find(q => !S.done[q]);
+  if (p !== undefined) { S.p = p; return; }
+  // みんな終わったらディーラー
+  if (S.hand.some(h => total(h).t <= 21 && !isBJ(h))) while (total(S.dealer).t < 17) S.dealer.push(draw(S));
+  const d = total(S.dealer).t, dbj = isBJ(S.dealer);
+  S.hand.forEach((h, q) => {
+    const t = total(h).t, b = S.bet[q];
+    let r;
+    if (t > 21) r = ['l', 'バースト', -b];
+    else if (isBJ(h) && !dbj) r = ['w', 'ブラックジャック！', Math.floor(b * 1.5)];
+    else if (dbj && !isBJ(h)) r = ['l', 'ディーラーがブラックジャック', -b];
+    else if (d > 21 || t > d) r = ['w', '勝ち', b];
+    else if (t === d) r = ['', '引き分け', 0];
+    else r = ['l', '負け', -b];
+    S.chips[q] += r[2]; S.res[q] = r;
+  });
+  S.phase = 'end';
+}
+Kit.start({
+  id: 'blackjack', title: 'ブラックジャック', min: 1, max: 5, start: 2,
+  setup: n => { const S = { n, shoe: [], chips: Array(n).fill(START), p: 0, round: 1 }; startRound(S); return S; },
+  actor: S => (S.phase === 'bet' ? Kit.range(S.n).filter(p => !S.bet[p]) : S.phase === 'play' ? S.p : null),
+  move(S, p, a) {
+    if (a.t === 'nextround' && S.phase === 'end') { S.round++; startRound(S); return; }
+    if (S.phase === 'bet' && a.t === 'bet' && !S.bet[p]) {
+      S.bet[p] = Math.min(a.v, S.chips[p]);
+      if (S.bet.every(Boolean)) {
+        for (let k = 0; k < 2; k++) { S.hand.forEach(h => h.push(draw(S))); S.dealer.push(draw(S)); }
+        S.hand.forEach((h, q) => { if (isBJ(h)) S.done[q] = true; });
+        S.phase = 'play'; nextPlayer(S);
+      }
+      return;
+    }
+    if (S.phase !== 'play' || S.p !== p) return;
+    const h = S.hand[p];
+    if (a.t === 'hit') { h.push(draw(S)); if (total(h).t >= 21) S.done[p] = true; }
+    if (a.t === 'stand') S.done[p] = true;
+    if (a.t === 'double' && h.length === 2 && S.chips[p] >= S.bet[p] * 2) { S.bet[p] *= 2; h.push(draw(S)); S.done[p] = true; }
+    if (S.done[p]) nextPlayer(S);
+  },
+  view(S) {
+    const show = S.phase === 'end';
+    const dealer = S.dealer.length ? `<div class="row tight" style="justify-content:center">${S.dealer.map((c, k) => Kit.card(c, { back: k === 1 && !show })).join('')}</div><div class="tot">${show ? total(S.dealer).t : '?'}</div>` : '<p class="sub">みんなが賭けたら配るよ</p>';
+    const hands = Kit.range(S.n).map(p => {
+      const h = S.hand[p], my = Kit.mine(p), t = total(h);
+      let ctl = '';
+      if (S.phase === 'bet' && !S.bet[p] && my) ctl = `<div class="row" style="margin-top:6px">${BETS.map(([v, c]) => `<button class="chip" style="background:${c}" data-a="bet:${v}"${!Online.active ? ` data-p="${p}"` : ''} ${S.chips[p] < v && v > 10 ? 'disabled' : ''}>${S.chips[p] < v ? S.chips[p] : v}</button>`).join('')}</div>`;
+      if (S.phase === 'play' && S.p === p && my) ctl = `<div class="choices"><button class="choice on" data-a="hit">ひく</button><button class="choice" data-a="stand">とめる</button>${h.length === 2 && S.chips[p] >= S.bet[p] * 2 ? '<button class="choice" data-a="double">ダブル</button>' : ''}</div>`;
+      const res = S.res[p] ? `<div class="res ${S.res[p][0]}">${S.res[p][1]} ${S.res[p][2] > 0 ? '+' : ''}${S.res[p][2] || ''}</div>` : '';
+      return `<div class="hand${S.phase === 'play' && S.p === p ? ' now' : ''}">${Kit.who(p)}<div class="sub">チップ ${S.chips[p]}${S.bet[p] ? `・賭け ${S.bet[p]}` : ''}</div>
+        <div class="row tight">${h.map(c => Kit.card(c, { small: true })).join('')}</div>${h.length ? `<span class="tot">${t.t}</span>${t.soft && t.t < 21 ? '<span class="sub">（A を11で数えてる）</span>' : ''}` : ''}${res}${ctl}</div>`;
+    }).join('');
+    const next = S.phase === 'end' ? `<div class="choices" style="justify-content:center"><button class="choice on" data-a="nextround">次の勝負</button></div>` : '';
+    return `<div class="dealer"><b>ディーラー</b>${dealer}</div><div class="hands">${hands}</div>${next}`;
+  },
+  status: S => (S.phase === 'bet' ? '賭けるチップをえらぶ' : S.phase === 'end' ? `${S.round}回目の勝負のけっか` : `${Kit.who(S.p)}の番`),
+  rules: [
+    'ディーラー（コンピューター）と勝負。カードの合計を21に近づける。21をこえたら負け（バースト）',
+    '絵札は10、A は1か11の好きなほう。最初の2枚で21ならブラックジャック（1.5倍もらえる）',
+    '賭けるチップをえらんだら2枚ずつ配られる。「ひく」でもう1枚、「とめる」でおしまい。「ダブル」は賭けを2倍にして1枚だけひく',
+    'ディーラーは17以上になるまでひく。ディーラーより21に近ければ、賭けたぶんもらえる',
+    'チップがなくなったら、また100枚から',
+  ],
+});
+</script>
+</body>
+</html>
