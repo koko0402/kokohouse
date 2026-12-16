@@ -67,6 +67,7 @@
 | そういうお前はどうなんだ | `games/what-about-you/`（what-about-you-game.web.app の中身を kokohouse に入れたもの。kokohouse の名前とアイコンが最初から入る） | オンラインは Firebase（本家と同じ部屋につながる） |
 | バリケード / 橋つなぎ / 消える三目並べ | `games/gameroom/*.html` | GitHub `koko0402/koko-gameroom`（オンラインは PeerJS、`online.js` と `style.css` を共有） |
 | わっかならべ / かくし札 | `games/gameroom/wakka.html` / `kakushi.html` | kokohouse で作ったもの（同じ `online.js`。わっかならべは4人まで） |
+| 定番の盤・カードのゲーム（リバーシ、将棋、チェスなど） | `games/gameroom/*.html` | kokohouse で作ったもの。共通の骨組み `kit.js` / `kit.css` を使う（オンラインは入った人が操作だけ送り、部屋を作った人が盤面を配る）。将棋2つは `shogi-core.js` を共有 |
 
 ## これからやること（メモ）
 

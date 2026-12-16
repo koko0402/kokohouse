@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#20357a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>おとして四目</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #1d2b55; --felt2: #141e3d; }
+  body { background: linear-gradient(#24356b, #151f42); }
+  .bd { background: none; padding: 0; max-width: 480px; margin: 0 auto; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+const W = 7, H = 6, COL = ['#f2c230', '#e2483d'], NAME = ['黄', '赤'];
+function four(b, i) {
+  const p = b[i], x0 = i % W, y0 = Math.floor(i / W);
+  for (const [dx, dy] of [[1,0],[0,1],[1,1],[1,-1]]) {
+    const line = [i];
+    for (const s of [1, -1]) {
+      let x = x0 + dx * s, y = y0 + dy * s;
+      while (x >= 0 && x < W && y >= 0 && y < H && b[y * W + x] === p) { line.push(y * W + x); x += dx * s; y += dy * s; }
+    }
+    if (line.length >= 4) return line;
+  }
+  return null;
+}
+Kit.start({
+  id: 'yonmoku', title: 'おとして四目', min: 2, max: 2,
+  names: () => NAME, colors: COL,
+  setup: () => ({ b: Array(W * H).fill(-1), p: 0, win: null, line: [], last: null }),
+  actor: S => (S.win !== null ? null : S.p),
+  move(S, p, a) {
+    if (a.t !== 'drop') return;
+    let y = H - 1;
+    while (y >= 0 && S.b[y * W + a.v] !== -1) y--;
+    if (y < 0) return;
+    const i = y * W + a.v;
+    S.b[i] = p; S.last = i;
+    const l = four(S.b, i);
+    if (l) { S.win = p; S.line = l; }
+    else if (S.b.every(x => x !== -1)) S.win = -1;
+    else S.p = 1 - p;
+  },
+  view(S) {
+    const can = S.win === null && Kit.mine(S.p);
+    let s = `<rect x="0" y="40" width="420" height="370" rx="18" fill="#2f5bd3"/><rect x="0" y="396" width="420" height="14" rx="7" fill="#2249a8"/>`;
+    for (let i = 0; i < W * H; i++) {
+      const cx = (i % W) * 60 + 30, cy = Math.floor(i / W) * 60 + 70, v = S.b[i];
+      s += `<circle cx="${cx}" cy="${cy}" r="24" fill="${v === -1 ? '#141e3d' : COL[v]}"${v !== -1 ? ' stroke="rgba(0,0,0,.25)" stroke-width="4"' : ''}/>`;
+      if (S.line.includes(i)) s += `<circle cx="${cx}" cy="${cy}" r="9" fill="#fff"/>`;
+      else if (i === S.last) s += `<circle cx="${cx}" cy="${cy}" r="4" fill="rgba(0,0,0,.4)"/>`;
+    }
+    if (can) for (let x = 0; x < W; x++) {
+      if (S.b[x] !== -1) continue;
+      s += `<circle cx="${x*60+30}" cy="18" r="12" fill="${COL[S.p]}" opacity=".55"/><rect x="${x*60}" y="0" width="60" height="410" fill="transparent" data-a="drop:${x}"/>`;
+    }
+    return `<div class="bd"><svg viewBox="0 0 420 410">${s}</svg></div>
+      ${S.win !== null ? `<div class="choices" style="justify-content:center"><button class="choice" data-a="__new">もう一回</button></div>` : ''}`;
+  },
+  status: S => `<span class="dot" style="background:${COL[S.win >= 0 ? S.win : S.p]}"></span>` +
+    (S.win === -1 ? '引き分け' : S.win !== null ? `${Kit.who(S.win)}の勝ち` : `${Kit.who(S.p)}の番`),
+  rules: [
+    '交代で、上から列をえらんでコマを落とす。コマは一番下まで落ちる',
+    '縦・横・斜めのどれかに自分のコマを4つならべたら勝ち',
+    'ぜんぶ埋まったら引き分け',
+  ],
+});
+</script>
+</body>
+</html>

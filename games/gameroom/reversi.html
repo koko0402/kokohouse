@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d5a3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>リバーシ</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #23402f; --felt2: #182e22; }
+  .bd { background: #2a7a4c; padding: 8px; box-shadow: 0 6px 0 #154a2c, 0 12px 24px rgba(0,0,0,.35); max-width: 520px; margin: 0 auto; }
+  .score { display: flex; justify-content: center; gap: 22px; margin: 10px 0 0; font-weight: 800; font-size: 18px; }
+  .score span { display: inline-flex; align-items: center; gap: 8px; }
+  .stone { width: 18px; height: 18px; border-radius: 50%; display: inline-block; }
+  .stone.k { background: #1b1b1b; box-shadow: inset 0 -2px 0 #000; }
+  .stone.w { background: #f5f3ec; box-shadow: inset 0 -2px 0 #c9c4b5; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+const DIRS = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+const NAME = ['黒', '白'];
+function flips(b, p, i) {
+  if (b[i] !== -1) return [];
+  const x0 = i % 8, y0 = Math.floor(i / 8), out = [];
+  for (const [dx, dy] of DIRS) {
+    const line = [];
+    let x = x0 + dx, y = y0 + dy;
+    while (x >= 0 && x < 8 && y >= 0 && y < 8 && b[y * 8 + x] === 1 - p) { line.push(y * 8 + x); x += dx; y += dy; }
+    if (line.length && x >= 0 && x < 8 && y >= 0 && y < 8 && b[y * 8 + x] === p) out.push(...line);
+  }
+  return out;
+}
+const legal = (b, p) => Kit.range(64).filter(i => flips(b, p, i).length);
+const count = (b, p) => b.filter(x => x === p).length;
+
+Kit.start({
+  id: 'reversi', title: 'リバーシ', min: 2, max: 2,
+  names: () => NAME,
+  setup: () => { const b = Array(64).fill(-1); b[27] = b[36] = 1; b[28] = b[35] = 0; return { b, p: 0, over: false, last: null, pass: false }; },
+  actor: S => (S.over ? null : S.p),
+  move(S, p, a) {
+    if (a.t !== 'put') return;
+    const f = flips(S.b, p, a.v);
+    if (!f.length) return;
+    S.b[a.v] = p; f.forEach(i => (S.b[i] = p)); S.last = a.v; S.pass = false;
+    if (legal(S.b, 1 - p).length) S.p = 1 - p;
+    else if (legal(S.b, p).length) S.pass = true;
+    else S.over = true;
+  },
+  view(S, me) {
+    const can = !S.over && Kit.mine(S.p) ? legal(S.b, S.p) : [];
+    let s = `<rect width="400" height="400" fill="#2a7a4c"/>`;
+    for (let k = 0; k <= 8; k++) s += `<line x1="${k*50}" y1="0" x2="${k*50}" y2="400" stroke="#164d2d" stroke-width="2"/><line x1="0" y1="${k*50}" x2="400" y2="${k*50}" stroke="#164d2d" stroke-width="2"/>`;
+    for (const [x, y] of [[2,2],[6,2],[2,6],[6,6]]) s += `<circle cx="${x*50}" cy="${y*50}" r="4" fill="#164d2d"/>`;
+    for (let i = 0; i < 64; i++) {
+      const cx = (i % 8) * 50 + 25, cy = Math.floor(i / 8) * 50 + 25, v = S.b[i];
+      if (v !== -1) s += `<circle cx="${cx}" cy="${cy+2}" r="20" fill="rgba(0,0,0,.35)"/><circle cx="${cx}" cy="${cy}" r="20" fill="${v ? '#f5f3ec' : '#1b1b1b'}" stroke="${v ? '#cfc9b8' : '#000'}" stroke-width="1.5"/>`;
+      if (i === S.last) s += `<circle cx="${cx}" cy="${cy}" r="4" fill="#e4572e"/>`;
+      if (can.includes(i)) s += `<circle cx="${cx}" cy="${cy}" r="6" fill="${S.p ? 'rgba(255,255,255,.45)' : 'rgba(0,0,0,.35)'}"/><rect x="${cx-25}" y="${cy-25}" width="50" height="50" fill="transparent" data-a="put:${i}"/>`;
+    }
+    return `<div class="bd"><svg viewBox="0 0 400 400">${s}</svg></div>
+      <div class="score"><span><i class="stone k"></i>${Kit.esc(Kit.name(0))} ${count(S.b, 0)}</span><span><i class="stone w"></i>${Kit.esc(Kit.name(1))} ${count(S.b, 1)}</span></div>
+      ${S.over ? `<div class="choices" style="justify-content:center"><button class="choice" data-a="__new">もう一回</button></div>` : ''}`;
+  },
+  status(S) {
+    if (S.over) {
+      const a = count(S.b, 0), b = count(S.b, 1);
+      return a === b ? `${a}対${b}で引き分け` : `${Kit.who(a > b ? 0 : 1)}の勝ち（${Math.max(a, b)}対${Math.min(a, b)}）`;
+    }
+    return `<i class="stone ${S.p ? 'w' : 'k'}"></i>${Kit.who(S.p)}の番${S.pass ? `<span class="sub">（${NAME[1 - S.p]}は置けないのでパス）</span>` : ''}`;
+  },
+  rules: [
+    '黒と白で交代に石を置く。相手の石を自分の石ではさむと、はさんだ石がぜんぶ自分の色になる',
+    '1つもはさめない場所には置けない。置ける場所がないときはパス',
+    'どちらも置けなくなったら終わり。石が多いほうの勝ち',
+  ],
+});
+</script>
+</body>
+</html>

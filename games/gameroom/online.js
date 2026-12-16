@@ -3,6 +3,7 @@
 //   Online.init({ game, names, getState, setState, turn })
 //   クリック処理の最初で if (!Online.canAct()) return;
 //   draw() の最後で Online.sync();
+// kit.js のゲームは、入った人は操作だけ送り（Online.act）、部屋を作った人が動かして盤面を配る。
 // 部屋を作った人が 0 番(先の色)、入った人が 1 番、2 番…（max 人まで。max をわたさなければ2人）。
 // 3人以上のときは、部屋を作った人がまとめ役になって、みんなに盤面を配る。
 const Online = (() => {
@@ -85,6 +86,7 @@ const Online = (() => {
     });
     c.on('data', d => {
       if (d.t === 'hi' && n !== null) { api.people[n] = cleanPerson(d.p); sharePeople(); refresh(); return; }
+      if (d.t === 'act' && n !== null && cfg.onAction) { cfg.onAction(d.a, n); return; }
       if (d.t === 'state' && n !== null) {
         if (applyState(d.s)) { send(c); refresh(); }
       }
@@ -259,5 +261,9 @@ const Online = (() => {
     if (JSON.stringify(cfg.getState()) !== last) send();
   };
   api.isMine = p => !api.active || p === api.me;
+  // 操作だけを部屋を作った人に送る（kit.js のゲーム用。盤面は部屋を作った人が決めて配る）
+  api.act = a => { if (api.active && api.me !== 0 && api.me !== null && conn && conn.open) { conn.send({ t: 'act', a }); return true; } return false; };
+  api.isHost = () => !api.active || api.me === 0;
+  api.watching = () => watching;
   return api;
 })();

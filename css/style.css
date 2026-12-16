@@ -609,7 +609,7 @@ body.ui-launcher .cy-thumb::after {
     repeating-linear-gradient(0deg, rgba(10, 6, 30, .18) 0 1px, transparent 1px 3px),
     linear-gradient(transparent 55%, rgba(14, 9, 36, .75));
 }
-body.ui-launcher .screen-gameSelect .game-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; counter-reset: cyg; }
+body.ui-launcher .screen-gameSelect .game-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; }
 body.ui-launcher .screen-gameSelect .game-card { --cut: 18px; flex-direction: column; align-items: stretch; gap: 0; padding: 0; counter-increment: cyg; }
 body.ui-launcher .screen-gameSelect .game-card .cy-thumb {
   margin: 1.5px 1.5px 0; width: calc(100% - 3px);
@@ -679,3 +679,10 @@ body.ui-launcher .odai-item.mine .odai-text::before { color: var(--cy-cyan); bor
 .screen-roomLobby .game-card.on { box-shadow: 0 0 0 3px var(--blue), 0 4px 12px rgba(0, 0, 0, .12); }
 .screen-roomLobby .game-card:disabled { cursor: default; opacity: .8; transform: none; }
 body.ui-launcher .screen-roomLobby .game-card.on { --edge: linear-gradient(100deg, var(--cy-pink), var(--cy-cyan)); filter: drop-shadow(0 0 10px rgba(255, 90, 217, .5)); }
+
+/* ゲーム一覧の種類ごとの見出し */
+.cat-head { display: flex; align-items: baseline; gap: 8px; margin: 26px 0 12px; font-size: 17px; }
+.cat-head:first-child { margin-top: 4px; }
+.cat-head .muted { font-weight: 400; }
+body.ui-launcher .cat-head { color: var(--cy-ink, inherit); letter-spacing: .08em; }
+body.ui-launcher .screen-gameSelect { counter-reset: cyg; }

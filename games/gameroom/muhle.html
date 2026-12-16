@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2c2f36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>ミューレ</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #2c2f36; --felt2: #1d1f24; --gold: #ffd166; }
+  body { background: radial-gradient(circle at 50% 30%, #3b3f48, #1f2126 75%); }
+  .bd { background: #d9c7a1; padding: 10px; box-shadow: 0 8px 0 #8d7650, 0 14px 26px rgba(0,0,0,.45); max-width: 480px; margin: 0 auto; }
+  .left { display: flex; justify-content: space-between; margin: 8px 0 0; font-weight: 700; flex-wrap: wrap; gap: 6px; }
+  .pips { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: middle; }
+  .pips i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+// 24 の点。外・中・内の正方形 × 8 点
+const P = [];
+for (let r = 0; r < 3; r++) {
+  const a = 30 + r * 70, b = 380 - r * 70, m = 205;
+  P.push([a, a], [m, a], [b, a], [b, m], [b, b], [m, b], [a, b], [a, m]);
+}
+const ADJ = Kit.range(24).map(() => []);
+const link = (x, y) => { ADJ[x].push(y); ADJ[y].push(x); };
+for (let r = 0; r < 3; r++) for (let k = 0; k < 8; k++) link(r * 8 + k, r * 8 + (k + 1) % 8);
+for (let r = 0; r < 2; r++) for (const k of [1, 3, 5, 7]) link(r * 8 + k, (r + 1) * 8 + k);
+const MILLS = [];
+for (let r = 0; r < 3; r++) for (const k of [0, 2, 4, 6]) MILLS.push([r * 8 + k, r * 8 + k + 1, r * 8 + (k + 2) % 8]);
+for (const k of [1, 3, 5, 7]) MILLS.push([k, 8 + k, 16 + k]);
+const COL = ['#f4efe4', '#26262b'], NAME = ['白', '黒'];
+const inMill = (b, i) => MILLS.some(m => m.includes(i) && m.every(x => b[x] === b[i]));
+const onBoard = (S, p) => S.b.filter(x => x === p).length;
+function movesOf(S, p) {
+  const fly = S.hand[p] === 0 && onBoard(S, p) === 3;
+  const out = [];
+  S.b.forEach((v, i) => { if (v !== p) return; (fly ? Kit.range(24) : ADJ[i]).forEach(j => { if (S.b[j] === -1) out.push([i, j]); }); });
+  return out;
+}
+Kit.start({
+  id: 'muhle', title: 'ミューレ', min: 2, max: 2,
+  names: () => NAME, colors: ['#e9e2d0', '#26262b'],
+  setup: () => ({ b: Array(24).fill(-1), hand: [9, 9], p: 0, sel: null, take: false, win: null }),
+  actor: S => (S.win !== null ? null : S.p),
+  move(S, p, a) {
+    const o = 1 - p;
+    if (a.t === 'take') {
+      if (!S.take || S.b[a.v] !== o) return;
+      const free = S.b.some((v, i) => v === o && !inMill(S.b, i));
+      if (free && inMill(S.b, a.v)) return;
+      S.b[a.v] = -1; S.take = false;
+    } else if (a.t === 'pt') {
+      if (S.take) return;
+      if (S.hand[p] > 0) {
+        if (S.b[a.v] !== -1) return;
+        S.b[a.v] = p; S.hand[p]--;
+        if (inMill(S.b, a.v)) { S.take = true; return; }
+      } else {
+        if (S.b[a.v] === p) { S.sel = S.sel === a.v ? null : a.v; return; }
+        if (S.sel === null || !movesOf(S, p).some(([x, y]) => x === S.sel && y === a.v)) return;
+        S.b[S.sel] = -1; S.b[a.v] = p; S.sel = null;
+        if (inMill(S.b, a.v)) { S.take = true; return; }
+      }
+    } else return;
+    // 相手の番へ。相手がこまを2つ以下にされた／動けないなら勝ち
+    if (S.hand[o] === 0 && (onBoard(S, o) < 3 || !movesOf(S, o).length)) { S.win = p; return; }
+    S.p = o;
+  },
+  view(S) {
+    const me = Kit.mine(S.p) && S.win === null;
+    let s = '';
+    for (let r = 0; r < 3; r++) { const a = 30 + r * 70, w = 350 - r * 140; s += `<rect x="${a}" y="${a}" width="${w}" height="${w}" fill="none" stroke="#5b4a2e" stroke-width="4"/>`; }
+    for (const [x1, y1, x2, y2] of [[205,30,205,170],[205,240,205,380],[30,205,170,205],[240,205,380,205]]) s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#5b4a2e" stroke-width="4"/>`;
+    const tgt = new Set();
+    if (me && !S.take && S.hand[S.p] === 0 && S.sel !== null) movesOf(S, S.p).forEach(([x, y]) => { if (x === S.sel) tgt.add(y); });
+    P.forEach(([x, y], i) => {
+      const v = S.b[i];
+      s += `<circle cx="${x}" cy="${y}" r="7" fill="#5b4a2e"/>`;
+      if (v !== -1) s += `<circle cx="${x}" cy="${y + 3}" r="19" fill="rgba(0,0,0,.35)"/><circle cx="${x}" cy="${y}" r="19" fill="${COL[v]}" stroke="${v ? '#000' : '#b7ad98'}" stroke-width="2"/>${inMill(S.b, i) ? `<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="${v ? '#777' : '#c9bfa8'}" stroke-width="2"/>` : ''}`;
+      if (i === S.sel) s += `<circle cx="${x}" cy="${y}" r="23" fill="none" stroke="var(--gold)" stroke-width="4"/>`;
+      if (tgt.has(i)) s += `<circle cx="${x}" cy="${y}" r="10" fill="var(--gold)" opacity=".8"/>`;
+      let act = null;
+      if (me && S.take) { const free = S.b.some((w, j) => w === 1 - S.p && !inMill(S.b, j)); if (v === 1 - S.p && (!free || !inMill(S.b, i))) { act = `take:${i}`; s += `<circle cx="${x}" cy="${y}" r="23" fill="none" stroke="#e4572e" stroke-width="3" stroke-dasharray="5 4"/>`; } }
+      else if (me && S.hand[S.p] > 0 && v === -1) act = `pt:${i}`;
+      else if (me && S.hand[S.p] === 0 && (v === S.p || tgt.has(i))) act = `pt:${i}`;
+      if (act) s += `<circle cx="${x}" cy="${y}" r="26" fill="transparent" data-a="${act}"/>`;
+    });
+    const pips = p => `<span class="pips">${Kit.range(S.hand[p]).map(() => `<i style="background:${COL[p]};border:1px solid #888"></i>`).join('')}</span>`;
+    return `<div class="bd"><svg viewBox="0 0 410 410">${s}</svg></div>
+      <div class="left"><span>${Kit.esc(Kit.name(0))} 手もち${pips(0)}</span><span>${Kit.esc(Kit.name(1))} 手もち${pips(1)}</span></div>
+      ${S.win !== null ? `<div class="choices" style="justify-content:center"><button class="choice" data-a="__new">もう一回</button></div>` : ''}`;
+  },
+  status(S) {
+    if (S.win !== null) return `${Kit.who(S.win)}の勝ち`;
+    const fly = S.hand[S.p] === 0 && onBoard(S, S.p) === 3;
+    const what = S.take ? '3つそろった！相手のこまを1つ取る' : S.hand[S.p] > 0 ? 'こまを置く' : fly ? 'こまが3つなので、どこへでも飛べる' : 'こまを1つえらんで、となりへ動かす';
+    return `${Kit.who(S.p)}の番<span class="sub">（${what}）</span>`;
+  },
+  rules: [
+    '1人9こ。はじめは交代で、空いている点にこまを置いていく',
+    '線の上に自分のこまを3つならべたら（ミューレ）、相手のこまを1つ取れる。ならんでいるこまは、ほかに取れるこまがあるうちは取れない',
+    '9こ置きおわったら、線にそってとなりの点へ動かす。こまが3つになったら、どこへでも飛べる',
+    '相手のこまを2つにするか、動けなくしたら勝ち',
+  ],
+});
+</script>
+</body>
+</html>

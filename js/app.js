@@ -405,18 +405,23 @@
       </div>`,
   });
 
+  // ゲームを種類ごとに見出しをつけて並べる
+  const CATS = [['party', 'みんなでしゃべる'], ['board', '盤のゲーム'], ['card', 'カード'], ['dice', 'サイコロ']];
+  const byCat = (list, card) => CATS.map(([c, name]) => {
+    const xs = list.filter((g) => (g.cat || 'board') === c);
+    return xs.length ? `<h3 class="cat-head">${name}<span class="muted small">${xs.length}</span></h3><div class="game-grid">${xs.map(card).join('')}</div>` : '';
+  }).join('');
+
   Screens.gameSelect = ({ mode }) => {
     const list = GAMES.filter((g) => g.modes.includes(mode));
     return {
       html: `${head('ゲームをえらぶ', `${MODE[mode]}で遊べるゲーム`)}
-        <div class="game-grid">
-          ${list.map((g) => `
+        ${byCat(list, (g) => `
             <button class="card game-card" data-go="roomMenu" data-params='${esc(JSON.stringify({ mode, gameId: g.id }))}'>
               ${gameFace(g)}
               <div class="gc-text"><h3>${esc(g.title)}</h3><p>${esc(g.summary || '')}</p>
               <div class="pills"><span class="pill">${players(g)}</span>${statusBadge(g)}</div></div>
-            </button>`).join('') || '<p class="empty panel">まだゲームがないよ。</p>'}
-        </div>`,
+            </button>`) || '<p class="empty panel">まだゲームがないよ。</p>'}`,
     };
   };
 
@@ -702,11 +707,11 @@
       $$('[data-tab]', el).forEach((b) => b.classList.toggle('on', b.dataset.tab === cur));
       const box = $('[data-body]', el);
       if (cur === 'games') {
-        box.innerHTML = `<div class="game-grid">${GAMES.map((g) => `
+        box.innerHTML = byCat(GAMES, (g) => `
           <button class="card game-card" data-go="guideDetail" data-params='${esc(JSON.stringify({ gameId: g.id }))}'>
             ${gameMark(g)}<div class="gc-text"><h3>${esc(g.title)}</h3><p>${esc(g.summary || '')}</p>
             <div class="pills"><span class="pill">${players(g)}</span>${g.modes.map((m) => `<span class="pill">${MODE[m]}</span>`).join('')}${statusBadge(g)}</div></div>
-          </button>`).join('')}</div>`;
+          </button>`);
         return;
       }
       const fb = Store.feedback();
@@ -926,12 +931,12 @@
       // ゲーム
       const n = r.members.length;
       $('[data-pick-hint]', el).textContent = r.isHost ? 'えらぶと、部屋のみんなの画面でそのゲームが始まるよ' : 'ゲームはホストがえらぶよ';
-      $('[data-games]', el).innerHTML = GAMES.filter((x) => x.status === 'open' && x.path).map((x) => `
+      $('[data-games]', el).innerHTML = byCat(GAMES.filter((x) => x.status === 'open' && x.path), (x) => `
         <button class="card game-card${r.game === x.id ? ' on' : ''}" ${r.isHost ? `data-pick="${esc(x.id)}"` : 'disabled'}>
           ${gameFace(x)}
           <div class="gc-text"><h3>${esc(x.title)}</h3>
           <div class="pills"><span class="pill${fits(x, n) ? '' : ' warn'}">${players(x)}</span>${x.modes.includes(r.mode) ? '' : `<span class="pill warn">${r.mode === 'near' ? 'オンライン向け' : '近く向け'}</span>`}</div></div>
-        </button>`).join('');
+        </button>`);
     };
     return {
       html: `${head('部屋', 'ゲームをえらんで、みんなで遊ぼう')}
@@ -949,7 +954,7 @@
         <div class="room-now panel" data-now hidden></div>
         <h3 class="section-title">ゲームをえらぶ</h3>
         <p class="hint" data-pick-hint></p>
-        <div class="game-grid" data-games></div>`,
+        <div data-games></div>`,
       mount(el) {
         paint(el);
         off = Room.onChange(() => paint(el));

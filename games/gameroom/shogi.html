@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3d2a18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>将棋</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  /* たたみの上に将棋盤 */
+  :root, :root:not([data-theme="light"]) { --felt: #6f7a3e; --felt2: #4c5428; --gold: #ffd166; }
+  body { background: repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0 1px, transparent 1px 4px), linear-gradient(#7b8746, #5f6a33); }
+  .bd { background: #c9953f; padding: 10px; box-shadow: 0 8px 0 #7a5420, 0 14px 26px rgba(0,0,0,.4); max-width: 520px; margin: 0 auto; border-radius: 6px; }
+  .hand { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 8px auto; max-width: 520px; background: rgba(0,0,0,.18); border-radius: 10px; padding: 6px 10px; min-height: 48px; }
+  .hand.now { box-shadow: 0 0 0 2px var(--gold) inset; }
+  .koma { width: 34px; height: 38px; border: 1.5px solid #8a6431; background: #f4d79b; clip-path: polygon(50% 0, 88% 14%, 100% 100%, 0 100%, 12% 14%); font: 700 18px 'Hiragino Mincho ProN', 'Yu Mincho', serif; color: #1b1208; padding: 6px 0 0; position: relative; cursor: pointer; }
+  .koma small { position: absolute; right: 3px; bottom: 1px; font-size: 10px; font-family: system-ui; }
+  .koma.on { background: #ffb84d; }
+  .koma:disabled { cursor: default; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script src="shogi-core.js"></script>
+<script>
+Shogi.start({
+  id: 'shogi', title: '将棋', size: 9, zone: 3,
+  setup() {
+    const b = Array(81).fill(null), row = 'LNSGKGSNL';
+    for (let x = 0; x < 9; x++) {
+      b[x] = { o: 1, k: row[x], pr: false }; b[72 + x] = { o: 0, k: row[x], pr: false };
+      b[18 + x] = { o: 1, k: 'P', pr: false }; b[54 + x] = { o: 0, k: 'P', pr: false };
+    }
+    b[10] = { o: 1, k: 'R', pr: false }; b[16] = { o: 1, k: 'B', pr: false };
+    b[64] = { o: 0, k: 'B', pr: false }; b[70] = { o: 0, k: 'R', pr: false };
+    return b;
+  },
+  rules: [
+    'ふつうの将棋。先手から交代で指す。相手の玉を詰ませたら勝ち',
+    'こまを押すと動ける場所が出る。取ったこまは持ち駒になって、自分の番に盤に打てる',
+    '敵陣（奥の3段）に入る・出るときは成れる。成るか聞かれたらえらぶ',
+    '二歩・打ち歩詰め・動けない場所への打ちこみはできないようにしてある',
+    'オンラインでは、後手の人の画面は盤が逆さになる',
+  ],
+});
+</script>
+</body>
+</html>

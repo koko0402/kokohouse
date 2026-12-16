@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f4d6b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>ヨット</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  /* 青いダイストレイ */
+  :root, :root:not([data-theme="light"]) { --felt: #145a7a; --felt2: #0c3d54; --gold: #ffd166; }
+  .tray { background: #0d4a66; border: 6px solid #7a4d26; border-radius: 18px; padding: 16px 8px; display: flex; justify-content: center; gap: 10px; box-shadow: inset 0 4px 10px rgba(0,0,0,.5); }
+  .die { width: 54px; height: 54px; border-radius: 12px; background: #fbfaf6; border: 0; padding: 7px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); box-shadow: 0 4px 0 #c9c3b3; cursor: pointer; position: relative; }
+  .die i { width: 10px; height: 10px; border-radius: 50%; background: #222; place-self: center; }
+  .die.red i { background: #d63c2f; }
+  .die.keep { transform: translateY(6px); box-shadow: 0 0 0 3px var(--gold); }
+  .die.keep::after { content: 'キープ'; position: absolute; bottom: -22px; left: 0; right: 0; font-size: 11px; color: var(--gold); font-weight: 700; }
+  .die:disabled { cursor: default; }
+  .die.blank { opacity: .25; }
+  table.sheet { width: 100%; border-collapse: collapse; background: #fbf8ef; color: #2b2b2b; border-radius: 12px; overflow: hidden; font-size: 14px; }
+  .sheet th, .sheet td { padding: 5px 6px; border-bottom: 1px solid #e2dccd; text-align: center; }
+  .sheet th:first-child, .sheet td:first-child { text-align: left; white-space: nowrap; }
+  .sheet thead th { background: #e9e2cf; font-size: 13px; }
+  .sheet td.now { background: #fff4cf; }
+  .sheet button { border: 2px dashed #d08b00; background: #fff8e0; border-radius: 8px; font-weight: 800; color: #b06f00; min-width: 40px; padding: 2px 4px; cursor: pointer; }
+  .sheet tr.sum td { background: #f1ebdb; font-weight: 800; }
+  .sheet .z { color: #aaa; }
+  .roll { font-size: 18px; padding: 10px 26px; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+const CAT = [
+  ['エース', d => d.filter(x => x === 1).length * 1], ['デュース', d => d.filter(x => x === 2).length * 2],
+  ['トレイ', d => d.filter(x => x === 3).length * 3], ['フォー', d => d.filter(x => x === 4).length * 4],
+  ['ファイブ', d => d.filter(x => x === 5).length * 5], ['シックス', d => d.filter(x => x === 6).length * 6],
+  ['チョイス', d => d.reduce((a, b) => a + b, 0)],
+  ['フォーダイス', d => (counts(d).some(c => c >= 4) ? d.reduce((a, b) => a + b, 0) : 0)],
+  ['フルハウス', d => { const c = counts(d).filter(Boolean).sort(); return (c.join() === '2,3' || c.join() === '5') ? d.reduce((a, b) => a + b, 0) : 0; }],
+  ['S.ストレート', d => (['1234', '2345', '3456'].some(s => [...s].every(x => d.includes(+x))) ? 15 : 0)],
+  ['B.ストレート', d => (['12345', '23456'].some(s => [...s].every(x => d.includes(+x))) ? 30 : 0)],
+  ['ヨット', d => (counts(d).some(c => c === 5) ? 50 : 0)],
+];
+const counts = d => Kit.range(7).map(v => d.filter(x => x === v).length);
+const upper = sc => sc.slice(0, 6).reduce((a, b) => a + (b ?? 0), 0);
+const total = sc => sc.reduce((a, b) => a + (b ?? 0), 0) + (upper(sc) >= 63 ? 35 : 0);
+const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const die = (v, keep, a) => `<button class="die${keep ? ' keep' : ''}${v === 1 ? ' red' : ''}${v ? '' : ' blank'}"${a ? ` data-a="${a}"` : ' disabled'}>${Kit.range(9).map(k => (v && PIPS[v].includes(k) ? '<i></i>' : '<span></span>')).join('')}</button>`;
+Kit.start({
+  id: 'yacht', title: 'ヨット', min: 1, max: 4, start: 2,
+  setup: n => ({ sc: Kit.range(n).map(() => Array(12).fill(null)), p: 0, dice: [0, 0, 0, 0, 0], keep: [false, false, false, false, false], rolls: 0, over: false }),
+  actor: S => (S.over ? null : S.p),
+  move(S, p, a) {
+    if (a.t === 'roll' && S.rolls < 3) {
+      S.dice = S.dice.map((v, k) => (S.keep[k] && S.rolls ? v : 1 + Kit.rnd(6)));
+      S.rolls++;
+    }
+    if (a.t === 'keep' && S.rolls && S.rolls < 3) S.keep[a.v] = !S.keep[a.v];
+    if (a.t === 'score' && S.rolls && S.sc[p][a.v] === null) {
+      S.sc[p][a.v] = CAT[a.v][1](S.dice);
+      S.dice = [0, 0, 0, 0, 0]; S.keep = [false, false, false, false, false]; S.rolls = 0;
+      if (S.sc.every(r => r.every(x => x !== null))) S.over = true;
+      else S.p = (p + 1) % S.n;
+    }
+  },
+  view(S) {
+    const me = !S.over && Kit.mine(S.p);
+    const dice = S.dice.map((v, k) => die(v, S.keep[k], me && S.rolls && S.rolls < 3 ? `keep:${k}` : '')).join('');
+    const rollBtn = me ? `<button class="choice roll on" data-a="roll" ${S.rolls >= 3 ? 'disabled' : ''}>${S.rolls ? `ふりなおす（あと${3 - S.rolls}回）` : 'サイコロをふる'}</button>` : '';
+    const head = Kit.range(S.n).map(p => `<th style="color:${Kit.col(p)}">${Kit.esc(Kit.name(p))}</th>`).join('');
+    const cell = (p, k) => {
+      const v = S.sc[p][k];
+      if (v !== null) return `<td>${v === 0 ? '<span class="z">0</span>' : v}</td>`;
+      if (p === S.p && me && S.rolls) return `<td class="now"><button data-a="score:${k}">${CAT[k][1](S.dice)}</button></td>`;
+      return `<td${p === S.p ? ' class="now"' : ''}></td>`;
+    };
+    let rows = '';
+    CAT.forEach(([n], k) => {
+      rows += `<tr><td>${n}</td>${Kit.range(S.n).map(p => cell(p, k)).join('')}</tr>`;
+      if (k === 5) rows += `<tr class="sum"><td>小計（63でボーナス+35）</td>${Kit.range(S.n).map(p => `<td>${upper(S.sc[p])}${upper(S.sc[p]) >= 63 ? ' +35' : ''}</td>`).join('')}</tr>`;
+    });
+    rows += `<tr class="sum"><td>合計</td>${Kit.range(S.n).map(p => `<td>${total(S.sc[p])}</td>`).join('')}</tr>`;
+    return `<div class="tray">${dice}</div>
+      <div class="choices" style="justify-content:center;margin:20px 0 12px">${rollBtn}${me && S.rolls ? '<span class="sub" style="align-self:center">サイコロを押すとキープ／表の数字を押して記入</span>' : ''}</div>
+      <table class="sheet"><thead><tr><th>役</th>${head}</tr></thead><tbody>${rows}</tbody></table>
+      ${S.over ? `<div class="choices" style="justify-content:center"><button class="choice" data-a="__new">もう一回</button></div>` : ''}`;
+  },
+  status(S) {
+    if (!S.over) return `${Kit.who(S.p)}の番<span class="sub">（${S.sc[S.p].filter(x => x !== null).length + 1}/12 回目）</span>`;
+    const t = S.sc.map(total), top = Math.max(...t), w = Kit.range(S.n).filter(p => t[p] === top);
+    return S.n === 1 ? `${top}点！` : w.length > 1 ? `${w.map(Kit.who).join('・')}が${top}点で引き分け` : `${Kit.who(w[0])}の勝ち（${top}点）`;
+  },
+  rules: [
+    '自分の番に、サイコロ5つを3回までふれる。2回目と3回目は、のこしたいサイコロをキープしてから、ほかをふりなおす',
+    'ふりおわったら、表のどれか1つの役に点を書く。合わない役に書くと0点',
+    'エース〜シックス：その目の合計／チョイス：ぜんぶの合計／フォーダイス：同じ目4つ以上でぜんぶの合計／フルハウス：3つと2つでぜんぶの合計',
+    'S.ストレート：4つ連続で15点／B.ストレート：5つ連続で30点／ヨット：5つ同じで50点',
+    'エース〜シックスの合計が63点以上なら、ボーナス35点。12回書いたら終わり、合計が多い人の勝ち',
+  ],
+});
+</script>
+</body>
+</html>

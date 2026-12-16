@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>ヒット＆ブロー</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  /* 木の台にビー玉 */
+  :root, :root:not([data-theme="light"]) { --felt: #2d3a4a; --felt2: #1e2833; --ink: #f1eee6; --sub: #a9b3bf; --board: rgba(0,0,0,.2); --gold: #ffd166; }
+  body { background: radial-gradient(circle at 50% 10%, #3e5064, #1c252f 75%); }
+  .m { width: 34px; height: 34px; border-radius: 50%; display: inline-block; flex: none; position: relative;
+    background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.85) 0 12%, transparent 13%), radial-gradient(circle at 50% 60%, var(--c), color-mix(in srgb, var(--c) 55%, #000));
+    box-shadow: 0 2px 3px rgba(0,0,0,.45); border: 0; padding: 0; }
+  .m.sm { width: 24px; height: 24px; }
+  .hole { width: 38px; height: 38px; border-radius: 50%; background: #5a3b20; box-shadow: inset 0 3px 6px rgba(0,0,0,.6); display: grid; place-items: center; border: 0; padding: 0; }
+  .hole.sm { width: 28px; height: 28px; }
+  .hole.q::after { content: '?'; color: rgba(255,255,255,.35); font-weight: 800; }
+  .tray { display: flex; gap: 8px; justify-content: center; background: linear-gradient(#b07a45, #8a5a2e); border-radius: 30px; padding: 8px 14px; box-shadow: 0 4px 0 #5e3b1a; margin: 6px auto; width: max-content; }
+  .tray.sm { gap: 5px; padding: 4px 10px; border-radius: 20px; box-shadow: 0 3px 0 #5e3b1a; }
+  button.hole, button.m { cursor: pointer; }
+  .pal { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0 6px; }
+  .pal .m { width: 42px; height: 42px; }
+  .pal .m:disabled { opacity: .2; cursor: default; }
+  .hist { display: grid; gap: 6px; }
+  .hist > div { display: flex; gap: 10px; align-items: center; }
+  .pegs { display: grid; grid-template-columns: repeat(2, 11px); gap: 3px; }
+  .pegs i { width: 11px; height: 11px; border-radius: 50%; background: rgba(0,0,0,.35); display: block; }
+  .pegs i.h { background: #ff4d3d; box-shadow: 0 0 4px #ff4d3d; }
+  .pegs i.b { background: #fff; }
+  .key { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; }
+  .key i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 520px) { .two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+const LEN = 4;
+const BALL = ['#e63b2e', '#2f7de1', '#2fb35a', '#f4c430', '#9b59d0', '#f3f1ea'];
+const BALLNAME = ['赤', '青', '緑', '黄', '紫', '白'];
+const judge = (sec, g) => ({ h: g.filter((d, i) => sec[i] === d).length, b: g.filter((d, i) => sec[i] !== d && sec.includes(d)).length });
+const ball = (c, sm, a) => a ? `<button class="m${sm ? ' sm' : ''}" style="--c:${BALL[c]}" data-a="${a}" aria-label="${BALLNAME[c]}"></button>` : `<span class="m${sm ? ' sm' : ''}" style="--c:${BALL[c]}"></span>`;
+const hole = (sm, q) => `<span class="hole${sm ? ' sm' : ''}${q ? ' q' : ''}"></span>`;
+const row = (g, sm) => `<div class="tray${sm ? ' sm' : ''}">${g.map(c => (c === null ? hole(sm, true) : ball(c, sm))).join('')}</div>`;
+const pegs = r => `<span class="pegs">${Kit.range(LEN).map(k => `<i class="${k < r.h ? 'h' : k < r.h + r.b ? 'b' : ''}"></i>`).join('')}</span>`;
+Kit.start({
+  id: 'hitblow', title: 'ヒット＆ブロー', min: 2, max: 2, hidden: true,
+  setup: () => ({ phase: 'set', sec: [null, null], buf: [[null, null, null, null], [null, null, null, null]], hist: [[], []], p: 0, first: Kit.rnd(2), win: null, done: [false, false] }),
+  actor: S => (S.phase === 'set' ? [0, 1].filter(p => !S.sec[p]) : S.phase === 'play' ? S.p : null),
+  move(S, p, a) {
+    const buf = S.buf[p];
+    // 色をえらぶと左から空いている穴に入る。入っている玉を押すと外れる
+    if (a.t === 'c' && !buf.includes(a.v)) { const k = buf.indexOf(null); if (k >= 0) buf[k] = a.v; }
+    if (a.t === 'x') buf[a.v] = null;
+    if (a.t !== 'ok' || buf.includes(null)) return;
+    if (S.phase === 'set') {
+      S.sec[p] = buf.slice(); S.buf[p] = [null, null, null, null];
+      if (S.sec[0] && S.sec[1]) { S.phase = 'play'; S.p = S.first; }
+      return;
+    }
+    const r = judge(S.sec[1 - p], buf);
+    S.hist[p].push({ g: buf.slice(), ...r }); S.buf[p] = [null, null, null, null];
+    if (r.h === LEN) S.done[p] = true;
+    // 先攻が当てても、後攻にも同じ回数のチャンスがある
+    const second = 1 - S.first;
+    if (p === second || S.done[second]) {
+      if (S.done[0] || S.done[1]) { S.phase = 'end'; S.win = S.done[0] && S.done[1] ? -1 : S.done[0] ? 0 : 1; return; }
+    }
+    S.p = 1 - p;
+  },
+  view(S, me) {
+    const show = p => me === null || me === p || S.phase === 'end';
+    const hist = p => S.hist[p].length ? S.hist[p].map(r => `<div>${row(r.g, true)}${pegs(r)}</div>`).join('') : '<span class="sub">まだ予想してない</span>';
+    const zone = p => `<div class="zone${S.phase === 'play' && S.p === p ? ' now' : ''}">
+      <h2>${Kit.who(p)}<small>${S.sec[p] ? 'のかくし玉' : 'がえらび中'}</small></h2>
+      ${S.sec[p] ? (show(p) ? row(S.sec[p], true) : `<div class="tray sm">${Kit.range(LEN).map(() => hole(true, true)).join('')}</div>`) : ''}
+      <p class="sub" style="margin:8px 0 4px">${Kit.esc(Kit.name(p))}の予想</p><div class="hist">${hist(p)}</div></div>`;
+    let pad = '';
+    const ac = S.phase === 'set' ? [0, 1].filter(p => !S.sec[p]) : S.phase === 'play' ? [S.p] : [];
+    const a = me === null ? ac[0] : ac.includes(me) ? me : undefined;
+    if (a !== undefined) {
+      const buf = S.buf[a], full = !buf.includes(null);
+      pad = `<div class="zone"><p class="say">${S.phase === 'set' ? 'かくす玉を4つえらんで（同じ色は1回まで）' : `${Kit.esc(Kit.name(1 - a))}のかくし玉を予想して`}</p>
+        <div class="tray">${buf.map((c, k) => (c === null ? hole() : ball(c, false, `x:${k}`))).join('')}</div>
+        <div class="pal">${BALL.map((_, c) => `<button class="m" style="--c:${BALL[c]}" data-a="c:${c}" aria-label="${BALLNAME[c]}" ${buf.includes(c) || full ? 'disabled' : ''}></button>`).join('')}</div>
+        <p class="sub" style="text-align:center;margin:0">入れた玉を押すと外せる</p>
+        <div class="choices" style="justify-content:center"><button class="choice on" data-a="ok" ${full ? '' : 'disabled'}>${S.phase === 'set' ? 'これでかくす' : 'これで予想'}</button></div></div>`;
+    }
+    const key = `<p class="sub"><span class="key"><i style="background:#ff4d3d"></i>ヒット＝色も場所も合ってる</span><span class="key"><i style="background:#fff"></i>ブロー＝色だけ合ってる</span></p>`;
+    const end = S.phase === 'end' ? `<div class="choices" style="justify-content:center"><button class="choice" data-a="__new">もう一回</button></div>` : '';
+    return pad + key + `<div class="two">${zone(0)}${zone(1)}</div>` + end;
+  },
+  status(S) {
+    if (S.phase === 'set') return S.sec[0] || S.sec[1] ? `${Kit.who(S.sec[0] ? 1 : 0)}がかくす玉をえらんでる` : 'それぞれ、かくす玉をえらぶ';
+    if (S.phase === 'end') return S.win === -1 ? '同じ回数で当てたので引き分け' : `${Kit.who(S.win)}の勝ち（${S.hist[S.win].length}回目で当てた）`;
+    return `${Kit.who(S.p)}の番`;
+  },
+  rules: [
+    '6色のビー玉から4つえらんで、ならべて隠す（同じ色は1回まで）',
+    '交代で相手のならびを予想する。赤いピン＝色も場所も合ってる（ヒット）、白いピン＝色はあるけど場所がちがう（ブロー）',
+    'ピンはどの玉のことかは教えてくれない。数だけを手がかりにしぼりこむ',
+    '先に4つともヒットした人の勝ち。先攻が当てても、後攻に同じ回数のチャンスがある（両方当てたら引き分け）',
+    '近くで遊ぶときは1台を交代で。番が変わるたびに画面がかくれる',
+  ],
+});
+</script>
+</body>
+</html>

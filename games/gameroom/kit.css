@@ -1,0 +1,70 @@
+/* kit.js を使うゲームの共通の見た目。色は各ゲームの :root で上書きする */
+:root, :root:not([data-theme="light"]) {
+  --felt: #1f5c3f; --felt2: #174a32; --ink: #f3f1ea; --sub: #c4cbc2; --board: rgba(0,0,0,.18);
+  --paper: #fbf8f1; --paperink: #222; --red: #d2342c; --gold: #e2b54a; --line: rgba(0,0,0,.3);
+}
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255,255,255,.08), transparent 60%),
+    repeating-linear-gradient(45deg, rgba(0,0,0,.05) 0 2px, transparent 2px 5px),
+    var(--felt);
+}
+.turn .kwho { font-size: 17px; }
+.kwho { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.kface { border-radius: 50%; object-fit: cover; border: 2px solid; flex: none; display: inline-block; }
+.kface.none { opacity: .85; }
+.kcount { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.kcount .btn { padding: 4px 12px; font-size: 14px; }
+.btn.on { color: var(--felt); }
+
+.kcurtain { position: fixed; inset: 0; z-index: 20; background: var(--felt2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 20px; }
+.kcurtain[hidden] { display: none; }
+.kcurtain b { font-size: 22px; }
+.kcurtain p { margin: 0; color: var(--sub); }
+
+.zone { background: var(--board); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; }
+.zone h2 { font-size: 15px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.zone h2 small { font-weight: 400; color: var(--sub); font-size: 13px; }
+.zone.now { box-shadow: 0 0 0 2px var(--gold) inset; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.row.tight { gap: 0; }
+.row.tight > .pc + .pc { margin-left: -22px; }
+.mid { display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap; min-height: 90px; }
+.say { margin: 8px 0; font-weight: 700; }
+.sub { color: var(--sub); font-size: 13px; }
+.klog { list-style: none; padding: 0; margin: 8px 0 0; font-size: 13px; color: var(--sub); }
+.klog li:last-child { color: var(--ink); }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.choice { border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.06); color: inherit; border-radius: 12px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+.choice:disabled { opacity: .35; cursor: default; }
+.choice.on { border-color: var(--gold); background: rgba(226,181,74,.22); }
+.big { font-size: 20px; }
+
+/* トランプ */
+.pc {
+  width: 48px; height: 68px; border-radius: 7px; flex: none; position: relative;
+  background: var(--paper); color: var(--paperink); border: 1px solid #cfc6b3;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  box-shadow: 0 2px 0 rgba(0,0,0,.3); line-height: 1; font-weight: 800; padding: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.pc b { font-size: 20px; letter-spacing: -1px; }
+.pc i { font-style: normal; font-size: 20px; margin-top: 2px; }
+.pc.red { color: var(--red); }
+.pc.jk { color: #6b3fa0; }
+.pc.jk b { font-size: 9px; letter-spacing: 0; }
+.pc.back { background: repeating-linear-gradient(45deg, #8c2b2b 0 5px, #a33a3a 5px 10px); border: 3px solid var(--paper); }
+.pc.sm { width: 34px; height: 48px; border-radius: 5px; }
+.pc.sm b { font-size: 14px; }
+.pc.sm i { font-size: 13px; }
+button.pc { cursor: pointer; transition: transform .12s; }
+button.pc:disabled { cursor: default; }
+button.pc.on { transform: translateY(-10px); box-shadow: 0 0 0 3px var(--gold), 0 4px 0 rgba(0,0,0,.3); }
+.pc.dim { opacity: .45; }
+.pc.empty { background: transparent; border: 2px dashed rgba(255,255,255,.3); box-shadow: none; }
+
+/* 盤 */
+.bd { background: var(--board); border-radius: 14px; padding: 10px; }
+.bd svg { display: block; width: 100%; height: auto; user-select: none; touch-action: manipulation; }
+.bd svg [data-a] { cursor: pointer; }
