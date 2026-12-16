@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2a1f3d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>ほしのこ</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  /* 夜の城と、古い紙の札 */
+  :root, :root:not([data-theme="light"]) { --felt: #2a1f3d; --felt2: #1a1328; --ink: #f1ebf7; --sub: #b3a6c6; --board: rgba(255,255,255,.07); --gold: #f0c75e; }
+  body { background: radial-gradient(1px 1px at 12% 18%, #fff8 50%, transparent 51%), radial-gradient(1px 1px at 70% 9%, #fff6 50%, transparent 51%), radial-gradient(1.5px 1.5px at 42% 30%, #fff7 50%, transparent 51%), radial-gradient(1px 1px at 88% 40%, #fff5 50%, transparent 51%), linear-gradient(#1a1328, #2a1f3d 45%, #3a2a4c); background-attachment: fixed; }
+  .hc { width: 68px; height: 98px; border-radius: 8px; background: #f6ecd6; border: 2px solid #d9c49a; display: inline-flex; flex-direction: column; align-items: center; padding: 0; flex: none; position: relative; box-shadow: 0 2px 0 rgba(0,0,0,.35); color: #3a2a4c; font: inherit; overflow: hidden; }
+  .hc::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 22px; background: var(--c); }
+  .hc .n { position: relative; font: 800 17px Georgia, serif; color: #fff; margin-top: 2px; }
+  .hc .e { font-size: 28px; margin-top: 8px; line-height: 1; }
+  .hc .t { font-size: 11px; font-weight: 800; margin-top: 7px; }
+  .hc.back { background: repeating-linear-gradient(45deg, #43325e 0 6px, #4d3a6b 6px 12px); border-color: #f0c75e66; }
+  .hc.back::before { display: none; }
+  .hc.back::after { content: '★'; color: #f0c75e; font-size: 30px; margin: auto; }
+  .hc.sm { width: 38px; height: 54px; border-radius: 6px; }
+  .hc.sm::before { height: 15px; }
+  .hc.sm .n { font-size: 11px; margin-top: 1px; } .hc.sm .e { font-size: 18px; margin-top: 6px; } .hc.sm .t { display: none; }
+  .hc.sm.back::after { font-size: 18px; }
+  button.hc { cursor: pointer; }
+  button.hc.on { outline: 3px solid var(--gold); transform: translateY(-6px); }
+  button.hc:disabled { opacity: .45; cursor: default; }
+  .seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-bottom: 10px; }
+  .seat { background: var(--board); border-radius: 12px; padding: 6px 8px; font-size: 13px; border: 2px solid transparent; }
+  .seat.now { border-color: var(--gold); }
+  .seat.out { opacity: .45; }
+  .seat .row { margin-top: 4px; gap: 2px; }
+  .seat .w { color: var(--gold); font-size: 12px; }
+  .table { display: flex; gap: 14px; align-items: center; justify-content: center; margin: 6px 0 10px; font-size: 13px; color: var(--sub); }
+  .table > div { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .table .side { transform: rotate(90deg); margin: 8px 0; }
+  .memo { background: rgba(240,199,94,.14); border-radius: 10px; padding: 8px 10px; margin: 8px 0; font-size: 14px; }
+  .eff { font-size: 13px; color: var(--sub); margin: 6px 0; }
+  .list { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: 13px; }
+  .list li { display: flex; gap: 8px; align-items: center; }
+  .guess { display: grid; grid-template-columns: repeat(5, auto); gap: 4px; justify-content: start; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+// 数字, 名前, 絵, 枚数, 色, 効果
+const K = [null,
+  [1, 'こども', '🧒', 2, '#7aa95c', 'はじめに出た1枚は何もおきない。場に2枚目が出たら、おうさまと同じ効果（ただし、ほしのこを捨てさせてもうまれかわる）'],
+  [2, 'へいたい', '💂', 2, '#5b7fb8', 'ほかの人の札を言い当てる。当たったらその人は脱落'],
+  [3, 'ふくろう', '🦉', 2, '#8a6d4b', 'ほかの人の札をこっそり見る'],
+  [4, 'てんし', '👼', 2, '#e3a0b8', '次の自分の番まで、ほかの人の札の効果を受けない'],
+  [5, 'おばけ', '👻', 2, '#6c6f80', 'ほかの人に山から1枚ひかせて、2枚を見ないまま1枚えらんで捨てさせる'],
+  [6, 'きし', '🤺', 2, '#4b9aa0', 'ほかの人と札をこっそり見せ合って、小さいほうが脱落。同じなら両方脱落'],
+  [7, 'まじょ', '🔮', 2, '#8b5cc2', '次の自分の番は、山から3枚ひいて1枚えらべる（残りは山にもどしてまぜる）'],
+  [8, 'ようせい', '🧚', 2, '#3fa37a', 'ほかの人と札を交換する'],
+  [9, 'おうさま', '👑', 1, '#c2452f', 'ほかの人に山から1枚ひかせて、2枚ともみんなに見せる。どちらか1枚をえらんで捨てさせる'],
+  [10, 'ほしのこ', '🌟', 1, '#d9a520', '出せない。捨てさせられたら脱落。でも、おうさま以外で捨てさせられたら、よけておいた札でうまれかわる'],
+];
+const NEED = [2, 3, 5, 6, 8, 9];
+const hc = (v, o = {}) => {
+  const tag = o.a ? 'button' : 'div', cls = ['hc', o.sm && 'sm', o.on && 'on', !v && 'back', o.cls].filter(Boolean).join(' ');
+  return `<${tag} class="${cls}"${v ? ` style="--c:${K[v][4]}"` : ''}${o.a ? ` data-a="${o.a}"` : ''}${o.dis ? ' disabled' : ''}>${v ? `<span class="n">${v}</span><span class="e">${K[v][2]}</span><span class="t">${K[v][1]}</span>` : ''}</${tag}>`;
+};
+const nm = v => `${v}（${K[v][1]}）`;
+const live = S => Kit.range(S.n).filter(p => !S.out[p]);
+const boys = S => S.used.flat().filter(v => v === 1).length;
+const needT = (S, v) => NEED.includes(v) || (v === 1 && boys(S) >= 1);
+
+function round(S) {
+  const deck = Kit.shuffle(K.slice(1).flatMap(k => Array(k[3]).fill(k[0])));
+  S.hand = Kit.range(S.n).map(() => [deck.pop()]);
+  S.reborn = deck.pop();
+  S.deck = deck; S.used = Kit.range(S.n).map(() => []); S.out = Array(S.n).fill(false);
+  S.guard = Array(S.n).fill(false); S.sage = Array(S.n).fill(false);
+  S.memo = Kit.range(S.n).map(() => []); S.sel = null; S.tgt = null; S.pk = null; S.three = null;
+  S.phase = 'play'; S.res = null; S.p = S.first;
+  begin(S);
+}
+function note(S, p, t) { S.memo[p].push(t); if (S.memo[p].length > 4) S.memo[p].shift(); }
+function begin(S) {
+  const p = S.p;
+  S.guard[p] = false;
+  if (S.sage[p]) {
+    S.sage[p] = false;
+    S.three = S.deck.splice(-Math.min(3, S.deck.length));
+    S.phase = 'sage';
+  } else { S.hand[p].push(S.deck.pop()); S.phase = 'play'; }
+}
+function knock(S, q, why) {
+  S.out[q] = true; S.used[q].push(...S.hand[q]); S.hand[q] = [];
+  Kit.log(S, `${Kit.name(q)}は脱落（${why}）`);
+}
+// q の札 c を捨てさせる（効果はおきない）。ほしのこならうまれかわるか脱落
+function drop(S, q, c, king) {
+  const h = S.hand[q];
+  h.splice(h.indexOf(c), 1); S.used[q].push(c);
+  if (c !== 10) return;
+  if (!king && S.reborn !== null) {
+    S.used[q].push(...h); S.hand[q] = [S.reborn]; S.reborn = null;
+    Kit.log(S, `${Kit.name(q)}の ほしのこ がうまれかわった！（手札を全部捨てて、よけておいた札をとった）`);
+  } else knock(S, q, 'ほしのこが見つかった');
+}
+function finish(S) {
+  S.sel = null; S.tgt = null; S.pk = null;
+  const L = live(S);
+  if (L.length === 0) return over(S, [], '相打ちで全員脱落');
+  if (L.length === 1) return over(S, L, '最後のひとり');
+  if (!S.deck.length) {
+    const top = Math.max(...L.map(p => S.hand[p][0]));
+    const ws = L.filter(p => S.hand[p][0] === top);
+    return over(S, ws.length === 1 ? ws : [], `山がなくなって、いちばん大きい札は ${top}`);
+  }
+  let q = S.p; do { q = (q + 1) % S.n; } while (S.out[q]);
+  S.p = q; begin(S);
+}
+function over(S, ws, why) {
+  S.phase = 'end'; S.why = why; S.res = ws;
+  if (ws.length === 1) { S.wins[ws[0]]++; Kit.log(S, `${Kit.name(ws[0])}の勝ち（${why}）`); }
+  else Kit.log(S, `引き分け（${why}）`);
+}
+// おうさま・こども：山から1枚ひかせて見せる / おばけ：ひかせて伏せたまま
+function makeDraw(S, q, by, open) {
+  if (!S.deck.length) { Kit.log(S, '山がないので効果はおきない'); return false; }
+  S.hand[q].push(S.deck.pop());
+  S.pk = { q, by, open, cards: open ? S.hand[q].slice() : Kit.shuffle(S.hand[q].slice()) };
+  S.phase = 'pick';
+  return true;
+}
+
+Kit.start({
+  id: 'hoshinoko', title: 'ほしのこ', min: 2, max: 4, hidden: true,
+  setup: n => { const S = { n, wins: Array(n).fill(0), first: 0, log: [] }; round(S); return S; },
+  actor: S => (S.phase === 'end' ? null : S.p),
+  move(S, p, a) {
+    if (a.t === 'next' && S.phase === 'end') { S.first = (S.first + 1) % S.n; round(S); return; }
+    if (p !== S.p) return;
+    const me = Kit.name(p);
+    if (S.phase === 'sage') {
+      if (a.t !== 'take' || !(a.v in S.three)) return;
+      const [c] = S.three.splice(a.v, 1);
+      S.hand[p].push(c); S.deck.push(...S.three); Kit.shuffle(S.deck);
+      Kit.log(S, `${me}が まじょ の力で${S.three.length + 1}枚から1枚えらんだ`);
+      S.three = null; S.phase = 'play';
+      return;
+    }
+    if (S.phase === 'pick') {
+      if (a.t !== 'drop' || !(a.v in S.pk.cards)) return;
+      const { q, by, open } = S.pk, c = S.pk.cards[a.v];
+      Kit.log(S, `${Kit.name(q)}は ${nm(c)} を捨てた`);
+      if (!open) note(S, q, `おばけで ${nm(c)} を捨てさせられた`);
+      drop(S, q, c, by === 9);
+      return finish(S);
+    }
+    if (S.phase !== 'play') return;
+    const h = S.hand[p];
+    if (a.t === 'sel') { if (!h.includes(a.v) || a.v === 10) return; S.sel = a.v; S.tgt = null; return; }
+    if (a.t === 'tgt') { if (a.v === p || S.out[a.v] || S.out[a.v] === undefined) return; S.tgt = a.v; return; }
+    if (a.t !== 'go' || S.sel === null) return;
+    const v = S.sel, nt = needT(S, v), q = S.tgt;
+    if (nt && q === null) return;
+    if (v === 2 && !(a.v >= 1 && a.v <= 10)) return;
+    h.splice(h.indexOf(v), 1); S.used[p].push(v);
+    const them = q !== null ? Kit.name(q) : '';
+    if (nt && S.guard[q]) { Kit.log(S, `${me}が ${K[v][1]} → ${them}。でも てんし に守られていて効果なし`); return finish(S); }
+    if (v === 1 && !nt) Kit.log(S, `${me}が こども（はじめの1枚なので何もおきない）`);
+    else if (v === 1 || v === 9) {
+      Kit.log(S, `${me}が ${K[v][1]} → ${them}。山から1枚ひかせて、2枚とも見せる`);
+      if (makeDraw(S, q, v, true)) return;
+    }
+    else if (v === 2) {
+      Kit.log(S, `${me}が へいたい → ${them}は「${nm(a.v)}」？`);
+      const c = S.hand[q][0];
+      if (c !== a.v) Kit.log(S, 'はずれ');
+      else if (c === 10) drop(S, q, c, false);
+      else knock(S, q, '言い当てられた');
+    }
+    else if (v === 3) { Kit.log(S, `${me}が ふくろう → ${them}の札をのぞいた`); note(S, p, `${them}の札は ${nm(S.hand[q][0])}`); }
+    else if (v === 4) { S.guard[p] = true; Kit.log(S, `${me}が てんし（次の番まで守られる）`); }
+    else if (v === 5) {
+      Kit.log(S, `${me}が おばけ → ${them}。山から1枚ひかせて、見ないまま1枚捨てさせる`);
+      if (makeDraw(S, q, 5, false)) return;
+    }
+    else if (v === 6) {
+      Kit.log(S, `${me}が きし → ${them}とこっそり見せ合った`);
+      const x = S.hand[p][0], y = S.hand[q][0];
+      note(S, p, `きしで見た ${them}の札は ${nm(y)}`); note(S, q, `${me}とのきしで見た札は ${nm(x)}`);
+      if (x === y) { knock(S, p, 'きしで相打ち'); knock(S, q, 'きしで相打ち'); }
+      else knock(S, x < y ? p : q, 'きしで負けた');
+    }
+    else if (v === 7) { S.sage[p] = true; Kit.log(S, `${me}が まじょ（次の番は3枚から1枚えらぶ）`); }
+    else if (v === 8) {
+      [S.hand[p], S.hand[q]] = [S.hand[q], S.hand[p]];
+      Kit.log(S, `${me}が ようせい → ${them}と札を交換`);
+      note(S, q, `${me}と札を交換した（${me}は今 ${nm(S.hand[p][0])} を持っている）`);
+      note(S, p, `${them}と札を交換した（${them}は今 ${nm(S.hand[q][0])} を持っている）`);
+    }
+    finish(S);
+  },
+  view(S, me) {
+    const end = S.phase === 'end', has = me !== null && me !== undefined && S.hand[me];
+    const seats = Kit.range(S.n).map(p => {
+      const show = end || (S.pk && S.pk.open && S.pk.q === p);
+      const hand = S.out[p] ? '<span class="sub">脱落</span>' : S.hand[p].map(c => hc(show ? c : 0, { sm: true })).join('');
+      return `<div class="seat${!end && S.p === p ? ' now' : ''}${S.out[p] ? ' out' : ''}">${Kit.who(p)}${S.guard[p] ? ' 👼' : ''}${S.sage[p] ? ' 🔮' : ''}
+        ${S.wins.some(Boolean) ? `<span class="w">${'★'.repeat(S.wins[p])}</span>` : ''}
+        <div class="row">${hand}</div>
+        <div class="row">${S.used[p].map(v => hc(v, { sm: true })).join('') || '<span class="sub">捨て札なし</span>'}</div></div>`;
+    }).join('');
+    const table = `<div class="table"><div>${hc(0, { sm: true })}<span>山 ${S.deck.length}枚</span></div>
+      <div>${S.reborn !== null ? `<span class="side">${hc(end ? S.reborn : 0, { sm: true })}</span>` : '<span class="sub">（使った）</span>'}<span>うまれかわり札</span></div>
+      <div><span class="big">${'🧒'.repeat(boys(S)) || '—'}</span><span>出たこども</span></div></div>`;
+    let mine = '';
+    if (has) {
+      const h = S.hand[me], my = !end && S.p === me;
+      let ctl = '';
+      if (my && S.phase === 'sage') {
+        ctl = `<p class="eff">まじょ の力：${S.three.length}枚から1枚えらんで手札にする</p><div class="row">${S.three.map((c, i) => hc(c, { a: `take:${i}` })).join('')}</div>`;
+      } else if (my && S.phase === 'pick') {
+        const { q, open, cards } = S.pk;
+        ctl = `<p class="eff">${Kit.esc(Kit.name(q))}の札から、捨てさせる1枚をえらぶ${open ? '' : '（見えないまま）'}</p><div class="row">${cards.map((c, i) => hc(open ? c : 0, { a: `drop:${i}` })).join('')}</div>`;
+      } else if (my && S.sel) {
+        const v = S.sel, nt = needT(S, v), T = live(S).filter(q => q !== me);
+        ctl = `<p class="eff">${K[v][1]}：${v === 1 ? (nt ? '2枚目のこども。おうさまと同じ効果' : 'はじめのこども。何もおきない') : K[v][5]}</p>`;
+        if (nt) ctl += `<div class="choices">${T.map(q => `<button class="choice${S.tgt === q ? ' on' : ''}" data-a="tgt:${q}">${Kit.esc(Kit.name(q))}${S.guard[q] ? ' 👼' : ''}</button>`).join('')}</div>`;
+        const ready = !nt || S.tgt !== null;
+        if (v === 2) ctl += ready ? `<p class="eff">何を持っていると思う？</p><div class="guess">${K.slice(1).map(k => `<button class="choice" data-a="go:${k[0]}">${k[0]} ${k[1]}</button>`).join('')}</div>` : '';
+        else ctl += `<div class="choices"><button class="choice on" data-a="go" ${ready ? '' : 'disabled'}>これを出す</button></div>`;
+      }
+      mine = `<div class="zone${my ? ' now' : ''}"><h2>${Kit.who(me)}<small>の手札${my && S.phase === 'play' ? '（1枚えらんで出す）' : ''}</small></h2>
+        ${S.out[me] ? '<p class="sub">脱落した</p>' : `<div class="row">${h.map(x => hc(x, { a: my && S.phase === 'play' ? `sel:${x}` : '', on: my && S.sel === x, dis: my && x === 10 })).join('')}</div>`}
+        ${ctl}
+        ${S.memo[me].length ? `<div class="memo"><b>知っていること</b><br>${S.memo[me].map(Kit.esc).join('<br>')}</div>` : ''}</div>`;
+    }
+    const btn = end ? `<div class="choices" style="justify-content:center"><button class="choice on" data-a="next">もう一回</button></div>` : '';
+    const list = `<details class="rules" style="margin-top:10px"><summary>札の一覧（全部で18枚）</summary><ul class="list">${K.slice(1).map(k => `<li>${hc(k[0], { sm: true })}<span><b>${k[1]}</b>（${k[3]}枚）${k[5]}</span></li>`).join('')}</ul></details>`;
+    return `<div class="seats">${seats}</div>${table}${btn}${mine}<ul class="klog">${S.log.slice(-5).map(t => `<li>${Kit.esc(t)}</li>`).join('')}</ul>${list}`;
+  },
+  status(S) {
+    if (S.phase === 'end') return S.res.length ? `${Kit.who(S.res[0])}の勝ち！<span class="sub">（${Kit.esc(S.why)}）</span>` : `引き分け<span class="sub">（${Kit.esc(S.why)}）</span>`;
+    if (S.phase === 'sage') return `${Kit.who(S.p)}が まじょ で札をえらんでいる`;
+    if (S.phase === 'pick') return `${Kit.who(S.p)}が ${Kit.esc(Kit.name(S.pk.q))}の札をえらんでいる`;
+    return `${Kit.who(S.p)}の番`;
+  },
+  rules: [
+    '札は 1〜10 の18枚。1人1枚持って始める。1枚を「うまれかわり札」として伏せてよけておく',
+    '自分の番に山から1枚ひいて、2枚のうち1枚を出して効果を使う（効果は必ず使う）。10 の ほしのこ は出せない',
+    '出した札は順に並べてみんなに見せる。捨てさせられた札の効果はおきない',
+    'てんし で守られている人もえらべるけど、そのときは効果なし',
+    '最後のひとりになったら勝ち。山がなくなったら、残っている人の中でいちばん大きい札の人が勝ち（同じなら引き分け）',
+    '札の効果は下の「札の一覧」にあるよ。近くで遊ぶときは1台を交代で',
+  ],
+});
+</script>
+</body>
+</html>
