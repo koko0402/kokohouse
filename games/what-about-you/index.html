@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050505">
+  <meta name="description" content="全員容疑者の言い訳ミステリー。3〜6人で遊べるオンラインパーティゲーム。">
+  <title>そういうお前はどうなんだ</title>
+
+  <link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+
+  <!-- 通知エリア -->
+  <div id="notification-area" class="notify-area" role="status" aria-live="polite"></div>
+
+  <!-- メインアプリコンテナ（描画は src/ui/render.js が担当） -->
+  <div id="app" class="app">
+    <div class="boot">
+      <div class="boot-spinner"></div>
+      <p id="loading-text" class="boot-text">システム起動中…</p>
+    </div>
+  </div>
+
+  <!-- カード拡大 / キャラ詳細 / 手書きパッドの差し込み先 -->
+  <div id="overlay" class="overlay is-hidden"></div>
+
+  <noscript>
+    <p style="text-align:center;padding:2rem;color:#f87171;font-weight:bold;">
+      このゲームには JavaScript が必要です。ブラウザの設定を確認してください。
+    </p>
+  </noscript>
+
+  <!-- kokohouse の名前とアイコンを読む（kokohouse の中で遊ぶときだけ使う） -->
+  <script src="../../js/kh-bridge.js"></script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

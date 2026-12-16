@@ -117,7 +117,7 @@ window.GAMES = [
       '票が割れたら同票決着戦（サドンデス）。候補の2人に新しい暴露カードが配られる',
     ],
     videos: [],
-    path: 'https://what-about-you-game.web.app/',
+    path: 'games/what-about-you/index.html',
     ownRoom: true,
   },
 ];

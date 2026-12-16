@@ -63,7 +63,7 @@
 | ゲーム | 場所 | もと |
 |---|---|---|
 | ito | `games/ito/`（ito-fee6d.web.app の中身を kokohouse に入れて改造。数字をかくす・お題箱・kokohouse のアイコン。追加分は `games/ito/js/kokohouse.js`） | オンラインは Firebase（本家と同じ部屋につながる） |
-| そういうお前はどうなんだ | `https://what-about-you-game.web.app/`（公開ずみのサイトをそのまま開く） | Firebase Hosting（オンラインは Firebase） |
+| そういうお前はどうなんだ | `games/what-about-you/`（what-about-you-game.web.app の中身を kokohouse に入れたもの。kokohouse の名前とアイコンが最初から入る） | オンラインは Firebase（本家と同じ部屋につながる） |
 | バリケード / 橋つなぎ / 消える三目並べ | `games/gameroom/*.html` | GitHub `koko0402/koko-gameroom`（オンラインは PeerJS、`online.js` と `style.css` を共有） |
 
 ## これからやること（メモ）
