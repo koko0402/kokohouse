@@ -3,11 +3,17 @@
 //   Online.init({ game, names, getState, setState, turn })
 //   クリック処理の最初で if (!Online.canAct()) return;
 //   draw() の最後で Online.sync();
-// 部屋を作った人が 0 番(先の色)、入った人が 1 番。
+// 部屋を作った人が 0 番(先の色)、入った人が 1 番、2 番…（max 人まで。max をわたさなければ2人）。
+// 3人以上のときは、部屋を作った人がまとめ役になって、みんなに盤面を配る。
 const Online = (() => {
   const PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
   let cfg, peer, conn, last = '', code = '', status = '', applying = false;
+  let seats = [];      // 部屋を作った人だけが使う：seats[n] = n 番の人との接続
+  let watchers = [];   // 席がいっぱいのときに入ってきた人（見てるだけ）
   const api = { active: false, me: null, people: [null, null] };
+  const max = () => cfg.max || 2;
+  const openConns = () => seats.concat(watchers).filter(c => c && c.open);
+  api.count = () => api.me === 0 ? 1 + seats.filter(c => c && c.open).length : api.people.filter(Boolean).length || 2;
 
   // kokohouse の名前とアイコン（kh-bridge.js）。つながったらおたがいに送り合う
   let mine = null;
@@ -23,7 +29,7 @@ const Online = (() => {
     const face = x && x.icon
       ? `<img src="${esc(x.icon)}" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;vertical-align:middle;border:2px solid currentColor">`
       : `<span style="display:inline-block;width:30px;height:30px;border-radius:50%;border:2px dashed currentColor;vertical-align:middle"></span>`;
-    const name = x && x.name ? esc(x.name) : (p === api.me ? 'あなた' : '相手');
+    const name = x && x.name ? esc(x.name) : (p === api.me ? 'あなた' : max() > 2 ? `${p + 1}番の人` : '相手');
     return `<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap">${face}<b>${name}</b><span style="opacity:.7">（${esc(cfg.names[p])}）</span></span>`;
   }
 
@@ -38,22 +44,68 @@ const Online = (() => {
   const peerId = c => `kokogr-${cfg.game}-${c}`.toLowerCase();
   const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
 
-  function send() {
-    if (!conn || !conn.open) return;
+  // 部屋を作った人はみんなへ、入った人は部屋を作った人へ送る
+  function send(except) {
     last = JSON.stringify(cfg.getState());
-    conn.send({ t: 'state', s: last });
+    if (api.me === 0) openConns().forEach(c => { if (c !== except) c.send({ t: 'state', s: last }); });
+    else if (conn && conn.open) conn.send({ t: 'state', s: last });
+  }
+  const cleanPerson = p => p && typeof p.name === 'string' ? { name: p.name.slice(0, 12), icon: /^data:image\/(jpeg|png);/.test(p.icon || '') ? p.icon : null } : null;
+  function sharePeople() {
+    if (api.me !== 0) return;
+    openConns().forEach(c => c.send({ t: 'people', list: api.people }));
+    if (cfg.onPeople) cfg.onPeople(api.people);
+  }
+  function applyState(str) {
+    if (str === last) return false;
+    last = str; applying = true;
+    try { cfg.setState(JSON.parse(str)); } finally { applying = false; }
+    return true;
   }
 
+  // 部屋を作った人の側：入ってきた人に席をわりあてる
+  function seatFor(c) {
+    if (max() === 2) { if (seats[1]) seats[1].close(); return 1; } // 2人用は入り直しを優先（前と同じ動き）
+    for (let n = 1; n < max(); n++) if (!seats[n] || !seats[n].open) return n;
+    return null;
+  }
+  function hostWire(c) {
+    let n = null;
+    c.on('open', () => {
+      n = seatFor(c);
+      if (n === null) watchers.push(c); else seats[n] = c;
+      c.send({ t: 'seat', n });
+      api.active = true;
+      if (cfg.onConnect) cfg.onConnect(n);
+      set(max() === 2 ? `つながった。あなたは「${cfg.names[0]}」` : `${api.count()}人そろった。あなたは「${cfg.names[0]}」`);
+      send();
+      myProfile().then(pr => { api.people[0] = pr; sharePeople(); refresh(); });
+      sharePeople();
+      refresh();
+    });
+    c.on('data', d => {
+      if (d.t === 'hi' && n !== null) { api.people[n] = cleanPerson(d.p); sharePeople(); refresh(); return; }
+      if (d.t === 'state' && n !== null) {
+        if (applyState(d.s)) { send(c); refresh(); }
+      }
+    });
+    c.on('close', () => {
+      if (n !== null && seats[n] === c) { api.people[n] = null; sharePeople(); }
+      watchers = watchers.filter(x => x !== c);
+      api.active = openConns().length > 0;
+      set(max() === 2 ? '相手との接続が切れた。相手が同じコードで入り直せば続きから遊べる' : 'だれかの接続が切れた。同じコードで入り直せば続きから遊べる');
+    });
+    c.on('error', () => set('通信エラー'));
+  }
+
+  // 入った人の側
   function wire(c) {
     conn = c;
     conn.on('open', () => {
       if (conn !== c) return;
       api.active = true;
       if (cfg.onConnect) cfg.onConnect();
-      set(`つながった。あなたは「${cfg.names[api.me]}」`);
-      if (api.me === 0) send();
       myProfile().then(pr => {
-        api.people[api.me] = pr;
         if (pr && conn === c && c.open) c.send({ t: 'hi', p: pr });
         refresh();
       });
@@ -61,20 +113,30 @@ const Online = (() => {
     });
     conn.on('data', d => {
       if (conn !== c) return;
-      if (d.t === 'hi') {
-        api.people[1 - api.me] = d.p && typeof d.p.name === 'string' ? { name: d.p.name.slice(0, 12), icon: /^data:image\/(jpeg|png);/.test(d.p.icon || '') ? d.p.icon : null } : null;
+      if (d.t === 'seat') {
+        api.me = d.n === null ? null : d.n;
+        if (api.me === null) { watching = true; set('席がいっぱいなので、見てるだけになるよ'); }
+        else { myProfile().then(pr => { api.people[api.me] = pr; refresh(); }); set(`つながった。あなたは「${cfg.names[api.me]}」`); }
+        return;
+      }
+      if (d.t === 'people') {
+        const mine = api.me !== null ? api.people[api.me] : null;
+        api.people = (d.list || []).map(cleanPerson);
+        if (api.me !== null && !api.people[api.me]) api.people[api.me] = mine;
         if (cfg.onPeople) cfg.onPeople(api.people);
         refresh();
         return;
       }
-      if (d.t === 'state' && d.s !== last) {
-        last = d.s; applying = true;
-        try { cfg.setState(JSON.parse(d.s)); } finally { applying = false; }
+      if (d.t === 'hi') { // 古い版の部屋（2人用）とも話せるように
+        api.people[0] = cleanPerson(d.p);
+        if (cfg.onPeople) cfg.onPeople(api.people);
         refresh();
+        return;
       }
+      if (d.t === 'state' && applyState(d.s)) refresh();
     });
     conn.on('close', () => {
-      if (conn !== c) return; set('相手との接続が切れた。相手が同じコードで入り直せば続きから遊べる(部屋を作った人がページを閉じたら作り直し)'); api.active = false; refresh(); });
+      if (conn !== c) return; set('接続が切れた。同じコードで入り直せば続きから遊べる(部屋を作った人がページを閉じたら作り直し)'); api.active = false; refresh(); });
     conn.on('error', () => set('通信エラー'));
   }
 
@@ -85,7 +147,7 @@ const Online = (() => {
     peer = new Peer(peerId(code));
     peer.on('open', () => { set('友達を待ってる…'); refresh(); });
     // 入り直してきたときは古い接続を捨てて、新しい方をつなぐ
-    peer.on('connection', c => { if (conn) conn.close(); wire(c); });
+    peer.on('connection', c => hostWire(c));
     peer.on('error', e => set(e.type === 'unavailable-id' ? 'そのコードは使われてる。もう一度「部屋を作る」を押して' : '接続できなかった(' + e.type + ')'));
   }
 
@@ -133,8 +195,10 @@ const Online = (() => {
     box.style.borderStyle = 'dashed'; box.style.padding = '10px 12px';
     if (watching) { box.innerHTML = `<div class="note" style="margin:0"><b>見てるだけ</b>　${status}</div>`; return; }
     if (api.active) {
-      box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:6px">${person(0)}<span style="opacity:.6">vs</span>${person(1)}</div>
-        <div class="note" style="margin:0"><b>オンライン中</b>　${status}</div>`;
+      const list = Array.from({ length: max() }, (_, i) => i).filter(i => i < 2 || api.people[i] || (api.me === 0 && seats[i] && seats[i].open));
+      const room = api.me === 0 && max() > 2 && api.count() < max() ? `<div class="note" style="margin:0 0 4px">部屋のコード <b style="letter-spacing:.15em">${code}</b>（あと${max() - api.count()}人入れる）</div>` : '';
+      box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:6px">${list.map(person).join('<span style="opacity:.6">vs</span>')}</div>
+        ${room}<div class="note" style="margin:0"><b>オンライン中</b>　${status}</div>`;
       return;
     }
     let h;
@@ -185,13 +249,13 @@ const Online = (() => {
   // 今この端末で操作していいか。turn() が null なら誰でも操作できる
   api.canAct = () => {
     if (watching) return false;
-    if (!api.active) return !peer || api.me === 0 && !conn; // 相手を待ってる間は1台モードのまま
+    if (!api.active) return !peer || api.me === 0 && !openConns().length; // 相手を待ってる間は1台モードのまま
     const t = cfg.turn();
     return t === null || t === api.me;
   };
   // 状態が変わっていたら相手に送る
   api.sync = () => {
-    if (!api.active || applying) return;
+    if (!api.active || applying || api.me === null) return;
     if (JSON.stringify(cfg.getState()) !== last) send();
   };
   api.isMine = p => !api.active || p === api.me;

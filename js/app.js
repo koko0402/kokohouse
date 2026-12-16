@@ -453,6 +453,14 @@
       if (seat === 1) return add(`${mode}&room=${id}`);
       return add(`${mode}&khwatch=1`);
     }
+    if (g.roomKind === 'peerN') {
+      const max = g.players[1], n = Math.min(r.members.length, max);
+      if (r.mode === 'near') return add(mode);
+      const seat = Room.seat(), id = Room.gameRoomId('chars4');
+      if (seat === 0) return add(`${mode}&khn=${n}&khhost=${id}`);
+      if (seat > 0 && seat < max) return add(`${mode}&room=${id}`);
+      return add(`${mode}&khwatch=1`);
+    }
     return add(mode);
   }
   Screens.play = ({ gameId, mode, room }) => {

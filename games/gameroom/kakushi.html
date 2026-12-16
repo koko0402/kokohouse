@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2b2340">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>かくし札</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* むらさきの卓に、クリーム色の札 */
+  :root, :root:not([data-theme="light"]) {
+    --ink: #f1ecf8; --sub: #bdb3d1; --board: #2b2340; --line: #1b1530;
+    --p1: #ef6b5b; --p2: #57a6ff; --card: #f7f1e3; --cardink: #3a2d1c; --gold: #c99a3a;
+  }
+  body { background: radial-gradient(circle at 50% 20%, #3a2f57, #211a33 70%); min-height: 100vh; }
+  .zone { background: rgba(0,0,0,.18); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; }
+  .zone h2 { font-size: 15px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+  .zone h2 img, .zone h2 .noface { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; border: 2px solid currentColor; }
+  .zone h2 .noface { border-style: dashed; }
+  .zone h2 .small { font-weight: 400; color: var(--sub); font-size: 13px; }
+  .line { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; min-height: 20px; }
+  .label { font-size: 12px; color: var(--sub); margin: 8px 0 4px; }
+  .stands { display: flex; gap: 12px; }
+  .stand { text-align: center; font-size: 12px; color: var(--sub); }
+
+  .card {
+    width: 46px; height: 64px; border-radius: 7px; position: relative; flex: none;
+    background: var(--card); color: var(--cardink); border: 2px solid #d8c8a4;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: 0 2px 0 rgba(0,0,0,.35); font-weight: 800; line-height: 1;
+  }
+  .card b { font-size: 26px; }
+  .card i { font-style: normal; font-size: 10px; margin-top: 4px; font-weight: 700; }
+  .card.back { background: repeating-linear-gradient(45deg, #5b4a8a 0 6px, #4d3e78 6px 12px); border-color: #8f7fc4; color: #e8e0ff; }
+  .card.small { width: 34px; height: 46px; }
+  .card.small b { font-size: 18px; }
+  .card.small i { display: none; }
+  .card.off { opacity: .55; }
+  .card.off::after { content: '効果なし'; position: absolute; bottom: -15px; font-size: 9px; color: var(--sub); white-space: nowrap; }
+  .card.hit { background: #3b2f52; border-color: var(--p1); color: var(--p1); text-decoration: line-through; }
+  .card.empty { background: transparent; border: 2px dashed rgba(255,255,255,.25); box-shadow: none; }
+  button.card { cursor: pointer; padding: 0; font: inherit; font-weight: 800; }
+  button.card:disabled { cursor: default; opacity: .4; }
+  button.card.on { outline: 3px solid var(--gold); transform: translateY(-6px); }
+  .mine .card:not(.back) { border-color: var(--gold); }
+
+  .panel { background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.16); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .panel p { margin: 0 0 8px; }
+  .panel .eff { font-size: 14px; color: var(--sub); }
+  .opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .opt { border: 2px solid rgba(255,255,255,.3); background: transparent; color: inherit; border-radius: 10px; padding: 5px 12px; cursor: pointer; font-weight: 700; }
+  .opt.on { border-color: var(--gold); background: rgba(201,154,58,.22); }
+  .opt:disabled { opacity: .3; cursor: default; }
+  .nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 6px 0 10px; }
+  .nums .opt { padding: 8px 0; font-size: 18px; }
+  .log { font-size: 13px; color: var(--sub); margin: 0 0 10px; padding-left: 18px; }
+  .log li:last-child { color: var(--ink); }
+  .memo { font-size: 13px; background: rgba(201,154,58,.16); border-radius: 10px; padding: 6px 10px; margin-top: 8px; }
+
+  .curtain { position: fixed; inset: 0; z-index: 10; background: #211a33; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 20px; }
+  .curtain[hidden] { display: none; }
+  .curtain b { font-size: 22px; }
+  .rulecards { display: grid; gap: 6px; padding: 0; list-style: none; }
+  .rulecards li { display: flex; gap: 10px; align-items: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../../index.html" target="_top">← kokohouse</a><h1>かくし札</h1></div>
+  <p class="turn" id="turn"></p>
+  <div id="game"></div>
+  <div class="bar"><button class="btn" id="reset">最初から</button></div>
+  <details class="rules">
+    <summary>ルール</summary>
+    <ul>
+      <li>2人用。2人とも 0〜9 の10枚を持つ。</li>
+      <li>はじめに2枚をえらんで隠す（左と右）。のこりの8枚が手札。先攻・後攻はランダム。</li>
+      <li>自分の番は「手札を1枚使う」→「相手の隠し札の数字を当てる」の順。使った札は場に出るので、相手にも見える。</li>
+      <li>当たったら、その隠し札は表になってなくなる。相手の隠し札を2枚とも当てたら勝ち。</li>
+      <li>自分の番のはじめに手札がなかったら負け。</li>
+    </ul>
+    <ul class="rulecards" id="rulecards"></ul>
+  </details>
+</div>
+<div class="curtain" id="curtain" hidden></div>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script>
+const CARDS = [
+  ['まもり', '相手は次の番、数字を当てに来られない（れんだでもダメ）'],
+  ['さらし', '相手の手札から1枚ランダムに、相手の場へ出させる（その札の効果は出ない）'],
+  ['れんだ', 'この番は2回当てられる（同じ札を2回でも、左右1回ずつでも）'],
+  ['もどし', '自分の場の札を1枚、手札にもどす（この札自身でもいい）'],
+  ['たかさ', '相手の隠し札を1枚えらぶ。4以下か5以上か答えてもらう'],
+  ['くらべ', '相手の隠し札2枚の、どっちが大きいか答えてもらう（1枚しかなければ何もない）'],
+  ['のぞき', '相手の手札を2枚ランダムに見る'],
+  ['すりかえ', '自分の隠し札1枚と、手札1枚をこっそり入れかえる（手札があれば必ず）'],
+  ['かわし', '相手が次に使う札の効果が出ない'],
+  ['ふっかつ', '隠し札が1枚だけのとき、手札を1枚えらんで空いた所に隠せる（使わなくてもいい）'],
+];
+const NAME = ['赤', '青'];
+const SIDE = ['左', '右'];
+const game = document.getElementById('game');
+const turnEl = document.getElementById('turn');
+const curtain = document.getElementById('curtain');
+
+// ---- 盤面（オンラインでは丸ごと相手と同じにする） ----
+let S;
+function reset() {
+  S = {
+    phase: 'hide', first: Math.random() < .5 ? 0 : 1, turn: 0, step: 'card', left: 0,
+    hidden: [[null, null], [null, null]], ready: [false, false],
+    hand: [[], []], field: [[], []], hits: [[], []],
+    noAttack: [false, false], noEffect: [false, false], now: { noAttack: false, noEffect: false },
+    memo: [[], []], log: [], winner: null,
+  };
+  ui = {}; seenBy = null;
+  draw();
+}
+const opp = p => 1 - p;
+const hiddenCount = p => S.hidden[p].filter(x => x !== null).length;
+const say = t => { S.log.push(t); if (S.log.length > 30) S.log.shift(); };
+const who = p => personName(p);
+
+function setHidden(p, l, r) {
+  S.hidden[p] = [l, r];
+  S.hand[p] = [...Array(10).keys()].filter(n => n !== l && n !== r);
+  S.ready[p] = true;
+  if (S.ready[0] && S.ready[1]) {
+    S.phase = 'play';
+    say(`先攻は${who(S.first)}`);
+    startTurn(S.first);
+  }
+}
+
+function startTurn(p) {
+  S.turn = p; S.step = 'card'; S.left = 0;
+  S.now = { noAttack: S.noAttack[p], noEffect: S.noEffect[p] };
+  S.noAttack[p] = false; S.noEffect[p] = false;
+  if (!S.hand[p].length) { S.winner = opp(p); S.phase = 'end'; say(`${who(p)}の手札がなくなった`); }
+}
+
+function randomFrom(list, k) {
+  const a = list.slice(), out = [];
+  while (a.length && out.length < k) out.push(a.splice(Math.floor(Math.random() * a.length), 1)[0]);
+  return out;
+}
+
+// p が手札の n を使う。a は効果でえらんだもの
+function useCard(p, n, a = {}) {
+  const o = opp(p);
+  S.hand[p] = S.hand[p].filter(x => x !== n);
+  const off = S.now.noEffect;
+  S.field[p].push({ n, off });
+  say(`${who(p)}が ${n}「${CARDS[n][0]}」を使った` + (off ? '（かわされて効果なし）' : ''));
+  let shots = 1;
+  if (!off) {
+    if (n === 0) S.noAttack[o] = true;
+    if (n === 1) {
+      const [x] = randomFrom(S.hand[o], 1);
+      if (x !== undefined) { S.hand[o] = S.hand[o].filter(y => y !== x); S.field[o].push({ n: x, off: true }); say(`${who(o)}の手札から ${x} が場に出された`); }
+    }
+    if (n === 2) shots = 2;
+    if (n === 3 && a.pick !== undefined) {
+      const [c] = S.field[p].splice(a.pick, 1);
+      S.hand[p].push(c.n); S.hand[p].sort((x, y) => x - y);
+      say(`${who(p)}は場の ${c.n} を手札にもどした`);
+    }
+    if (n === 4 && a.slot !== undefined && S.hidden[o][a.slot] !== null) {
+      say(`${who(o)}の${SIDE[a.slot]}の札は「${S.hidden[o][a.slot] <= 4 ? '4以下' : '5以上'}」`);
+    }
+    if (n === 5 && hiddenCount(o) === 2) {
+      const [l, r] = S.hidden[o];
+      say(`${who(o)}の隠し札は「${l > r ? '左' : '右'}のほうが大きい」`);
+    }
+    if (n === 6) {
+      const seen = randomFrom(S.hand[o], 2).sort((x, y) => x - y);
+      if (seen.length) S.memo[p].push(`のぞき：相手の手札に ${seen.join(' と ')} がある`);
+      say(`${who(p)}が手札を${seen.length}枚のぞいた`);
+    }
+    if (n === 7 && a.slot !== undefined && a.card !== undefined && S.hand[p].includes(a.card)) {
+      const old = S.hidden[p][a.slot];
+      S.hidden[p][a.slot] = a.card;
+      S.hand[p] = S.hand[p].filter(x => x !== a.card).concat(old).sort((x, y) => x - y);
+      say(`${who(p)}が隠し札を1枚すりかえた`);
+    }
+    if (n === 8) S.noEffect[o] = true;
+    if (n === 9 && a.card !== undefined && hiddenCount(p) === 1 && S.hand[p].includes(a.card)) {
+      const slot = S.hidden[p][0] === null ? 0 : 1;
+      S.hidden[p][slot] = a.card;
+      S.hand[p] = S.hand[p].filter(x => x !== a.card);
+      say(`${who(p)}が${SIDE[slot]}に札を隠し直した`);
+    }
+  }
+  S.step = 'guess';
+  S.left = S.now.noAttack ? 0 : shots;
+  if (!S.left) { say(`${who(p)}はこの番、当てに行けない`); endTurn(p); }
+}
+
+function guess(p, slot, num) {
+  const o = opp(p);
+  if (S.hidden[o][slot] === null) return;
+  if (S.hidden[o][slot] === num) {
+    S.hits[o].push(num); S.hidden[o][slot] = null;
+    say(`${who(p)}「${SIDE[slot]}は ${num}」→ 当たり！`);
+    if (!hiddenCount(o)) { S.winner = p; S.phase = 'end'; return; }
+  } else say(`${who(p)}「${SIDE[slot]}は ${num}」→ はずれ`);
+  S.left--;
+  if (S.left <= 0) endTurn(p);
+}
+function endTurn(p) { if (S.phase === 'play') startTurn(opp(p)); }
+
+// ---- 画面 ----
+let ui = {};       // この端末だけのえらび中のもの
+let seenBy = null; // 1台で遊ぶとき、いま画面を見ている人
+const actor = () => S.phase === 'hide' ? (S.ready[0] ? 1 : 0) : S.phase === 'play' ? S.turn : null;
+const viewer = () => Online.active ? Online.me : (actor() ?? seenBy ?? 0);
+function personName(p) {
+  const x = Online.active && Online.people[p];
+  if (x && x.name) return x.name;
+  if (Online.active && p === Online.me) return 'あなた';
+  return `${NAME[p]}の人`;
+}
+function face(p) {
+  const x = Online.people[p];
+  return x && x.icon ? `<img src="${esc(x.icon)}" alt="">` : `<span class="noface"></span>`;
+}
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const card = (n, cls = '') => `<span class="card ${cls}"><b>${n}</b><i>${CARDS[n][0]}</i></span>`;
+const back = (cls = '') => `<span class="card back ${cls}"><b>？</b></span>`;
+
+function stands(p, show) {
+  return `<div class="stands">${[0, 1].map(s => {
+    const v = S.hidden[p][s];
+    const c = v === null ? `<span class="card empty"></span>` : show || S.phase === 'end' ? card(v, show ? '' : 'hit') : back();
+    return `<div class="stand">${c}<div>${SIDE[s]}</div></div>`;
+  }).join('')}</div>`;
+}
+function fieldRow(p) {
+  const f = S.field[p].map(c => card(c.n, 'small' + (c.off ? ' off' : ''))).join('');
+  const h = S.hits[p].map(n => card(n, 'small hit')).join('');
+  return `<div class="label">場</div><div class="line">${f || '<span class="note">まだない</span>'}</div>` +
+    (h ? `<div class="label">当てられた札</div><div class="line">${h}</div>` : '');
+}
+
+function draw() {
+  const v = viewer(), o = opp(v), a = actor();
+  const canAct = Online.canAct() && a === v;
+
+  // 1台で遊ぶとき：番が変わったら、のぞかれないように一度かくす
+  if (!Online.active && a !== null && seenBy !== a) {
+    curtain.hidden = false;
+    curtain.innerHTML = `<b>${esc(personName(a))}の番</b><p>${S.phase === 'hide' ? '隠す札をえらぶよ。' : ''}相手に画面が見えないようにしてね</p><button class="btn" id="see">見る</button>`;
+    document.getElementById('see').onclick = () => { seenBy = a; ui = {}; draw(); };
+  } else curtain.hidden = true;
+
+  let h = '';
+  if (S.phase === 'hide' && !S.ready[v]) h += hidePanel(canAct);
+  else if (S.phase === 'hide') h += `<div class="panel"><p>${esc(personName(o))}が隠す札をえらんでるよ…</p></div>`;
+
+  if (S.phase !== 'hide') {
+    h += `<div class="zone"><h2>${face(o)}${esc(personName(o))} <span class="small">手札 ${S.hand[o].length}枚</span></h2>
+      ${stands(o, false)}${fieldRow(o)}
+      <div class="label">手札</div><div class="line">${S.hand[o].map(() => back('small')).join('')}</div></div>`;
+    h += S.log.length ? `<ol class="log" start="${Math.max(1, S.log.length - 3)}">${S.log.slice(-4).map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : '';
+    if (S.phase === 'play' && canAct) h += S.step === 'card' ? cardPanel(v) : guessPanel(v);
+    else if (S.phase === 'play') h += `<div class="panel"><p>${esc(personName(S.turn))}の番。待っててね</p></div>`;
+    h += `<div class="zone mine"><h2>${face(v)}${esc(personName(v))}（あなた）</h2>
+      <div class="label">隠し札</div>${stands(v, true)}${fieldRow(v)}
+      <div class="label">手札</div><div class="line">${S.hand[v].map(n => card(n)).join('')}</div>
+      ${S.memo[v].length ? `<div class="memo">${S.memo[v].map(esc).join('<br>')}</div>` : ''}</div>`;
+  }
+  game.innerHTML = h;
+  Online.sync();
+
+  turnEl.className = 'turn' + (S.winner !== null ? ' win' : '');
+  const dot = p => `<span class="dot ${p ? 'p2' : 'p1'}"></span>`;
+  if (S.winner !== null) turnEl.innerHTML = `${dot(S.winner)}${esc(personName(S.winner))}の勝ち！`;
+  else if (S.phase === 'hide') turnEl.innerHTML = `${dot(a)}隠し札をえらぶ`;
+  else turnEl.innerHTML = `${dot(S.turn)}${esc(personName(S.turn))}の番 ・ ${S.step === 'card' ? '札を使う' : `数字を当てる（あと${S.left}回）`}`;
+}
+
+function hidePanel(canAct) {
+  const pick = ui.hide || [];
+  return `<div class="panel"><p><b>隠す札を2枚えらんでね</b>（1枚目が左、2枚目が右）</p>
+    <div class="line">${[...Array(10).keys()].map(n => `<button class="card${pick.includes(n) ? ' on' : ''}" data-hide="${n}" ${canAct ? '' : 'disabled'}><b>${n}</b><i>${CARDS[n][0]}</i></button>`).join('')}</div>
+    <p class="eff" style="margin-top:10px">左：${pick[0] ?? '―'}　右：${pick[1] ?? '―'}</p>
+    <button class="btn" data-act="hide" ${pick.length === 2 && canAct ? '' : 'disabled'}>これで隠す</button></div>`;
+}
+
+// 札を使う画面。効果でえらぶものがあれば、そのボタンも出す
+function cardPanel(p) {
+  const n = ui.card, o = opp(p);
+  let h = `<div class="panel"><p><b>使う札をえらんでね</b>${S.now.noEffect ? '（この番は札の効果が出ない）' : ''}</p>
+    <div class="line">${S.hand[p].map(x => `<button class="card${x === n ? ' on' : ''}" data-card="${x}"><b>${x}</b><i>${CARDS[x][0]}</i></button>`).join('')}</div>`;
+  if (n === undefined) return h + '</div>';
+  h += `<p class="eff" style="margin-top:12px">${n}「${CARDS[n][0]}」：${CARDS[n][1]}</p>`;
+  let ready = true;
+  const rest = S.hand[p].filter(x => x !== n);
+  if (!S.now.noEffect) {
+    if (n === 3) {
+      h += `<div class="opts">${S.field[p].map((c, i) => `<button class="opt${ui.pick === i ? ' on' : ''}" data-pick="${i}">場の ${c.n}</button>`).join('')}<button class="opt${ui.pick === 'self' ? ' on' : ''}" data-pick="self">この札</button></div>`;
+      ready = ui.pick !== undefined;
+    }
+    if (n === 4) {
+      h += `<div class="opts">${[0, 1].map(s => `<button class="opt${ui.slot === s ? ' on' : ''}" data-slot="${s}" ${S.hidden[o][s] === null ? 'disabled' : ''}>相手の${SIDE[s]}</button>`).join('')}</div>`;
+      ready = ui.slot !== undefined;
+    }
+    if (n === 7 && rest.length) {
+      h += `<div class="opts">${[0, 1].map(s => `<button class="opt${ui.slot === s ? ' on' : ''}" data-slot="${s}" ${S.hidden[p][s] === null ? 'disabled' : ''}>自分の${SIDE[s]}（${S.hidden[p][s] ?? 'なし'}）</button>`).join('')}</div>
+        <div class="opts">${rest.map(x => `<button class="opt${ui.with === x ? ' on' : ''}" data-with="${x}">手札の ${x} と</button>`).join('')}</div>`;
+      ready = ui.slot !== undefined && ui.with !== undefined;
+    }
+    if (n === 9 && hiddenCount(p) === 1 && rest.length) {
+      h += `<div class="opts">${rest.map(x => `<button class="opt${ui.with === x ? ' on' : ''}" data-with="${x}">${x} を隠す</button>`).join('')}<button class="opt${ui.with === 'none' ? ' on' : ''}" data-with="none">隠さない</button></div>`;
+      ready = ui.with !== undefined;
+    }
+  }
+  return h + `<button class="btn" data-act="use" ${ready ? '' : 'disabled'}>この札を使う</button></div>`;
+}
+
+function guessPanel(p) {
+  const o = opp(p);
+  const slots = [0, 1].filter(s => S.hidden[o][s] !== null);
+  if (ui.slot === undefined || !slots.includes(ui.slot)) ui.slot = slots[0];
+  const shown = new Set(S.field[o].map(c => c.n).concat(S.hits[o]));
+  return `<div class="panel"><p><b>相手の隠し札を当てよう</b>（あと${S.left}回）</p>
+    <div class="opts">${slots.map(s => `<button class="opt${ui.slot === s ? ' on' : ''}" data-slot="${s}">${SIDE[s]}の札</button>`).join('')}</div>
+    <div class="nums">${[...Array(10).keys()].map(n => `<button class="opt" data-guess="${n}" ${shown.has(n) ? 'disabled' : ''}>${n}</button>`).join('')}</div>
+    <p class="eff">相手の場に出ている数字はえらべないよ</p></div>`;
+}
+
+game.addEventListener('click', e => {
+  const t = e.target.closest('button');
+  if (!t || t.disabled) return;
+  const v = viewer();
+  if (!Online.canAct() || actor() !== v) return;
+  const d = t.dataset;
+  if (d.hide !== undefined) {
+    const n = +d.hide, pick = ui.hide || [];
+    ui.hide = pick.includes(n) ? pick.filter(x => x !== n) : pick.length < 2 ? pick.concat(n) : [pick[1], n];
+  }
+  if (d.act === 'hide' && ui.hide && ui.hide.length === 2) { setHidden(v, ui.hide[0], ui.hide[1]); ui = {}; }
+  if (d.card !== undefined) ui = { card: +d.card };
+  if (d.pick !== undefined) ui.pick = d.pick === 'self' ? 'self' : +d.pick;
+  if (d.slot !== undefined) ui.slot = +d.slot;
+  if (d.with !== undefined) ui.with = d.with === 'none' ? 'none' : +d.with;
+  if (d.act === 'use') {
+    const n = ui.card, a = {};
+    if (n === 3) a.pick = ui.pick === 'self' ? S.field[v].length : ui.pick; // 自分自身は場の一番うしろ
+    if (n === 4) a.slot = ui.slot;
+    if (n === 7) { a.slot = ui.slot; a.card = ui.with; }
+    if (n === 9 && ui.with !== 'none') a.card = ui.with;
+    useCard(v, n, a);
+    ui = {};
+  }
+  if (d.guess !== undefined) { guess(v, ui.slot, +d.guess); }
+  draw();
+});
+
+document.getElementById('reset').onclick = () => { if (Online.active && Online.me !== 0) return; reset(); };
+document.getElementById('rulecards').innerHTML = CARDS.map((c, i) => `<li>${card(i, 'small')}<span><b>${c[0]}</b>：${c[1]}</span></li>`).join('');
+
+Online.init({ game: 'kakushi', names: NAME,
+  getState: () => S,
+  setState: s => { S = s; draw(); },
+  // 隠し札は赤→青の順にえらぶ（同時に書くと片方が消えるので）
+  turn: () => actor(),
+  onPeople: () => draw() });
+reset();
+</script>
+</body>
+</html>

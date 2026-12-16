@@ -17,6 +17,7 @@
  *  odai     : true なら「お題箱」に出す（お題は js/data/odai.js）
  *  roomKind : kokohouse の部屋からゲームの部屋へ入る方法
  *             'ito'（4けたの部屋ID） / 'wau'（6文字の部屋ID） / 'peer2'（2人用・オンラインはホストと2番目の人）
+ *             'peerN'（players の最大人数まで。オンラインは部屋に入った順に席がうまる）
  */
 window.GAMES = [
   {
@@ -103,6 +104,50 @@ window.GAMES = [
     ],
     videos: [],
     path: 'games/gameroom/kieru-sanmoku.html',
+    ownRoom: true,
+  },
+  {
+    id: 'wakka',
+    roomKind: 'peerN',
+    title: 'わっかならべ',
+    mark: '輪',
+    color: '#3a9d5d',
+    players: [2, 4],
+    modes: ['near', 'online'],
+    status: 'open',
+    origin: 'Otrio（オートリオ）',
+    summary: '大・中・小の輪を重ねて置いていく、2〜4人の三目並べ。',
+    rules: [
+      '輪は小・中・大の3つの大きさ。1つのマスに小・中・大を1つずつ重ねて置ける',
+      '自分の番に、自分の色の輪を1つ置く',
+      '同じ大きさを3つ一列／1つのマスに自分の小・中・大／小→中→大の順に一列、のどれかで勝ち',
+      '2人のときは1人2色。2色をまぜてそろえても勝ちにはならない',
+      '置ける輪がない色はとばす。だれも置けなくなったら引き分け',
+    ],
+    videos: [],
+    path: 'games/gameroom/wakka.html',
+    ownRoom: true,
+  },
+  {
+    id: 'kakushi',
+    roomKind: 'peer2',
+    title: 'かくし札',
+    mark: '札',
+    color: '#5b4a8a',
+    players: [2, 2],
+    modes: ['near', 'online'],
+    status: 'open',
+    origin: 'ロジカル真王',
+    summary: '0〜9 の札を2枚隠して、相手の隠した数字を先に当てたら勝ち。札ごとの効果で読み合う。',
+    rules: [
+      '2人とも 0〜9 の10枚を持つ。はじめに2枚を隠して、のこり8枚が手札',
+      '自分の番は「手札を1枚使う」→「相手の隠し札の数字を当てる」の順',
+      '使った札は場に出るので相手にも見える。札ごとに効果がある',
+      '相手の隠し札を2枚とも当てたら勝ち。自分の番のはじめに手札がなかったら負け',
+      '近くで遊ぶときは1台を交代で。番が変わるたびに画面がかくれる',
+    ],
+    videos: [],
+    path: 'games/gameroom/kakushi.html',
     ownRoom: true,
   },
   {

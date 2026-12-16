@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f4a3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>わっかならべ</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* 緑のフェルトに、木の盤と色つきの輪 */
+  :root, :root:not([data-theme="light"]) {
+    --ink: #f4efe2; --sub: #c8d3c6; --board: #2f4a3a; --line: #1f3327;
+    --c0: #e4572e; --c1: #2f6fde; --c2: #3a9d5d; --c3: #e8b10e;
+  }
+  body {
+    background-color: #284234;
+    background-image:
+      radial-gradient(rgba(255,255,255,.05) 1px, transparent 1.4px),
+      radial-gradient(rgba(0,0,0,.08) 1px, transparent 1.4px),
+      linear-gradient(160deg, #31503f, #243b2e);
+    background-size: 5px 5px, 7px 7px, 100% 100%;
+  }
+  .tray { max-width: 440px; margin: 0 auto 12px; }
+  .tray svg { display: block; width: 100%; height: auto; touch-action: manipulation; user-select: none; }
+  .stock { display: grid; gap: 8px; max-width: 440px; margin: 0 auto; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(0,0,0,.16); border: 2px solid transparent; }
+  .row.now { border-color: currentColor; background: rgba(0,0,0,.28); }
+  .row .who { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sz { display: inline-flex; align-items: center; gap: 4px; border: 2px solid rgba(255,255,255,.25); background: transparent; color: inherit; border-radius: 10px; padding: 4px 8px; cursor: pointer; font-weight: 700; }
+  .sz:disabled { opacity: .3; cursor: default; }
+  .sz.on { border-color: #fff; background: rgba(255,255,255,.14); }
+  .sz svg { width: 24px; height: 24px; }
+  .count { font-size: 13px; opacity: .85; }
+  .players { display: inline-flex; gap: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../../index.html" target="_top">← kokohouse</a><h1>わっかならべ</h1></div>
+  <p class="turn" id="turn"></p>
+  <div class="tray"><svg id="svg" viewBox="0 0 320 320"></svg></div>
+  <div class="stock" id="stock"></div>
+  <div class="bar">
+    <button class="btn" id="reset">最初から</button>
+    <span class="players" id="players"></span>
+  </div>
+  <details class="rules" open>
+    <summary>ルール</summary>
+    <ul>
+      <li>輪は小・中・大の3つの大きさ。1つのマスに、小・中・大を1つずつ重ねて置ける。</li>
+      <li>自分の番に、自分の色の輪を1つ置く。下の大きさをえらんでから、マスを押す。</li>
+      <li>次のどれかをそろえたら勝ち：同じ大きさを縦・横・斜めに3つ／1つのマスに自分の小・中・大／小→中→大の順に一列。</li>
+      <li>2人のときは1人2色（赤と緑、青と黄）。2色をまぜてそろえても勝ちにはならない。</li>
+      <li>置ける輪がない色はとばす。だれも置けなくなったら引き分け。</li>
+    </ul>
+  </details>
+</div>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script>
+const svg = document.getElementById('svg');
+const turnEl = document.getElementById('turn');
+const stockEl = document.getElementById('stock');
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const COLOR = ['赤', '青', '緑', '黄'];
+const R = [13, 27, 41];            // 小・中・大の半径
+const SIZE = ['小', '中', '大'];
+// オンラインのパネルに出す名前（人数で変わるので、中身を入れかえて使う）
+const NAMES = ['赤', '青', '緑', '黄'];
+
+let n, cells, stock, color, winner, drawn, sel = null;
+
+const colorsInPlay = () => n === 2 ? [0, 1, 2, 3] : [...Array(n).keys()];
+const ownerOf = c => n === 2 ? c % 2 : c;
+function setNames() {
+  if (n === 2) { NAMES[0] = '赤と緑'; NAMES[1] = '青と黄'; }
+  else COLOR.forEach((c, i) => { NAMES[i] = c; });
+}
+
+function reset(players) {
+  n = players || n || 2;
+  setNames();
+  cells = Array.from({ length: 9 }, () => [-1, -1, -1]);
+  stock = colorsInPlay().map(() => [3, 3, 3]);
+  color = 0; winner = null; drawn = false; sel = null;
+  draw();
+}
+
+function canPlace(c, s) { return stock[c][s] > 0 && cells.some(cell => cell[s] === -1); }
+const canMove = c => [0, 1, 2].some(s => canPlace(c, s));
+
+function lineWin(c) {
+  for (let i = 0; i < 9; i++) if (cells[i].every(x => x === c)) return [i];
+  for (const L of LINES) {
+    for (let s = 0; s < 3; s++) if (L.every(i => cells[i][s] === c)) return L;
+    if (L.every((i, k) => cells[i][k] === c) || L.every((i, k) => cells[i][2 - k] === c)) return L;
+  }
+  return null;
+}
+
+function play(i) {
+  if (winner || drawn || sel === null) return;
+  if (cells[i][sel] !== -1 || stock[color][sel] === 0) return;
+  cells[i][sel] = color;
+  stock[color][sel]--;
+  const w = lineWin(color);
+  if (w) { winner = { color, cells: w }; draw(); return; }
+  // 次に置ける色へ。どの色も置けなければ引き分け
+  const list = colorsInPlay();
+  let next = color, found = false;
+  for (let k = 1; k <= list.length; k++) {
+    next = list[(list.indexOf(color) + k) % list.length];
+    if (canMove(next)) { found = true; break; }
+  }
+  if (found) color = next; else drawn = true;
+  sel = null;
+  draw();
+}
+
+function personName(p) {
+  const x = Online.active && Online.people[p];
+  if (x && x.name) return x.name;
+  if (Online.active && p === Online.me) return 'あなた';
+  return `${p + 1}人目`;
+}
+
+function ring(cx, cy, s, c, extra = '') {
+  const w = s === 0 ? 10 : 8;
+  return `<g ${extra}><circle cx="${cx}" cy="${cy + 2}" r="${R[s]}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="${w}"/>
+    <circle cx="${cx}" cy="${cy}" r="${R[s]}" fill="none" stroke="var(--c${c})" stroke-width="${w}"/>
+    <circle cx="${cx - 1}" cy="${cy - 1.5}" r="${R[s]}" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="2"/></g>`;
+}
+
+const DEFS = `<defs>
+  <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#c99a62"/><stop offset=".55" stop-color="#b9864e"/><stop offset="1" stop-color="#9c6d3c"/>
+  </linearGradient>
+  <pattern id="grain" width="320" height="14" patternUnits="userSpaceOnUse">
+    <path d="M0 7 Q80 3 160 8 T320 6" fill="none" stroke="rgba(80,45,15,.18)" stroke-width="1.4"/>
+  </pattern>
+  <radialGradient id="well"><stop offset=".6" stop-color="#8a5c30"/><stop offset="1" stop-color="#6f4825"/></radialGradient>
+</defs>`;
+
+function draw() {
+  let s = DEFS + `<rect x="4" y="8" width="312" height="312" rx="28" fill="rgba(0,0,0,.35)"/>
+    <rect x="4" y="4" width="312" height="312" rx="28" fill="url(#wood)"/><rect x="4" y="4" width="312" height="312" rx="28" fill="url(#grain)"/>`;
+  const won = winner ? winner.cells : [];
+  for (let i = 0; i < 9; i++) {
+    const cx = 60 + (i % 3) * 100, cy = 60 + Math.floor(i / 3) * 100;
+    s += `<circle cx="${cx}" cy="${cy}" r="47" fill="url(#well)"/>`;
+    if (won.includes(i)) s += `<circle cx="${cx}" cy="${cy}" r="48" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 5"/>`;
+    for (let z = 0; z < 3; z++) s += `<circle cx="${cx}" cy="${cy}" r="${R[z]}" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1.5"/>`;
+    // 置けるところを点線で
+    if (sel !== null && !winner && !drawn && cells[i][sel] === -1 && Online.canAct()) {
+      s += `<circle cx="${cx}" cy="${cy}" r="${R[sel]}" fill="none" stroke="var(--c${color})" stroke-width="3" stroke-dasharray="4 5" opacity=".9"/>`;
+    }
+    for (let z = 2; z >= 0; z--) if (cells[i][z] !== -1) s += ring(cx, cy, z, cells[i][z]);
+    s += `<rect x="${cx - 50}" y="${cy - 50}" width="100" height="100" fill="transparent" style="cursor:pointer" data-i="${i}"/>`;
+  }
+  svg.innerHTML = s;
+
+  // 手もちの輪
+  const act = Online.canAct();
+  stockEl.innerHTML = colorsInPlay().map(c => {
+    const now = !winner && !drawn && c === color;
+    const sizes = [0, 1, 2].map(z => {
+      const mini = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="${[4, 7, 10][z]}" fill="none" stroke="var(--c${c})" stroke-width="${z ? 2.6 : 3.4}"/></svg>`;
+      return now
+        ? `<button class="sz${sel === z ? ' on' : ''}" data-s="${z}" ${act && canPlace(c, z) ? '' : 'disabled'}>${mini}${SIZE[z]}<span class="count">×${stock[c][z]}</span></button>`
+        : `<span class="sz" style="cursor:default">${mini}<span class="count">×${stock[c][z]}</span></span>`;
+    }).join('');
+    return `<div class="row${now ? ' now' : ''}" style="color:var(--c${c})"><span class="who" style="color:var(--ink)"><span style="color:var(--c${c})">●</span> ${COLOR[c]}（${esc(personName(ownerOf(c)))}）</span>${sizes}</div>`;
+  }).join('');
+
+  document.getElementById('players').innerHTML = (Online.active ? '' : [2, 3, 4].map(k => `<button class="btn${k === n ? ' on' : ''}" data-n="${k}">${k}人</button>`).join(''));
+
+  Online.sync();
+  turnEl.className = 'turn' + (winner ? ' win' : '');
+  if (winner) turnEl.innerHTML = `<span class="dot" style="background:var(--c${winner.color})"></span>${esc(personName(ownerOf(winner.color)))}（${COLOR[winner.color]}）の勝ち！`;
+  else if (drawn) turnEl.textContent = 'だれも置けなくなった。引き分け';
+  else turnEl.innerHTML = `<span class="dot" style="background:var(--c${color})"></span>${esc(personName(ownerOf(color)))}の番（${COLOR[color]}）` +
+    (sel === null && act ? '<span class="note" style="margin-left:6px">大きさをえらんでね</span>' : '');
+}
+
+function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+svg.addEventListener('click', e => {
+  if (!Online.canAct()) return;
+  const i = e.target.dataset.i;
+  if (i === undefined) return;
+  // 大きさをえらんでいないときは、置ける一番小さい輪にする
+  if (sel === null) { const z = [0, 1, 2].find(z => canPlace(color, z) && cells[+i][z] === -1); if (z === undefined) return; sel = z; }
+  play(+i);
+});
+stockEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-s]');
+  if (!b || b.disabled || !Online.canAct()) return;
+  sel = +b.dataset.s === sel ? null : +b.dataset.s;
+  draw();
+});
+document.getElementById('players').addEventListener('click', e => {
+  const b = e.target.closest('[data-n]');
+  if (b) reset(+b.dataset.n);
+});
+document.getElementById('reset').onclick = () => {
+  if (Online.active && Online.me !== 0) return;
+  reset(Online.active ? Math.max(2, Online.count()) : n);
+};
+
+const fresh = () => cells.every(c => c.every(x => x === -1));
+Online.init({ game: 'wakka', names: NAMES, max: 4,
+  getState: () => ({ n, cells, stock, color, winner, drawn }),
+  setState: st => { ({ n, cells, stock, color, winner, drawn } = st); setNames(); sel = null; draw(); },
+  turn: () => winner || drawn ? null : ownerOf(color),
+  // だれかが入ってきたら、まだ始まっていなければ人数に合わせて並べ直す
+  onConnect: () => { if (Online.me === 0 && fresh()) reset(Math.max(2, Online.count())); },
+  onPeople: () => draw() });
+// kokohouse の部屋から来たときは、部屋の人数で始める
+const khN = +new URLSearchParams(location.search).get('khn');
+reset(khN >= 2 && khN <= 4 ? khN : 2);
+</script>
+</body>
+</html>

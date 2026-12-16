@@ -82,6 +82,17 @@ window.Art = (function () {
       <path d="M68 16v68M92 16v68M44 40h72M44 64h72" stroke="#55604f" stroke-width="3" stroke-linecap="round"/>
       <g fill="none" stroke="#5a7fa8" stroke-width="4"><circle cx="56" cy="28" r="7" opacity=".28"/><circle cx="80" cy="52" r="7"/><circle cx="104" cy="76" r="7"/></g>
       <g stroke="#d0645a" stroke-width="4" stroke-linecap="round"><path d="M98 22l12 12M110 22 98 34"/><path d="M50 70l12 12M62 70 50 82"/></g>`,
+    wakka: (() => {
+      let s = '<rect width="160" height="100" fill="#2f4a3a"/><rect x="44" y="6" width="88" height="88" rx="10" fill="#c09160"/>';
+      const ring = (x, y, r, c, w) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+      for (let i = 0; i < 9; i++) s += `<circle cx="${59 + (i % 3) * 29}" cy="${21 + Math.floor(i / 3) * 29}" r="12.5" fill="#8a5c30"/>`;
+      s += ring(59, 21, 4, '#e4572e', 3) + ring(88, 50, 7.5, '#e4572e', 2.6) + ring(117, 79, 11, '#e4572e', 2.4);
+      s += ring(88, 21, 11, '#2f6fde', 2.4) + ring(59, 79, 7.5, '#e8b10e', 2.6) + ring(117, 21, 4, '#3a9d5d', 3) + ring(117, 21, 11, '#3a9d5d', 2.4);
+      return s;
+    })(),
+    kakushi: `<rect width="160" height="100" fill="#2b2340"/>
+      <g transform="rotate(-8 60 50)"><rect x="40" y="22" width="34" height="50" rx="5" fill="#f7f1e3" stroke="#c99a3a" stroke-width="2"/><text x="57" y="56" font-family="Zen Maru Gothic, sans-serif" font-size="26" font-weight="700" text-anchor="middle" fill="#3a2d1c">4</text></g>
+      <g transform="rotate(7 100 50)"><rect x="84" y="24" width="34" height="50" rx="5" fill="#5b4a8a" stroke="#8f7fc4" stroke-width="2"/><text x="101" y="58" font-family="Zen Maru Gothic, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#e8e0ff">?</text></g>`,
     'what-about-you': `<rect width="160" height="100" fill="#2e2d35"/>
       <g opacity=".22" fill="#e8dccb"><rect x="14" y="16" width="26" height="34" rx="3"/><rect x="120" y="50" width="26" height="34" rx="3"/></g>
       <circle cx="74" cy="46" r="22" fill="#3c3b45" stroke="#e8dccb" stroke-width="5"/>
