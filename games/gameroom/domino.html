@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2e4a3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>ドミノ</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #2e4a3a; --felt2: #1f3328; --gold: #ffd166; }
+  .dm { display: inline-flex; background: #fbf8ef; border-radius: 6px; border: 1px solid #cfc6b3; box-shadow: 0 2px 0 rgba(0,0,0,.35); padding: 0; flex: none; }
+  .dm .h { width: 26px; height: 26px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 3px; }
+  .dm .h + .h { border-left: 2px solid #b9b09c; }
+  .dm.v { flex-direction: column; }
+  .dm.v .h + .h { border-left: 0; border-top: 2px solid #b9b09c; }
+  .dm i { width: 5px; height: 5px; border-radius: 50%; background: #222; place-self: center; }
+  button.dm { cursor: pointer; }
+  button.dm:disabled { cursor: default; opacity: .45; }
+  button.dm.on { box-shadow: 0 0 0 3px var(--gold); transform: translateY(-5px); }
+  .chain { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; justify-content: center; background: rgba(0,0,0,.2); border-radius: 14px; padding: 12px 6px; min-height: 70px; margin-bottom: 10px; }
+  .end { border: 2px dashed var(--gold); border-radius: 8px; color: var(--gold); font-weight: 800; padding: 6px 10px; background: transparent; cursor: pointer; }
+  .seats { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 8px; font-size: 14px; }
+  .seat { background: rgba(0,0,0,.2); border-radius: 10px; padding: 4px 10px; }
+  .seat.now { box-shadow: 0 0 0 2px var(--gold) inset; }
+  .hand { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+const TILES = []; for (let a = 0; a <= 6; a++) for (let b = a; b <= 6; b++) TILES.push([a, b]);
+const PIPS = { 0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const half = n => `<span class="h">${Kit.range(9).map(k => (PIPS[n].includes(k) ? '<i></i>' : '<span></span>')).join('')}</span>`;
+const tile = (a, b, o = {}) => {
+  const tag = o.a ? 'button' : 'span';
+  return `<${tag} class="dm${a === b && o.chain ? ' v' : ''}${o.on ? ' on' : ''}"${o.a ? ` data-a="${o.a}"` : ''}${o.dis ? ' disabled' : ''}>${half(a)}${half(b)}</${tag}>`;
+};
+const pipSum = h => h.reduce((s, t) => s + TILES[t][0] + TILES[t][1], 0);
+const ends = S => (S.chain.length ? [S.chain[0][0], S.chain.at(-1)[1]] : null);
+const fitsEnd = (S, t) => { const e = ends(S); if (!e) return [0]; const [a, b] = TILES[t]; return [0, 1].filter(k => a === e[k] || b === e[k]); };
+const canPlay = (S, p) => S.hand[p].some(t => fitsEnd(S, t).length);
+function place(S, p, t, side) {
+  const [a, b] = TILES[t];
+  S.hand[p].splice(S.hand[p].indexOf(t), 1);
+  if (!S.chain.length) S.chain.push([a, b]);
+  else if (side === 0) { const e = S.chain[0][0]; S.chain.unshift(b === e ? [a, b] : [b, a]); }
+  else { const e = S.chain.at(-1)[1]; S.chain.push(a === e ? [a, b] : [b, a]); }
+  S.passes = 0; S.sel = null;
+  if (!S.hand[p].length) { S.win = p; S.why = 'ぜんぶ出した'; return; }
+  S.p = (p + 1) % S.n;
+}
+Kit.start({
+  id: 'domino', title: 'ドミノ', min: 2, max: 4, hidden: true,
+  setup(n) {
+    const bone = Kit.shuffle(Kit.range(28)), k = n === 2 ? 7 : 5;
+    const hand = Kit.range(n).map(() => bone.splice(-k).sort((x, y) => x - y));
+    // いちばん大きいゾロ目を持っている人から
+    let first = 0, best = -1;
+    hand.forEach((h, p) => h.forEach(t => { const [a, b] = TILES[t]; const v = a === b ? 100 + a : a + b; if (v > best) { best = v; first = p; } }));
+    return { bone, hand, chain: [], p: first, sel: null, passes: 0, win: null, why: '', log: [] };
+  },
+  actor: S => (S.win !== null ? null : S.p),
+  move(S, p, a) {
+    if (a.t === 'sel') {
+      if (!S.hand[p].includes(a.v)) return;
+      const f = fitsEnd(S, a.v);
+      if (!f.length) return;
+      if (f.length === 1 || TILES[a.v][0] === TILES[a.v][1] && ends(S)[0] === ends(S)[1]) return place(S, p, a.v, f[0]);
+      S.sel = a.v; return;
+    }
+    if (a.t === 'end' && S.sel !== null && fitsEnd(S, S.sel).includes(a.v)) return place(S, p, S.sel, a.v);
+    if (a.t === 'draw' && !canPlay(S, p) && S.bone.length) { S.hand[p].push(S.bone.pop()); S.hand[p].sort((x, y) => x - y); Kit.log(S, `${Kit.name(p)}は1枚ひいた`); return; }
+    if (a.t === 'pass' && !canPlay(S, p) && !S.bone.length) {
+      S.passes++; Kit.log(S, `${Kit.name(p)}はパス`);
+      if (S.passes >= S.n) {
+        const sums = S.hand.map(pipSum), low = Math.min(...sums);
+        S.win = sums.indexOf(low); S.why = `だれも出せなくなった。目の合計がいちばん少ない（${low}）`;
+        return;
+      }
+      S.p = (p + 1) % S.n;
+    }
+  },
+  view(S, me) {
+    const my = S.win === null && me !== null && me !== undefined && S.p === me;
+    const e = ends(S);
+    const chain = S.chain.length ? `${my && S.sel !== null && fitsEnd(S, S.sel).includes(0) ? '<button class="end" data-a="end:0">◀ ここ</button>' : ''}${S.chain.map(([a, b]) => tile(a, b, { chain: true })).join('')}${my && S.sel !== null && fitsEnd(S, S.sel).includes(1) ? '<button class="end" data-a="end:1">ここ ▶</button>' : ''}` : '<span class="sub">最初の1枚を出してね</span>';
+    const seats = Kit.range(S.n).map(p => `<span class="seat${S.win === null && S.p === p ? ' now' : ''}">${Kit.who(p)} ${S.hand[p].length}枚</span>`).join('');
+    let mine = '';
+    if (me !== null && me !== undefined) {
+      const can = canPlay(S, me);
+      mine = `<div class="zone${my ? ' now' : ''}"><h2>${Kit.who(me)}<small>の手もち</small></h2><div class="hand">${S.hand[me].map(t => tile(...TILES[t], { a: my ? `sel:${t}` : '', on: S.sel === t, dis: my && !fitsEnd(S, t).length })).join('')}</div>
+        ${my && !can ? `<div class="choices" style="justify-content:center">${S.bone.length ? `<button class="choice on" data-a="draw">出せないので1枚ひく（のこり${S.bone.length}）</button>` : '<button class="choice on" data-a="pass">出せないのでパス</button>'}</div>` : ''}</div>`;
+    }
+    const end = S.win !== null ? `<div class="zone"><p class="say">${Kit.esc(Kit.name(S.win))}の勝ち（${Kit.esc(S.why)}）</p>${Kit.range(S.n).map(p => `<div>${Kit.who(p)} のこり ${S.hand[p].map(t => TILES[t].join('|')).join(' ') || 'なし'}</div>`).join('')}<div class="choices"><button class="choice on" data-a="__new">もう一回</button></div></div>` : '';
+    return `<div class="seats">${seats}</div><div class="chain">${chain}</div>${e ? `<p class="sub" style="text-align:center">はしの目：${e[0]} と ${e[1]}・山 ${S.bone.length}枚</p>` : ''}${end}${mine}<ul class="klog">${S.log.slice(-3).map(t => `<li>${Kit.esc(t)}</li>`).join('')}</ul>`;
+  },
+  status: S => (S.win !== null ? `${Kit.who(S.win)}の勝ち` : `${Kit.who(S.p)}の番`),
+  rules: [
+    '0〜6 の目のドミノ28枚。2人なら7枚、3〜4人なら5枚ずつ持つ。いちばん大きいゾロ目を持っている人から',
+    'ならんでいる列の、どちらかのはしと同じ目のドミノをつなげる',
+    '出せないときは山から1枚ひく。山がないときはパス',
+    '先に手もちがなくなった人の勝ち。みんな出せなくなったら、目の合計がいちばん少ない人の勝ち',
+  ],
+});
+</script>
+</body>
+</html>

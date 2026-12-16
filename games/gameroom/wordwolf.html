@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3b2f63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>ワードウルフ</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #3b2f63; --felt2: #271f44; --gold: #ffd166; }
+  body { background: radial-gradient(circle at 20% 0%, #5a4a96, #241c40 70%); }
+  .word { text-align: center; padding: 16px 10px; }
+  .word .w { font-size: 38px; font-weight: 800; letter-spacing: .06em; background: #fffbee; color: #2d2440; border-radius: 16px; padding: 14px 10px; margin: 10px auto; max-width: 320px; box-shadow: 0 5px 0 rgba(0,0,0,.3); }
+  .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; margin: 10px 0; }
+  .person { background: rgba(0,0,0,.2); border-radius: 12px; padding: 8px 6px; text-align: center; border: 2px solid transparent; color: inherit; font: inherit; font-size: 13px; }
+  button.person { cursor: pointer; }
+  .person .r { display: block; font-size: 12px; color: var(--sub); }
+  .person.wolf { border-color: #ff8a7a; }
+  .clock { font: 800 44px ui-monospace, Menlo, monospace; text-align: center; margin: 6px 0; }
+  .news { font-size: 17px; font-weight: 700; text-align: center; margin: 10px 0; }
+  .time { display: flex; gap: 6px; justify-content: center; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+const PAIRS = [
+  ['りんご', 'なし'], ['コーヒー', '紅茶'], ['うどん', 'そば'], ['カレー', 'シチュー'], ['海', 'プール'], ['犬', '猫'],
+  ['ラーメン', 'つけ麺'], ['お寿司', '焼肉'], ['サッカー', 'バスケ'], ['夏休み', '冬休み'], ['映画館', 'カラオケ'],
+  ['コンビニ', 'スーパー'], ['ピアノ', 'ギター'], ['メロンパン', 'クロワッサン'], ['新幹線', '飛行機'], ['温泉', 'サウナ'],
+  ['朝ごはん', '晩ごはん'], ['ハンバーガー', 'ピザ'], ['チョコ', 'アイス'], ['遊園地', '動物園'], ['雪', '雨'],
+  ['誕生日', 'クリスマス'], ['桜', 'ひまわり'], ['お化け屋敷', 'ジェットコースター'], ['餃子', 'シュウマイ'],
+  ['目玉焼き', '卵焼き'], ['ポテトチップス', 'ポップコーン'], ['図書館', '本屋'], ['キャンプ', 'バーベキュー'],
+  ['花火', 'お祭り'], ['ゲーム', 'マンガ'], ['電車', 'バス'], ['スマホ', 'パソコン'], ['卒業式', '入学式'],
+  ['焼きそば', 'たこ焼き'], ['いちご', 'さくらんぼ'], ['ペンギン', 'パンダ'], ['回転寿司', 'ファミレス'],
+  ['風邪', '花粉症'], ['ハムスター', 'うさぎ'], ['宿題', 'テスト'], ['リュック', 'スーツケース'], ['水族館', '動物園'],
+  ['おにぎり', 'サンドイッチ'], ['歯みがき', 'お風呂'], ['月曜日', '金曜日'], ['ケーキ', 'パフェ'], ['傘', 'カッパ'],
+  ['運動会', '文化祭'], ['セミ', 'カブトムシ'], ['ドラマ', 'アニメ'], ['牛乳', 'ヨーグルト'], ['山', '川'],
+  ['寝坊', '遅刻'], ['ダンス', '歌'], ['布団', 'ベッド'], ['焼き芋', '焼きとうもろこし'], ['初詣', 'お花見'],
+];
+const alive = S => Kit.range(S.n);
+Kit.start({
+  id: 'wordwolf', title: 'ワードウルフ', min: 3, max: 8, start: 4, hidden: true,
+  setup(n) {
+    const pair = Kit.shuffle(PAIRS[Kit.rnd(PAIRS.length)].slice());
+    const wn = n >= 7 ? 2 : 1, wolves = Kit.shuffle(Kit.range(n)).slice(0, wn);
+    return { pair, wolves, seen: Array(n).fill(false), phase: 'word', talk: 180, until: 0, vote: Array(n).fill(null), out: null, guess: null, win: null, opts: null };
+  },
+  viewer: S => (S.phase === 'word' ? Kit.range(S.n).find(p => !S.seen[p]) ?? null : S.phase === 'vote' ? Kit.range(S.n).find(p => S.vote[p] === null) ?? null : S.phase === 'guess' ? S.out : null),
+  actor: S => (S.phase === 'word' ? Kit.range(S.n).filter(p => !S.seen[p]) : S.phase === 'vote' ? Kit.range(S.n).filter(p => S.vote[p] === null) : S.phase === 'guess' ? S.out : S.phase === 'talk' || S.phase === 'ready' ? alive(S) : null),
+  move(S, p, a) {
+    if (S.phase === 'word' && a.t === 'ok') { S.seen[p] = true; if (S.seen.every(Boolean)) S.phase = 'ready'; return; }
+    if (S.phase === 'ready' && a.t === 'time') { S.talk = a.v; return; }
+    if (S.phase === 'ready' && a.t === 'start') { S.phase = 'talk'; S.until = Date.now() + S.talk * 1000; return; }
+    if (S.phase === 'talk' && a.t === 'more') { S.until = Math.max(S.until, Date.now()) + 60000; return; }
+    if (S.phase === 'talk' && a.t === 'vote') { S.phase = 'vote'; return; }
+    if (S.phase === 'vote' && a.t === 'v' && a.v !== p && a.v >= 0 && a.v < S.n) {
+      S.vote[p] = a.v;
+      if (S.vote.every(v => v !== null)) {
+        const cnt = Array(S.n).fill(0); S.vote.forEach(v => cnt[v]++);
+        const max = Math.max(...cnt), top = Kit.range(S.n).filter(q => cnt[q] === max);
+        S.cnt = cnt;
+        if (top.length > 1) { S.out = null; S.win = 'wolf'; S.why = '票が同じで、だれも追放されなかった'; S.phase = 'end'; return; }
+        S.out = top[0];
+        if (!S.wolves.includes(S.out)) { S.win = 'wolf'; S.why = `${Kit.name(S.out)}は村人だった`; S.phase = 'end'; return; }
+        // ウルフが追放されたら、多数派のお題を当てるチャンス
+        const others = Kit.shuffle(PAIRS.flat().filter(w => !S.pair.includes(w))).slice(0, 3);
+        S.opts = Kit.shuffle([S.pair[0], ...others]); S.phase = 'guess';
+      }
+      return;
+    }
+    if (S.phase === 'guess' && a.t === 'g' && p === S.out) {
+      S.guess = S.opts[a.v];
+      if (S.guess === S.pair[0]) { S.win = 'wolf'; S.why = `ウルフが村人のお題「${S.pair[0]}」を当てて逆転`; }
+      else { S.win = 'vil'; S.why = `ウルフの${Kit.name(S.out)}を追放した`; }
+      S.phase = 'end';
+    }
+  },
+  view(S, me) {
+    const word = p => (S.wolves.includes(p) ? S.pair[1] : S.pair[0]);
+    const people = pick => `<div class="people">${Kit.range(S.n).map(q => {
+      const inner = `${Kit.face(q, 34)}<br><b>${Kit.esc(Kit.name(q))}</b><span class="r">${S.phase === 'end' ? `${S.wolves.includes(q) ? '🐺 ' : ''}${word(q)}${S.cnt ? `・${S.cnt[q]}票` : ''}` : ''}</span>`;
+      return pick && q !== me ? `<button class="person" data-a="v:${q}">${inner}</button>` : `<div class="person${S.phase === 'end' && S.wolves.includes(q) ? ' wolf' : ''}">${inner}</div>`;
+    }).join('')}</div>`;
+    if (S.phase === 'word') {
+      if (me === null || me === undefined || S.seen[me]) return `<p class="news">みんながお題をたしかめるのを待ってる…</p>${people(false)}`;
+      return `<div class="zone word"><p>あなたのお題は</p><div class="w">${Kit.esc(word(me))}</div><p class="sub">みんなと同じお題とはかぎらない。自分がウルフかどうかは、話しながら考えよう</p><button class="choice on" data-a="ok">おぼえた</button></div>`;
+    }
+    if (S.phase === 'ready') return `<p class="news">話し合いの時間は？</p><div class="time">${[120, 180, 300].map(t => `<button class="choice${S.talk === t ? ' on' : ''}" data-a="time:${t}">${t / 60}分</button>`).join('')}</div>
+      <div class="choices" style="justify-content:center"><button class="choice on" data-a="start">話し合いスタート</button></div>${people(false)}`;
+    if (S.phase === 'talk') return `<p class="news">お題について話そう。ウルフはだれ？</p><div class="clock" data-until="${S.until}"></div>
+      <div class="choices" style="justify-content:center"><button class="choice on" data-a="vote">投票へ</button><button class="choice" data-a="more">1分のばす</button></div>${people(false)}
+      ${Online.active && me !== null ? `<p class="sub" style="text-align:center">あなたのお題：<b>${Kit.esc(word(me))}</b></p>` : ''}`;
+    if (S.phase === 'vote') {
+      if (me === null || me === undefined || S.vote[me] !== null) return `<p class="news">投票中…（${S.vote.filter(v => v !== null).length}/${S.n}）</p>`;
+      return `<p class="news">ウルフだと思う人に投票</p>${people(true)}`;
+    }
+    if (S.phase === 'guess') {
+      if (me !== S.out) return `<p class="news">${Kit.esc(Kit.name(S.out))}が追放された。ウルフだった！<br>いま、村人のお題を当てようとしてる…</p>`;
+      return `<p class="news">ウルフだとばれた。村人のお題は何だった？ 当てたら逆転勝ち！</p><div class="choices" style="justify-content:center">${S.opts.map((w, k) => `<button class="choice big" data-a="g:${k}">${Kit.esc(w)}</button>`).join('')}</div>`;
+    }
+    return `<p class="news">${S.win === 'wolf' ? '🐺 ウルフの勝ち！' : '🧑 村人の勝ち！'}</p><p class="sub" style="text-align:center">${Kit.esc(S.why)}<br>村人のお題「${Kit.esc(S.pair[0])}」／ウルフのお題「${Kit.esc(S.pair[1])}」</p>${people(false)}
+      <div class="choices" style="justify-content:center"><button class="choice on" data-a="__new">次のお題で</button></div>`;
+  },
+  status: S => ({ word: 'お題の確認', ready: '話し合いのじゅんび', talk: '話し合い中', vote: '投票', guess: 'ウルフの逆転チャンス', end: 'おしまい' }[S.phase]),
+  rules: [
+    'みんなにお題（ことば）が1つずつ配られる。1人（7人以上なら2人）だけ、少しちがうお題になっている（ウルフ）',
+    'お題そのものは言わずに、お題について話し合う。話しながら、だれがちがうお題かを見つける',
+    '時間がきたら、ウルフだと思う人に投票。いちばん票が多い人が追放される',
+    'ウルフを追放できたら村人の勝ち。ただしウルフは最後に村人のお題を当てたら逆転勝ち',
+    '村人を追放したり、票が同じでだれも追放できなかったら、ウルフの勝ち',
+  ],
+});
+setInterval(() => {
+  const el = document.querySelector('[data-until]');
+  if (!el) return;
+  const s = Math.max(0, Math.round((+el.dataset.until - Date.now()) / 1000));
+  el.textContent = s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '時間です！';
+}, 250);
+</script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1e3d63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>ダイヤモンドゲーム</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #1e3d63; --felt2: #132a47; --gold: #ffd166; }
+  body { background: radial-gradient(circle at 50% 40%, #2c5a8e, #0f2038 75%); }
+  .bd { max-width: 520px; margin: 0 auto; background: none; padding: 0; box-shadow: none; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+// 星の盤：q+r+s=0 の六角座標で、2つの大きな三角形をかさねた121マス
+const PTS = [], AT = {};
+for (let q = -8; q <= 8; q++) for (let r = -8; r <= 8; r++) {
+  const s = -q - r, t1 = q >= -4 && r >= -4 && s >= -4, t2 = q <= 4 && r <= 4 && s <= 4;
+  if (t1 || t2) { AT[q + ',' + r] = PTS.length; PTS.push([q, r, s]); }
+}
+// 角（陣地）：上・右上・右下・下・左下・左上。向かいあう陣地は +3
+const armOf = ([q, r, s]) => (r < -4 ? 0 : q > 4 ? 1 : s < -4 ? 2 : r > 4 ? 3 : q < -4 ? 4 : s > 4 ? 5 : -1);
+const ARM = PTS.map(armOf);
+const SEATS = { 2: [3, 0], 3: [3, 5, 1], 4: [3, 4, 0, 1], 5: [3, 4, 5, 0, 1], 6: [3, 4, 5, 0, 1, 2] };
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
+const nb = (i, [dq, dr], k = 1) => { const [q, r] = PTS[i]; return AT[(q + dq * k) + ',' + (r + dr * k)]; };
+function reach(b, i) {
+  const out = new Set();
+  DIRS.forEach(d => { const j = nb(i, d); if (j !== undefined && b[j] < 0) out.add(j); });
+  // とびこえ：となりにこまがあって、その向こうがあいていたら何回でも
+  const seen = new Set([i]), todo = [i];
+  while (todo.length) {
+    const c = todo.pop();
+    DIRS.forEach(d => {
+      const m = nb(c, d), j = nb(c, d, 2);
+      if (m !== undefined && j !== undefined && b[m] >= 0 && b[j] < 0 && !seen.has(j)) { seen.add(j); out.add(j); todo.push(j); }
+    });
+  }
+  return [...out];
+}
+const home = (S, p) => S.arm[p], goal = (S, p) => (S.arm[p] + 3) % 6;
+Kit.start({
+  id: 'diamond', title: 'ダイヤモンドゲーム', min: 2, max: 6,
+  setup(n) {
+    const arm = SEATS[n], b = PTS.map((_, i) => arm.indexOf(ARM[i]));
+    return { n, arm, b, p: 0, sel: null, last: null, win: null, moves: 0 };
+  },
+  actor: S => (S.win !== null ? null : S.p),
+  move(S, p, a) {
+    if (a.t !== 'c') return;
+    const i = a.v;
+    if (S.b[i] === p) { S.sel = S.sel === i ? null : i; return; }
+    if (S.sel === null || !reach(S.b, S.sel).includes(i)) return;
+    S.b[i] = p; S.b[S.sel] = -1; S.last = [S.sel, i]; S.sel = null; S.moves++;
+    if (isWin(S, p)) { S.win = p; return; }
+    S.p = (p + 1) % S.n;
+  },
+  view(S) {
+    const me = S.win === null && Kit.mine(S.p);
+    // オンラインなら自分の陣地を下にまわす
+    const my = Kit.online && Kit.me !== null && Kit.me < S.n ? Kit.me : S.p;
+    const rot = Kit.online ? (3 - S.arm[my]) * 60 : 0;
+    const D = 26, xy = i => { const [q, r] = PTS[i]; return [(q + r / 2) * D, r * D * 0.866]; };
+    const dests = me && S.sel !== null ? reach(S.b, S.sel) : [];
+    let s = '';
+    // 陣地の色
+    PTS.forEach((_, i) => {
+      const [x, y] = xy(i), arm = ARM[i], owner = S.arm.indexOf(arm), tgt = S.arm.findIndex((a2, p) => p < S.n && (a2 + 3) % 6 === arm);
+      const tint = owner >= 0 ? Kit.col(owner) : tgt >= 0 ? Kit.col(tgt) : null;
+      s += `<circle cx="${x}" cy="${y}" r="11" fill="${tint ? tint : 'rgba(255,255,255,.12)'}" opacity="${tint ? .28 : 1}"/>`;
+    });
+    if (S.last) S.last.forEach(i => { const [x, y] = xy(i); s += `<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2" stroke-dasharray="3 3"/>`; });
+    PTS.forEach((_, i) => {
+      const [x, y] = xy(i), o = S.b[i];
+      if (o >= 0) s += `<circle cx="${x}" cy="${y + 1.5}" r="10" fill="rgba(0,0,0,.35)"/><circle cx="${x}" cy="${y}" r="10" fill="${Kit.col(o)}" stroke="${S.sel === i ? '#fff' : 'rgba(0,0,0,.25)'}" stroke-width="${S.sel === i ? 3 : 1}"/><circle cx="${x - 3}" cy="${y - 3}" r="3" fill="rgba(255,255,255,.45)"/>`;
+      if (dests.includes(i)) s += `<circle cx="${x}" cy="${y}" r="6" fill="var(--gold)"/>`;
+      if (me && (o === S.p || dests.includes(i))) s += `<circle cx="${x}" cy="${y}" r="13" fill="transparent" data-a="c:${i}"/>`;
+    });
+    return `<div class="bd"><svg viewBox="-235 -235 470 470"><g transform="rotate(${rot})">${s}</g></svg></div>
+      ${S.win !== null ? `<div class="choices" style="justify-content:center"><button class="choice on" data-a="__new">もう一回</button></div>` : ''}`;
+  },
+  status: S => (S.win !== null ? `${Kit.who(S.win)}の勝ち！` : `${Kit.who(S.p)}の番<span class="sub">（向かいの陣地へ）</span>`),
+  rules: [
+    '2〜6人。星の角が自分の陣地。こま10こを、向かいの陣地へぜんぶ運んだら勝ち',
+    '自分の番に1こ動かす。となりのあいているマスへ1つ進むか、こまをとびこえる',
+    'とびこえは、となりのこま（だれのでもいい）の向こうがあいていればできて、続けて何回でもとべる',
+    'こまは取られない。向かいの陣地に、まだ出ていない相手のこまが残っていても、そのマスはうまったまま',
+    'ゴールの陣地がうまっていて、残りのマスが「ほかの人が自分の陣地に残しているこま」だけなら、それでも勝ち',
+  ],
+});
+function isWin(S, p) {
+  const g = goal(S, p), cells = PTS.map((_, i) => i).filter(i => ARM[i] === g);
+  if (!cells.every(i => S.b[i] >= 0)) return false;
+  // ゴールの中の自分以外のこまは、そこが自分の陣地の人のもの（まだ出ていない）だけならOK
+  return cells.some(i => S.b[i] === p) && cells.every(i => S.b[i] === p || S.arm[S.b[i]] === g);
+}
+</script>
+</body>
+</html>

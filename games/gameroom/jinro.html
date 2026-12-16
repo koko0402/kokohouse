@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#151a2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>人狼</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #151a2b; --felt2: #0c0f1a; --gold: #f2c14e; --ink: #e9ebf2; --sub: #9aa3b8; }
+  body { background: radial-gradient(circle at 88% 150px, rgba(242,193,78,.28) 0 26px, transparent 27px), radial-gradient(circle at 50% 120%, #2b3355, #0c0f1a 70%); }
+  body.day { background: radial-gradient(circle at 88% 150px, #ffe9a6 0 30px, transparent 31px), linear-gradient(#8fb8de, #d7e6f0 60%, #b5c99a); --ink: #1d2433; --sub: #4d5a70; --board: rgba(255,255,255,.4); --felt2: #8fb8de; }
+  body.day .btn.on { color: #fff; }
+  body.day .choice { border-color: rgba(29,36,51,.3); background: rgba(255,255,255,.4); }
+  .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin-bottom: 10px; }
+  .person { background: var(--board); border-radius: 12px; padding: 8px 6px; text-align: center; font-size: 13px; border: 2px solid transparent; color: inherit; font: inherit; font-size: 13px; }
+  .person.dead { opacity: .4; text-decoration: line-through; }
+  .person .r { display: block; font-size: 12px; color: var(--sub); }
+  button.person { cursor: pointer; }
+  button.person.on { border-color: var(--gold); }
+  .role { text-align: center; padding: 10px; }
+  .role .big { font-size: 46px; line-height: 1.2; }
+  .role b { font-size: 24px; display: block; }
+  .memo { background: rgba(242,193,78,.16); border-radius: 10px; padding: 8px 10px; margin: 8px 0; font-size: 14px; }
+  .clock { font: 800 40px ui-monospace, Menlo, monospace; text-align: center; margin: 6px 0; }
+  .news { font-size: 17px; font-weight: 700; text-align: center; margin: 10px 0; }
+  .mix { font-size: 13px; color: var(--sub); }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+const R = {
+  wolf: ['人狼', '🐺', '夜に1人おそう。人狼の数が村人と同じになったら勝ち'],
+  mad: ['狂人', '🃏', '人間だけど人狼の味方。占われても人間と出る'],
+  seer: ['占い師', '🔮', '夜に1人を占って、人狼かどうかわかる'],
+  knight: ['騎士', '🛡️', '夜に1人を人狼からまもる（自分はまもれない）'],
+  medium: ['霊媒師', '🕯️', '昼に処刑された人が人狼だったかわかる'],
+  vil: ['村人', '🧑‍🌾', '話し合いで人狼を見つけて、処刑しよう'],
+};
+const MIX = {
+  4: ['wolf', 'seer', 'vil', 'vil'], 5: ['wolf', 'seer', 'knight', 'vil', 'vil'], 6: ['wolf', 'mad', 'seer', 'knight', 'vil', 'vil'],
+  7: ['wolf', 'wolf', 'seer', 'knight', 'medium', 'vil', 'vil'], 8: ['wolf', 'wolf', 'mad', 'seer', 'knight', 'medium', 'vil', 'vil'],
+  9: ['wolf', 'wolf', 'mad', 'seer', 'knight', 'medium', 'vil', 'vil', 'vil'], 10: ['wolf', 'wolf', 'wolf', 'mad', 'seer', 'knight', 'medium', 'vil', 'vil', 'vil'],
+};
+const TALK = 180;
+const alive = S => Kit.range(S.n).filter(p => S.live[p]);
+const wolves = S => alive(S).filter(p => S.role[p] === 'wolf');
+const nightJob = (S, p) => S.live[p] && (S.role[p] === 'wolf' || S.role[p] === 'seer' || S.role[p] === 'knight');
+function judge(S) {
+  const w = wolves(S).length, h = alive(S).length - w;
+  if (!w) return 'vil';
+  if (w >= h) return 'wolf';
+  return null;
+}
+function toDay(S) { S.tally = null; S.phase = 'day'; S.until = Date.now() + TALK * 1000; S.vote = Array(S.n).fill(null); S.runoff = null; }
+function startNight(S) {
+  S.phase = 'night'; S.done = Array(S.n).fill(false); S.pick = Array(S.n).fill(null);
+  // 霊媒師に、処刑された人のことを伝える
+  if (S.exed !== null) alive(S).filter(p => S.role[p] === 'medium').forEach(p => S.memo[p].push(`${S.day}日目に処刑された${Kit.name(S.exed)}は${S.role[S.exed] === 'wolf' ? '人狼だった' : '人狼ではなかった'}`));
+}
+function endNight(S) {
+  const wp = wolves(S).map(p => S.pick[p]).filter(x => x !== null);
+  const cnt = {}; wp.forEach(x => (cnt[x] = (cnt[x] || 0) + 1));
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+  const victim = top ? +top[0] : null;
+  const guarded = alive(S).filter(p => S.role[p] === 'knight').map(p => S.pick[p]);
+  alive(S).filter(p => S.role[p] === 'seer' && S.pick[p] !== null).forEach(p => { const q = S.pick[p]; S.memo[p].push(`${S.day}日目の夜：${Kit.name(q)}は${S.role[q] === 'wolf' ? '人狼' : '人間'}`); });
+  S.day++;
+  if (victim !== null && !guarded.includes(victim)) { S.live[victim] = false; S.news = `朝になった。${Kit.name(victim)}が人狼におそわれた…`; }
+  else S.news = '朝になった。ゆうべは だれもおそわれなかった';
+  S.exed = null;
+  S.win = judge(S);
+  if (S.win) S.phase = 'end'; else toDay(S);
+}
+function countVotes(S) {
+  const cands = S.runoff || alive(S);
+  const cnt = {}; alive(S).forEach(p => { const v = S.vote[p]; if (v !== null) cnt[v] = (cnt[v] || 0) + 1; });
+  const max = Math.max(...cands.map(c => cnt[c] || 0)), top = cands.filter(c => (cnt[c] || 0) === max);
+  S.tally = cnt;
+  if (top.length > 1 && !S.runoff) { S.runoff = top; S.vote = Array(S.n).fill(null); S.news = `同じ票数なので、${top.map(Kit.name).join('・')}で決選投票`; return; }
+  const x = top.length > 1 ? top[Kit.rnd(top.length)] : top[0];
+  S.live[x] = false; S.exed = x;
+  S.news = `${Kit.name(x)}が処刑された${top.length > 1 ? '（決選でも同じ票数だったので、くじびき）' : ''}`;
+  S.win = judge(S);
+  if (S.win) S.phase = 'end'; else startNight(S);
+}
+Kit.start({
+  id: 'jinro', title: '人狼', min: 4, max: 10, start: 5, hidden: true,
+  setup(n) {
+    const role = Kit.shuffle(MIX[n].slice());
+    const memo = Kit.range(n).map(() => []);
+    const S = { role, memo, live: Array(n).fill(true), seen: Array(n).fill(false), phase: 'role', day: 1, exed: null, news: '', win: null };
+    Kit.range(n).forEach(p => {
+      if (role[p] === 'wolf') { const mates = Kit.range(n).filter(q => q !== p && role[q] === 'wolf'); memo[p].push(mates.length ? `仲間の人狼：${mates.map(Kit.name).join('・')}` : '人狼はあなただけ'); }
+      if (role[p] === 'seer') { const w = Kit.range(n).filter(q => q !== p && role[q] !== 'wolf'); const q = w[Kit.rnd(w.length)]; memo[p].push(`お告げ：${Kit.name(q)}は人間`); }
+    });
+    return S;
+  },
+  viewer: S => (S.phase === 'role' ? Kit.range(S.n).find(p => !S.seen[p]) ?? null
+    : S.phase === 'vote' ? alive(S).find(p => S.vote[p] === null) ?? null
+    : S.phase === 'night' ? alive(S).find(p => !S.done[p]) ?? null : null),
+  actor: S => (S.phase === 'role' ? Kit.range(S.n).filter(p => !S.seen[p])
+    : S.phase === 'vote' ? alive(S).filter(p => S.vote[p] === null)
+    : S.phase === 'night' ? alive(S).filter(p => !S.done[p])
+    : S.phase === 'day' ? alive(S) : null),
+  move(S, p, a) {
+    if (S.phase === 'role' && a.t === 'ok') { S.seen[p] = true; if (S.seen.every(Boolean)) { toDay(S); S.news = '1日目の朝。人狼がこの中にいる…'; } return; }
+    if (S.phase === 'day' && a.t === 'vote') { S.phase = 'vote'; S.vote = Array(S.n).fill(null); return; }
+    if (S.phase === 'day' && a.t === 'more') { S.until = Math.max(S.until, Date.now()) + 60000; return; }
+    if (S.phase === 'vote' && a.t === 'v') {
+      const cands = S.runoff || alive(S);
+      if (!cands.includes(a.v) || a.v === p) return;
+      S.vote[p] = a.v;
+      if (alive(S).every(q => S.vote[q] !== null)) countVotes(S);
+      return;
+    }
+    if (S.phase === 'night' && a.t === 'n') {
+      const r = S.role[p];
+      if (nightJob(S, p)) {
+        if (!S.live[a.v] || (r === 'wolf' && S.role[a.v] === 'wolf') || (r !== 'wolf' && a.v === p)) return;
+        S.pick[p] = a.v;
+      }
+      S.done[p] = true;
+      if (alive(S).every(q => S.done[q])) endNight(S);
+    }
+  },
+  after(S) { document.body.classList.toggle('day', S.phase === 'day' || S.phase === 'vote' || S.phase === 'end'); },
+  view(S, me) {
+    const end = S.phase === 'end';
+    const people = (pick, ok, on) => `<div class="people">${Kit.range(S.n).map(q => {
+      const can = pick && S.live[q] && ok(q);
+      const inner = `${Kit.face(q, 34)}<br><b>${Kit.esc(Kit.name(q))}</b><span class="r">${end ? `${R[S.role[q]][1]} ${R[S.role[q]][0]}` : S.live[q] ? (S.tally && S.tally[q] && S.phase !== 'night' ? `${S.tally[q]}票` : '') : '死亡'}</span>`;
+      return can ? `<button class="person${on === q ? ' on' : ''}" data-a="${pick}:${q}">${inner}</button>` : `<div class="person${S.live[q] ? '' : ' dead'}">${inner}</div>`;
+    }).join('')}</div>`;
+    const mine = me !== null && me !== undefined ? me : null;
+    const memo = mine !== null && S.memo[mine].length ? `<div class="memo">${S.memo[mine].map(Kit.esc).join('<br>')}</div>` : '';
+    if (S.phase === 'role') {
+      if (mine === null || S.seen[mine]) return `<p class="news">みんなが役職をたしかめるのを待ってる…</p>${people(null)}`;
+      const r = R[S.role[mine]];
+      return `<div class="zone role"><div class="big">${r[1]}</div><b>あなたは ${r[0]}</b><p>${r[2]}</p>${memo}<button class="choice on" data-a="ok">おぼえた</button></div>
+        <p class="mix">この村：${MIX[S.n].map(k => R[k][0]).join('・')}</p>`;
+    }
+    if (S.phase === 'day') {
+      return `<p class="news">${Kit.esc(S.news)}</p><div class="clock" data-until="${S.until}"></div>
+        <div class="choices" style="justify-content:center"><button class="choice on" data-a="vote">話し合いおわり、投票へ</button><button class="choice" data-a="more">1分のばす</button></div>
+        ${people(null)}${mine !== null && Online.active ? memo : ''}<p class="mix">この村：${MIX[S.n].map(k => R[k][0]).join('・')}</p>`;
+    }
+    if (S.phase === 'vote') {
+      if (mine === null || !S.live[mine] || S.vote[mine] !== null) return `<p class="news">${S.runoff ? '決選投票中' : '投票中'}…（${alive(S).filter(q => S.vote[q] !== null).length}/${alive(S).length}）</p>${people(null)}`;
+      return `<p class="news">${S.runoff ? Kit.esc(S.news) : '処刑する人に投票して'}</p>${people('v', q => q !== mine && (!S.runoff || S.runoff.includes(q)))}${memo}`;
+    }
+    if (S.phase === 'night') {
+      if (mine === null || !S.live[mine] || S.done[mine]) return `<p class="news">夜…（${alive(S).filter(q => S.done[q]).length}/${alive(S).length}）</p>${S.news ? `<p class="sub" style="text-align:center">${Kit.esc(S.news)}</p>` : ''}`;
+      const r = S.role[mine];
+      const head = `<p class="news">${S.day}日目の夜。${R[r][1]} ${R[r][0]}のあなたは…</p>`;
+      if (r === 'wolf') return head + '<p class="sub" style="text-align:center">おそう人をえらんで</p>' + people('n', q => S.role[q] !== 'wolf') + memo;
+      if (r === 'seer') return head + '<p class="sub" style="text-align:center">占う人をえらんで</p>' + people('n', q => q !== mine) + memo;
+      if (r === 'knight') return head + '<p class="sub" style="text-align:center">まもる人をえらんで</p>' + people('n', q => q !== mine) + memo;
+      return head + memo + `<div class="choices" style="justify-content:center"><button class="choice on" data-a="n:${mine}">おやすみ</button></div>`;
+    }
+    const w = S.win === 'wolf';
+    return `<p class="news">${w ? '🐺 人狼の勝ち！' : '🧑‍🌾 村人の勝ち！'}</p>${people(null)}<div class="choices" style="justify-content:center"><button class="choice on" data-a="__new">もう一回</button></div>`;
+  },
+  status: S => ({ role: '役職の確認', day: `${S.day}日目の昼`, vote: '投票', night: `${S.day}日目の夜`, end: 'おしまい' }[S.phase]),
+  rules: [
+    '4〜10人。みんなに役職がこっそり配られる。人狼チームと村人チームに分かれて戦う',
+    '昼：みんなで話し合って、人狼だと思う人に投票。いちばん票が多い人が処刑される（同じ票なら決選投票）',
+    '夜：人狼は1人おそう。占い師は1人占う。騎士は1人まもる。ほかの人も「おやすみ」を押す（だれが役職持ちかばれないように）',
+    '人狼をぜんぶ処刑したら村人の勝ち。人狼の数が残りの人間と同じになったら人狼の勝ち',
+    '1日目の朝は、占い師に「人間」の人が1人知らされる（お告げ）。人狼は仲間がわかる',
+    '近くで遊ぶときは1台を回して、役職の確認・投票・夜の行動を1人ずつ。オンラインならそれぞれのスマホで',
+  ],
+});
+// 話し合いの残り時間
+setInterval(() => {
+  const el = document.querySelector('[data-until]');
+  if (!el) return;
+  const s = Math.max(0, Math.round((+el.dataset.until - Date.now()) / 1000));
+  el.textContent = s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '時間です！';
+}, 250);
+</script>
+</body>
+</html>
