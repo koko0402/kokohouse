@@ -1,0 +1,240 @@
+/* ============================================================
+   base.css : リセット / 変数 / 背景 / 文字まわりの共通スタイル
+   ============================================================ */
+
+/* ============ 見た目のテーマ ============
+   既定は木目。桜にするときは html に .theme-sakura が付く
+   （theme.js が付け外しする）。色はここだけで完結させること。 */
+:root {
+  --bg:         url("../assets/bg-wood.jpg");
+  --bg-base:    #d9b483;
+  --bg-veil:    rgba(60, 35, 10, .30);
+
+  --ink:        #17130f;   /* 黒フチ・文字 */
+  --paper:      #fffdf7;   /* カードの白 */
+  --paper-sub:  #f3ece0;   /* 少しくすんだ白 */
+  --mint:       #8fe0c4;   /* 吹き出しの影のストライプ */
+  --red:        #e5202b;   /* ハート */
+  --gold:       #ffd24a;   /* プライマリボタン */
+  --gold-dark:  #f2b52e;
+  --sub:        #7b6a56;   /* 補助テキスト */
+  --danger:     #ff6b6b;
+  --card-me:    #fffbe8;   /* 自分のカードの下地 */
+  --number-card:#fff6dc;   /* 数字カードの下地 */
+  --accent:     #17130f;   /* テーマごとの差し色（既定はフチと同じ） */
+
+  --radius:     18px;
+  --hard-shadow: 6px 6px 0 rgba(0,0,0,.45);
+  --btn-shadow:  0 5px 0 var(--ink);
+}
+
+:root.theme-sakura {
+  --bg:         url("../assets/bg-sakura.svg");
+  --bg-base:    #ffd9e7;
+  --bg-veil:    rgba(188, 88, 130, .20);
+
+  --ink:        #2a1720;   /* 少し赤みのある黒 */
+  --paper:      #fffafc;
+  --paper-sub:  #fdeaf1;
+  --mint:       #a8dfa0;   /* 若葉 */
+  --gold:       #ff8fbc;   /* 桜色 */
+  --gold-dark:  #f56ba3;
+  --sub:        #97707f;
+  --danger:     #e8436b;
+  --card-me:    #fff3f8;
+  --number-card:#ffe7f1;
+  --accent:     #2a1720;
+}
+
+/* 参考画像から起こしたテーマ。背景だけでなく、お題やHPの形も themes.css で変える */
+
+/* デザイン参考.png：ボケた縁側。白い箱と太い黒フチ */
+:root.theme-komorebi {
+  --bg:         url("../assets/bg-komorebi.svg");
+  --bg-base:    #cdc3ad;
+  --bg-veil:    rgba(70, 55, 30, .12);
+
+  --ink:        #14110d;
+  --paper:      #ffffff;
+  --paper-sub:  #f1ece0;
+  --mint:       #cfe0c4;
+  --gold:       #e6cf9c;
+  --gold-dark:  #d4b978;
+  --accent:     #14110d;
+  --sub:        #6f6252;
+  --danger:     #e2685f;
+  --card-me:    #fffdf2;
+  --number-card:#f7f0dd;
+  --radius:     12px;
+}
+
+/* デザイン参考 (1).png：赤い緞帳。フチなしの白カードと青枠のお題 */
+:root.theme-stage {
+  --bg:         url("../assets/bg-stage.jpg");
+  --bg-base:    #8f170a;
+  --bg-veil:    rgba(48, 0, 0, .26);
+
+  --ink:        #1d1b24;
+  --paper:      #ffffff;
+  --paper-sub:  #eef1fb;
+  --mint:       #cfd9ff;
+  --gold:       #b9cdff;
+  --gold-dark:  #8fb0f5;
+  --accent:     #2f4fd8;
+  --sub:        #6a6e86;
+  --danger:     #e2445f;
+  --card-me:    #f6f8ff;
+  --number-card:#eef2ff;
+  --radius:     18px;
+  --hard-shadow: 0 7px 20px rgba(0, 0, 0, .38);
+  --btn-shadow:  0 5px 0 rgba(0, 0, 0, .28);
+}
+
+/* デザイン参考 (2).png：編み目の布。お題はフチ文字、HPは輪郭のハート */
+:root.theme-ichimatsu {
+  --bg:         url("../assets/bg-ichimatsu.jpg");
+  --bg-base:    #f4d5bc;
+  --bg-veil:    rgba(150, 90, 40, .08);
+
+  --ink:        #0d0d0d;
+  --paper:      #ffffff;
+  --paper-sub:  #fbeee2;
+  --mint:       #ffd9b8;
+  --gold:       #ffc98a;
+  --gold-dark:  #f0ad63;
+  --accent:     #0d0d0d;
+  --sub:        #8a6a52;
+  --danger:     #ef5f5f;
+  --card-me:    #fff8f0;
+  --number-card:#fff1e2;
+  --radius:     10px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans",
+               "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  font-weight: 800;
+  color: var(--ink);
+  background-color: var(--bg-base);
+  /* 上は吹き出しのツノの分だけ余裕をとる */
+  padding: 24px 14px calc(88px + env(safe-area-inset-bottom));
+  overflow-x: hidden;
+}
+
+/* 背景は固定レイヤーで敷く。iOSで background-attachment:fixed が
+   重くなるのを避けるため擬似要素を使う。
+   重なり順： 背景(-2) ＜ 花びら(-1) ＜ 吹き出しの影(-1・DOM順で後) ＜ 中身 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(120% 90% at 50% 30%, rgba(255,255,255,.18), var(--bg-veil)),
+    var(--bg) center / cover no-repeat;
+}
+
+/* 舞い散る花びら（main.js が中身を作る）。桜テーマのときだけ出す */
+.petal-layer {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+:root.theme-sakura .petal-layer { display: block; }
+.petal {
+  position: absolute;
+  top: -10vh;
+  will-change: transform;
+  animation: petal-fall linear infinite;
+}
+.petal i {
+  display: block;
+  width: 13px;
+  height: 11px;
+  background: #ffb3d1;
+  border-radius: 12px 3px 12px 3px;
+  opacity: .85;
+  animation: petal-sway ease-in-out infinite alternate;
+}
+@keyframes petal-fall { to { transform: translateY(120vh); } }
+@keyframes petal-sway {
+  from { transform: translateX(-16px) rotate(-30deg); }
+  to   { transform: translateX(16px) rotate(40deg); }
+}
+
+[hidden] { display: none !important; }
+
+/* ---------- 見出し・テキスト ---------- */
+
+/* 黒フチ付きの白抜き文字（参考画像のロゴ・「残りHP」など） */
+.outline {
+  color: #fff;
+  text-shadow:
+    -3px -3px 0 var(--ink),  0px -3px 0 var(--ink),  3px -3px 0 var(--ink),
+    -3px  0px 0 var(--ink),                          3px  0px 0 var(--ink),
+    -3px  3px 0 var(--ink),  0px  3px 0 var(--ink),  3px  3px 0 var(--ink),
+    -2px -4px 0 var(--ink),  2px -4px 0 var(--ink), -2px  4px 0 var(--ink),  2px 4px 0 var(--ink),
+    -4px -2px 0 var(--ink),  4px -2px 0 var(--ink), -4px  2px 0 var(--ink),  4px 2px 0 var(--ink),
+     0px  7px 0 rgba(0,0,0,.30);
+}
+
+.logo {
+  font-size: clamp(46px, 15vw, 68px);
+  font-weight: 900;
+  text-align: center;
+  letter-spacing: .04em;
+  margin: 4px 0 18px;
+  line-height: 1;
+}
+
+.panel-title {
+  font-size: 17px;
+  margin-bottom: 12px;
+  color: var(--ink);
+}
+
+.hint {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--sub);
+  line-height: 1.6;
+  margin: 10px 0 4px;
+  text-align: center;
+}
+
+label {
+  display: block;
+  font-size: 14px;
+  margin: 0 0 6px;
+  color: var(--sub);
+}
+
+/* 「…」のアニメーション */
+.dots::after {
+  content: "";
+  animation: dots 1.4s steps(4, end) infinite;
+}
+@keyframes dots {
+  0%   { content: ""; }
+  25%  { content: "."; }
+  50%  { content: ".."; }
+  75%  { content: "..."; }
+  100% { content: ""; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}

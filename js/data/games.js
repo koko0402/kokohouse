@@ -14,6 +14,7 @@
  *  videos   : 参考動画 [{ title, url }]
  *  path     : ゲーム本体のHTML（例 'games/xxx/index.html'）。公開ずみのゲームならそのURLでもOK。null なら「準備中」表示
  *  ownRoom  : true なら、部屋づくりはゲームの中でやる（kokohouse の部屋は使わず、すぐゲームを開く）
+ *  odai     : true なら「お題箱」に出す（お題は js/data/odai.js）
  */
 window.GAMES = [
   {
@@ -34,8 +35,9 @@ window.GAMES = [
       'みんなの答えから小さい順を当てる。まちがえるとハートが減る',
     ],
     videos: [],
-    path: 'https://ito-fee6d.web.app/',
+    path: 'games/ito/index.html',
     ownRoom: true,
+    odai: true,
   },
   {
     id: 'barricade',

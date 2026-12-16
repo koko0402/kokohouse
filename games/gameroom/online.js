@@ -7,7 +7,25 @@
 const Online = (() => {
   const PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
   let cfg, peer, conn, last = '', code = '', status = '', applying = false;
-  const api = { active: false, me: null };
+  const api = { active: false, me: null, people: [null, null] };
+
+  // kokohouse の名前とアイコン（kh-bridge.js）。つながったらおたがいに送り合う
+  let mine = null;
+  function myProfile() {
+    if (mine) return mine;
+    const k = window.KH && KH.me();
+    mine = k ? KH.smallIcon(64).then(icon => ({ name: k.name, icon })) : Promise.resolve(null);
+    return mine;
+  }
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function person(p) {
+    const x = api.people[p];
+    const face = x && x.icon
+      ? `<img src="${esc(x.icon)}" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;vertical-align:middle;border:2px solid currentColor">`
+      : `<span style="display:inline-block;width:30px;height:30px;border-radius:50%;border:2px dashed currentColor;vertical-align:middle"></span>`;
+    const name = x && x.name ? esc(x.name) : (p === api.me ? 'あなた' : '相手');
+    return `<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap">${face}<b>${name}</b><span style="opacity:.7">（${esc(cfg.names[p])}）</span></span>`;
+  }
 
   function load() {
     return new Promise((ok, ng) => {
@@ -34,10 +52,21 @@ const Online = (() => {
       if (cfg.onConnect) cfg.onConnect();
       set(`つながった。あなたは「${cfg.names[api.me]}」`);
       if (api.me === 0) send();
+      myProfile().then(pr => {
+        api.people[api.me] = pr;
+        if (pr && conn === c && c.open) c.send({ t: 'hi', p: pr });
+        refresh();
+      });
       refresh();
     });
     conn.on('data', d => {
       if (conn !== c) return;
+      if (d.t === 'hi') {
+        api.people[1 - api.me] = d.p && typeof d.p.name === 'string' ? { name: d.p.name.slice(0, 12), icon: /^data:image\/(jpeg|png);/.test(d.p.icon || '') ? d.p.icon : null } : null;
+        if (cfg.onPeople) cfg.onPeople(api.people);
+        refresh();
+        return;
+      }
       if (d.t === 'state' && d.s !== last) {
         last = d.s; applying = true;
         try { cfg.setState(JSON.parse(d.s)); } finally { applying = false; }
@@ -90,7 +119,8 @@ const Online = (() => {
     }
     box.style.borderStyle = 'dashed'; box.style.padding = '10px 12px';
     if (api.active) {
-      box.innerHTML = `<div class="note" style="margin:0"><b>オンライン中</b>　${status}</div>`;
+      box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:6px">${person(0)}<span style="opacity:.6">vs</span>${person(1)}</div>
+        <div class="note" style="margin:0"><b>オンライン中</b>　${status}</div>`;
       return;
     }
     let h;

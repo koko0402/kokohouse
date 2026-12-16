@@ -307,6 +307,7 @@
         <nav class="menu">
           <button class="btn big" data-go="playMode">プレイ</button>
           <button class="btn big" data-go="guide">ゲーム説明</button>
+          <button class="btn big" data-go="odai">お題箱</button>
           <div class="row">
             <button class="btn" data-go="profile">プロフィール</button>
             <button class="btn" data-go="friends">フレンド<span data-badge="friend"></span></button>
@@ -372,6 +373,7 @@
           <nav class="cy-menu" aria-label="メニュー">
             <button class="btn cy-play" data-go="playMode">プレイ</button>
             <button class="btn" data-go="guide">ゲーム説明</button>
+            <button class="btn" data-go="odai">お題箱</button>
             <button class="btn" data-go="settings">設定</button>
           </nav>
           <section class="cy-update" data-update hidden>
@@ -435,13 +437,15 @@
   };
 
   // 自分で部屋を持っているゲームを、そのまま大きく開く
-  Screens.play = ({ gameId }) => {
+  // ゲームに「近く / オンライン」を伝える（ito は近くのとき数字をかくす）
+  const withMode = (path, mode) => mode ? `${path}${path.includes('?') ? '&' : '?'}mode=${encodeURIComponent(mode)}` : path;
+  Screens.play = ({ gameId, mode }) => {
     const g = gameById(gameId);
     return {
       html: `<div class="stage">
           <div class="stage-bar"><button class="btn small" data-back>← もどる</button><b>${esc(g.title)}</b>
             <button class="btn small" data-go="guideDetail" data-params='${esc(JSON.stringify({ gameId }))}'>ルール</button></div>
-          <iframe class="stage-frame" src="${esc(g.path)}" title="${esc(g.title)}" allow="autoplay; fullscreen; clipboard-write"></iframe>
+          <iframe class="stage-frame" src="${esc(withMode(g.path, mode))}" title="${esc(g.title)}" allow="autoplay; fullscreen; clipboard-write"></iframe>
         </div>`,
     };
   };
@@ -844,6 +848,88 @@
   };
 
   /* ---------- メール ---------- */
+  /* ---------- お題箱 ---------- */
+  // お題が必要なゲームのお題の案を置いておく場所。〇〇 は参加者の名前に入れかわる。
+  const ODAI_GAMES = () => GAMES.filter((g) => g.odai);
+  const odaiNames = () => {
+    const me = Store.me();
+    return [me.name].concat(me.friends.map((id) => Store.account(id)).filter(Boolean).map((a) => a.name));
+  };
+  const odaiFill = (text, names) => esc(text).replace(/〇〇|○○/g, () => `<b class="odai-name">${esc(names[Math.floor(Math.random() * names.length)])}</b>`);
+
+  Screens.odai = () => {
+    const list = ODAI_GAMES();
+    if (list.length === 1) return Screens.odaiGame({ gameId: list[0].id });
+    return {
+      html: `${head('お題箱', 'お題が必要なゲームのお題の案')}
+        <div class="game-grid">
+          ${list.map((g) => `
+            <button class="card game-card" data-go="odaiGame" data-params='${esc(JSON.stringify({ gameId: g.id }))}'>
+              ${gameFace(g)}
+              <div class="gc-text"><h3>${esc(g.title)}</h3><p>お題 ${(window.ODAI && window.ODAI[g.id] || []).length + Store.myOdai(g.id).length} こ</p></div>
+            </button>`).join('') || '<p class="empty panel">お題が必要なゲームはまだないよ。</p>'}
+        </div>`,
+    };
+  };
+
+  Screens.odaiGame = ({ gameId }) => {
+    const g = gameById(gameId);
+    const scale = (t) => (t.low || t.high) ? `<span class="odai-scale">1 ${esc(t.low || '…')} 〜 100 ${esc(t.high || '…')}</span>` : '';
+    const paint = (el) => {
+      const names = odaiNames();
+      const mine = Store.myOdai(gameId), base = (window.ODAI && window.ODAI[gameId]) || [];
+      $('[data-count]', el).textContent = `${mine.length + base.length} こ`;
+      $('[data-list]', el).innerHTML = mine.map((t) => `
+          <li class="odai-item mine"><span class="odai-text">${odaiFill(t.theme, names)}</span>${scale(t)}
+            <button class="btn small ghost" data-del="${esc(t.id)}" aria-label="消す">消す</button></li>`).join('')
+        + base.map((t) => `<li class="odai-item"><span class="odai-text">${odaiFill(t.theme, names)}</span>${scale(t)}</li>`).join('');
+    };
+    return {
+      html: `${head(`お題箱：${esc(g.title)}`, 'ゲームの中の「お題箱からひく」で、ここからランダムに出るよ')}
+        <section class="panel">
+          <h3 class="section-title">お題を足す</h3>
+          <label class="field"><span>お題（〇〇 と書くと、遊ぶ人の名前になる）</span>
+            <input class="input" maxlength="40" data-theme placeholder="例）〇〇が告白するときに言いそうなこと"></label>
+          ${gameId === 'ito' ? `<div class="row">
+            <label class="field"><span>1 は…</span><input class="input" maxlength="12" data-low placeholder="言わなそう"></label>
+            <label class="field"><span>100 は…</span><input class="input" maxlength="12" data-high placeholder="言いそう"></label></div>` : ''}
+          <div class="row end"><button class="btn small" data-maru>〇〇 を入れる</button><button class="btn primary" data-add>お題箱に入れる</button></div>
+        </section>
+        <section class="panel">
+          <div class="odai-head"><h3 class="section-title">お題 <span class="muted small" data-count></span></h3>
+            <button class="btn small" data-shuffle>名前を入れかえる</button></div>
+          <p class="hint">〇〇 のところは、自分とフレンドの名前から入れてるよ。ゲームの中では、その部屋にいる人の名前になる。</p>
+          <ul class="odai-list" data-list></ul>
+        </section>`,
+      mount(el) {
+        paint(el);
+        const theme = $('[data-theme]', el), low = $('[data-low]', el), high = $('[data-high]', el);
+        $('[data-maru]', el).onclick = () => {
+          const at = theme.selectionStart ?? theme.value.length;
+          theme.value = (theme.value.slice(0, at) + '〇〇' + theme.value.slice(theme.selectionEnd ?? at)).slice(0, 40);
+          theme.focus();
+        };
+        const add = () => {
+          const t = theme.value.trim();
+          if (!t) { toast('お題を書いてね', 'ng'); theme.focus(); return; }
+          try { Store.addOdai(gameId, { theme: t, low: low ? low.value.trim() : '', high: high ? high.value.trim() : '' }); } catch (e) { toast(e.message, 'ng'); return; }
+          theme.value = ''; if (low) low.value = ''; if (high) high.value = '';
+          Sound.play('pop'); toast('お題箱に入れたよ', 'ok');
+        };
+        $('[data-add]', el).onclick = add;
+        theme.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+        $('[data-shuffle]', el).onclick = () => paint(el);
+        $('[data-list]', el).addEventListener('click', (e) => {
+          const b = e.target.closest('[data-del]');
+          if (!b) return;
+          Store.removeOdai(gameId, b.dataset.del);
+          toast('消したよ');
+        });
+      },
+      onData: paint,
+    };
+  };
+
   Screens.news = () => {
     const render = (el) => {
       const me = Store.me();

@@ -41,6 +41,8 @@
 | `js/data/news.js` | **お知らせ**（アプデ情報。タイトル画面の「お知らせ」に出る） |
 | `js/app.js` | 画面たち |
 | `js/store.js` | データ置き場（オンライン化のときはここを差し替える） |
+| `js/kh-bridge.js` | ゲームから kokohouse の名前・アイコン・お題箱を読む部品（`KH.me()` など） |
+| `js/data/odai.js` | お題箱の最初から入っているお題（〇〇 は参加者の名前になる） |
 | `js/icon-editor.js` | 絵をつくる道具（アイコン・じこしょうかい共通：自分で描く / 写真） |
 | `js/auth.js` | Google ログイン（Supabase） |
 | `js/config.js` | Supabase の URL とキー |
@@ -60,7 +62,7 @@
 
 | ゲーム | 場所 | もと |
 |---|---|---|
-| ito | https://ito-fee6d.web.app/ （ito 本体のサイトをそのまま開く） | GitHub `koko0402/ito-game`（オンラインは Firebase） |
+| ito | `games/ito/`（ito-fee6d.web.app の中身を kokohouse に入れて改造。数字をかくす・お題箱・kokohouse のアイコン。追加分は `games/ito/js/kokohouse.js`） | オンラインは Firebase（本家と同じ部屋につながる） |
 | そういうお前はどうなんだ | `https://what-about-you-game.web.app/`（公開ずみのサイトをそのまま開く） | Firebase Hosting（オンラインは Firebase） |
 | バリケード / 橋つなぎ / 消える三目並べ | `games/gameroom/*.html` | GitHub `koko0402/koko-gameroom`（オンラインは PeerJS、`online.js` と `style.css` を共有） |
 

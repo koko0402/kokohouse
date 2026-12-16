@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" preserveAspectRatio="xMidYMid slice">
+<!-- 「デザイン参考.png」のボケた背景（縁側と木の柱、奥の緑）を再現したもの。
+     元画像は上にカードや字幕が乗っていて素の背景がほとんど残っていないため、
+     背景部分から拾った色だけを使って組み直している。
+     色： #b09070 #a08060 #908060（木）/ #f0f0e0 #e0e0d0 #d0d0c0（明るい壁）/ #c0d0b0（奥の緑） -->
+<defs>
+  <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0"    stop-color="#f2f0e4"/>
+    <stop offset="0.42" stop-color="#ded8c6"/>
+    <stop offset="0.78" stop-color="#cdc3ad"/>
+    <stop offset="1"    stop-color="#c6bba4"/>
+  </linearGradient>
+  <filter id="soft" x="-25%" y="-25%" width="150%" height="150%">
+    <feGaussianBlur stdDeviation="18"/>
+  </filter>
+  <filter id="softer" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="38"/>
+  </filter>
+</defs>
+
+<rect width="960" height="560" fill="url(#ground)"/>
+
+<!-- 奥の緑（庭） -->
+<g filter="url(#softer)" opacity="0.75">
+  <ellipse cx="120" cy="470" rx="250" ry="165" fill="#9fbc8a"/>
+  <ellipse cx="890" cy="110" rx="200" ry="130" fill="#aec99a"/>
+</g>
+
+<!-- ボケた木の柱。縦に何本か立っているのをぼかして出す -->
+<g filter="url(#soft)" opacity="0.82">
+  <rect x="52"  y="-40" width="92"  height="640" fill="#a67f57"/>
+  <rect x="296" y="-40" width="126" height="640" fill="#8f6f4c"/>
+  <rect x="556" y="-40" width="76"  height="640" fill="#ab8a68"/>
+  <rect x="756" y="-40" width="116" height="640" fill="#997a56"/>
+</g>
+
+<!-- 横に渡した木（鴨居）と、足元の縁側 -->
+<g filter="url(#soft)" opacity="0.7">
+  <rect x="-40" y="74"  width="1040" height="70"  fill="#7d6743"/>
+  <rect x="-40" y="448" width="1040" height="130" fill="#a8845c"/>
+</g>
+
+<!-- 上からの光 -->
+<g filter="url(#softer)" opacity="0.55">
+  <ellipse cx="500" cy="20" rx="520" ry="120" fill="#fffdf0"/>
+</g>
+</svg>

@@ -1,0 +1,498 @@
+/* ============================================================
+   components.css : パネル / ボタン / 入力 / カード / ハート /
+                    お題吹き出し / アイコン / モーダル
+   ============================================================ */
+
+/* ---------- パネル（白い紙） ---------- */
+.panel {
+  background: var(--paper);
+  border: 4px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--hard-shadow);
+  padding: 20px 18px;
+}
+
+/* ---------- 入力 ---------- */
+input[type="text"],
+textarea,
+select {
+  width: 100%;
+  padding: 14px 14px;
+  font-size: 16px;               /* iOSの自動ズーム防止のため16px以上 */
+  font-family: inherit;
+  font-weight: 800;
+  color: var(--ink);
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  margin-bottom: 14px;
+  outline: none;
+}
+input[type="text"]:focus,
+textarea:focus,
+select:focus { box-shadow: 0 0 0 4px rgba(255,210,74,.7); }
+
+input::placeholder, textarea::placeholder { color: #bbaf9d; font-weight: 700; }
+
+textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
+
+select {
+  appearance: none;
+  padding-right: 36px;      /* 右の三角に文字が重ならないように */
+  text-overflow: ellipsis;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%),
+                    linear-gradient(135deg, var(--ink) 50%, transparent 50%);
+  background-position: calc(100% - 20px) 22px, calc(100% - 14px) 22px;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+}
+
+#roomIdInput {
+  text-align: center;
+  font-size: 34px;
+  letter-spacing: .35em;
+  text-indent: .35em;
+  padding: 12px;
+}
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ---------- ボタン ---------- */
+.btn {
+  display: block;
+  width: 100%;
+  padding: 15px 18px;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--ink);
+  background: #fff;
+  border: 4px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: var(--btn-shadow);
+  cursor: pointer;
+  margin-bottom: 12px;
+  transition: transform .06s ease, box-shadow .06s ease;
+}
+.btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+.btn:disabled { opacity: .45; box-shadow: var(--btn-shadow); transform: none; cursor: not-allowed; }
+
+.btn-primary { background: var(--gold); }
+.btn-ghost   { background: var(--paper-sub); }
+.btn-mini    { padding: 10px 14px; font-size: 14px; border-width: 3px; box-shadow: 0 4px 0 var(--ink); }
+
+.row { display: flex; gap: 10px; }
+.row .btn { margin-bottom: 10px; }
+
+/* 画面下の固定ボタン */
+.fixed-bar {
+  position: fixed;
+  left: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 8px;
+  z-index: 500;
+}
+.btn-fixed {
+  width: auto;
+  margin: 0;
+  padding: 10px 16px;
+  font-size: 14px;
+  border-width: 3px;
+  box-shadow: 0 4px 0 var(--ink);
+  background: var(--paper);
+}
+.btn-leave { background: var(--danger); color: #fff; }
+
+/* ---------- チップ類 ---------- */
+.room-chip, .clear-chip {
+  display: inline-block;
+  padding: 6px 14px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  background: var(--paper-sub);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+}
+.room-chip b, .clear-chip b { font-size: 18px; letter-spacing: .1em; }
+
+/* ---------- お題のバナー（参考画像の見出し） ----------
+   黒い「お題」札 ＋ お題の文字 ＋ 1〜100 の目盛り。
+   ミントのストライプの影は、オフセットを枠線より大きくとらないと枠に隠れる */
+.theme-banner {
+  position: relative;
+  background: #fff;
+  border: 4px solid var(--ink);
+  border-radius: 12px;
+  padding: 10px 14px 12px;
+  margin-bottom: 18px;
+}
+.theme-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translate(11px, 13px);
+  background: repeating-linear-gradient(135deg, var(--mint) 0 5px, #ffffff 5px 10px);
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  z-index: -1;
+}
+
+.theme-row { display: flex; align-items: center; gap: 10px; }
+.theme-tag {
+  flex: 0 0 auto;
+  padding: 3px 12px;
+  font-size: clamp(15px, 4vw, 20px);
+  font-weight: 900;
+  letter-spacing: .08em;
+  color: #fff;
+  background: var(--ink);
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.theme-main {
+  flex: 1;
+  min-width: 0;
+  font-size: clamp(16px, 4.4vw, 22px);
+  line-height: 1.3;
+  word-break: break-word;
+}
+.theme-by {
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--sub);
+  text-align: right;
+}
+
+/* 1〜100 の目盛り。参考画像の青→赤のグラデーション帯 */
+.scale-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.scale-gauge {
+  flex: 1;
+  min-width: 40px;
+  height: 14px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2f6df6 0%, #35c7e8 28%, #7ee06a 50%, #ffd23b 72%, #ff5a2b 100%);
+}
+.scale-end {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+  max-width: 34%;
+}
+.scale-end b { font-size: clamp(15px, 4.2vw, 19px); font-weight: 900; }
+.scale-end i {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--sub);
+  word-break: break-word;
+  text-align: center;
+}
+.scale-low b  { color: #2f6df6; }
+.scale-high b { color: #e0331b; }
+
+/* ---------- ハート（残りHP） ---------- */
+.hp-block { display: flex; align-items: center; gap: 10px; }
+/* パネルの中に置くとき用（フチ文字ではなく普通の文字） */
+.hp-row { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+.hp-row-label { font-size: 14px; font-weight: 800; color: var(--sub); }
+.hp-row .heart { width: 30px; }
+.hp-label { font-size: clamp(20px, 6vw, 30px); font-weight: 900; white-space: nowrap; }
+.hearts { display: flex; align-items: center; gap: 2px; }
+.heart { width: clamp(30px, 8vw, 42px); height: auto; display: block; }
+.heart .h-body { fill: var(--red); }
+.heart .h-spark { stroke: var(--red); stroke-width: 2.4; stroke-linecap: round; }
+.heart.is-off .h-body  { fill: rgba(30,20,10,.28); }
+.heart.is-off .h-spark { stroke: transparent; }
+/* 0を下回った分。黒いハートで表す */
+.heart.is-minus .h-body  { fill: #100c14; }
+.heart.is-minus .h-spark { stroke: #100c14; }
+.heart.is-lost { animation: heartBreak .5s ease both; }
+@keyframes heartBreak {
+  0%   { transform: scale(1.25); }
+  40%  { transform: scale(.85) rotate(-8deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+/* ---------- プレイヤーのアイコン ---------- */
+.avatar {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--paper-sub);
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar span { font-size: .62em; line-height: 1; }
+
+/* ---------- ito カード（参考画像の1行） ---------- */
+.card-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+@media (min-width: 720px) {
+  .card-grid { grid-template-columns: 1fr 1fr; gap: 16px 18px; }
+}
+
+.ito-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 82px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 4px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: var(--hard-shadow);
+}
+.ito-card .avatar { width: 58px; height: 58px; font-size: 58px; }
+.ito-card-body { flex: 1; min-width: 0; }
+.ito-card-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sub);
+  line-height: 1.2;
+  margin-bottom: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ito-card-answer {
+  font-size: clamp(16px, 4.2vw, 20px);
+  line-height: 1.25;
+  word-break: break-word;
+}
+.ito-card-answer.is-empty { color: #c3b7a5; }
+.ito-card-right { flex: 0 0 auto; width: 68px; display: grid; place-items: center; }
+
+.card-number {
+  font-size: clamp(30px, 8vw, 40px);
+  font-weight: 900;
+  line-height: 1;
+  color: var(--red);
+  text-shadow: 1.5px 1.5px 0 var(--ink);
+}
+.card-number.is-new { animation: pop .35s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes pop {
+  0%   { transform: scale(.2) rotate(-12deg); opacity: 0; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+.q-btn {
+  width: 62px; height: 62px;
+  padding: 0;
+  font-family: inherit;
+  font-size: 32px;
+  font-weight: 900;
+  color: var(--ink);
+  background: var(--gold);
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 5px 0 var(--ink);
+  cursor: pointer;
+  transition: transform .06s ease, box-shadow .06s ease;
+}
+.q-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.q-btn:disabled { opacity: .5; }
+
+/* 公開後のタグ。−N HP＝そのカードで減った分 / ドボン＝既に計上済み */
+.dmg-tag, .busted-tag {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 8px;
+  font-size: 11px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+}
+.dmg-tag    { color: #fff; background: var(--red); }
+.busted-tag { color: var(--ink); background: var(--paper-sub); }
+.ito-card.is-me { background: var(--card-me); }
+
+/* ---------- 見た目の切り替え（木目 / 桜） ---------- */
+.theme-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.theme-pick-label { font-size: 12px; font-weight: 700; color: var(--sub); }
+.theme-btn {
+  min-width: 40px;
+  padding: 7px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--paper-sub);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 0 3px 0 var(--ink);
+  cursor: pointer;
+  transition: transform .06s ease, box-shadow .06s ease;
+}
+.theme-btn:active { transform: translateY(3px); box-shadow: none; }
+
+/* ボタン自体をそのテーマの背景の見本にする。
+   今どのテーマを使っているかに関係なく色は固定（でないと見本にならない）ので、
+   ここだけは変数を使わず、各テーマの --bg-base まわりの色を直に書く。 */
+.theme-btn[data-theme-set="wood"]      { background: linear-gradient(140deg, #e8cda2, #c99b62); }
+.theme-btn[data-theme-set="sakura"]    { background: linear-gradient(140deg, #ffe3ee, #ff9dc2); }
+.theme-btn[data-theme-set="komorebi"]  { background: linear-gradient(140deg, #eae4d2 0%, #cdc3ad 55%, #a9c191 100%); }
+.theme-btn[data-theme-set="stage"]     { background: linear-gradient(140deg, #b8281a, #7a1208); color: #fff; }
+.theme-btn[data-theme-set="ichimatsu"] { background: linear-gradient(140deg, #ffeadb, #f0b98a); }
+
+/* 選択中は色を塗り替えずに、外側の輪で示す（塗り替えると見本にならない） */
+.theme-btn.is-active {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  /* 濃い色の見本でも輪が見えるよう、内側にも白い輪を入れる */
+  box-shadow: 0 3px 0 var(--ink), 0 0 0 2px #fff inset;
+}
+
+/* ---------- モーダル（お絵かき） ---------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(20,12,5,.6);
+  overflow-y: auto;
+}
+.modal-inner {
+  width: 100%;
+  max-width: 420px;
+  padding: 16px;
+  background: var(--paper);
+  border: 4px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--hard-shadow);
+}
+.modal-title { font-size: 18px; text-align: center; margin-bottom: 12px; }
+
+.canvas-wrap {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto 12px;
+  border: 4px solid var(--ink);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+#drawCanvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+
+.palette { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px; }
+.swatch {
+  width: 34px; height: 34px;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.swatch.is-active { box-shadow: 0 0 0 4px var(--gold); }
+
+.sizes { display: flex; gap: 10px; justify-content: center; align-items: center; margin-bottom: 12px; }
+.size-btn {
+  width: 42px; height: 34px;
+  display: grid; place-items: center;
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.size-btn i { display: block; background: var(--ink); border-radius: 50%; }
+.size-btn.is-active { background: var(--gold); }
+
+/* ---------- ホストが離席中の帯 ---------- */
+.away-bar {
+  position: sticky;
+  top: 0;
+  z-index: 400;
+  margin: -10px -14px 14px;
+  padding: 9px 14px;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--ink);
+  background: var(--gold);
+  border-bottom: 3px solid var(--ink);
+}
+
+/* ---------- ルール設定の囲み ---------- */
+.rule-box {
+  padding: 14px 12px 4px;
+  margin-bottom: 16px;
+  background: var(--paper-sub);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+}
+.rule-box-title { font-size: 13px; font-weight: 900; margin-bottom: 10px; }
+.hint-left { text-align: left; }
+
+/* ---------- ドボンの人へのお知らせ ---------- */
+.dobon-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #fff;
+  background: var(--red);
+  border: 4px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: var(--hard-shadow);
+  animation: dobon-pulse 1.1s ease-in-out infinite alternate;
+}
+.dobon-mark {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--red);
+  background: #fff;
+  border-radius: 8px;
+}
+@keyframes dobon-pulse {
+  from { transform: scale(1); }
+  to   { transform: scale(1.015); }
+}
+
+/* 自分がドボンにされているカードは、本人の画面だけ縁取りで知らせる */
+.ito-card.is-dobon-me { box-shadow: var(--hard-shadow), 0 0 0 4px var(--red); }
+
+/* ---------- 離席中の表示 ---------- */
+.badge-away { background: #cfc6ba; }
+.player-item.is-away, .ito-card.is-away { opacity: .62; }
+
+/* ---------- 公開ボタン ---------- */
+.btn-reveal {
+  width: auto;
+  margin: 0;
+  padding: 10px 18px;
+  font-size: 15px;
+  border-width: 3px;
+  box-shadow: 0 4px 0 var(--ink);
+  background: var(--gold);
+}
+.mine-done { font-size: 13px; font-weight: 800; color: var(--sub); }

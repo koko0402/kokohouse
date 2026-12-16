@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffeef4"/>
+      <stop offset=".45" stop-color="#ffdde9"/>
+      <stop offset="1" stop-color="#ffc6dc"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- 花びら1枚（先端に切れ込み） -->
+    <path id="petal" d="M0 0 C -7 -4 -11 -13 -7 -19 C -5 -22 -2 -22 0 -18 C 2 -22 5 -22 7 -19 C 11 -13 7 -4 0 0 Z"/>
+
+    <!-- 5枚で1輪。fill は使う側から継承させる -->
+    <g id="blossom">
+      <use href="#petal"/>
+      <use href="#petal" transform="rotate(72)"/>
+      <use href="#petal" transform="rotate(144)"/>
+      <use href="#petal" transform="rotate(216)"/>
+      <use href="#petal" transform="rotate(288)"/>
+      <circle r="2.6" fill="#ffcf7a" fill-opacity=".55"/>
+    </g>
+  </defs>
+
+  <rect width="1600" height="1200" fill="url(#sky)"/>
+  <ellipse cx="800" cy="180" rx="760" ry="420" fill="url(#glow)"/>
+  <ellipse cx="1420" cy="1020" rx="520" ry="360" fill="url(#glow)" opacity=".5"/>
+
+  <!-- 四隅のかたまり -->
+  <g fill="#ffffff">
+    <use href="#blossom" transform="translate(120 110) scale(2.4) rotate(12)" opacity=".72"/>
+    <use href="#blossom" transform="translate(1482 122) scale(2.2) rotate(-20)" opacity=".70"/>
+    <use href="#blossom" transform="translate(104 1082) scale(2.1) rotate(28)" opacity=".68"/>
+    <use href="#blossom" transform="translate(1504 1096) scale(2.3) rotate(-8)" opacity=".70"/>
+  </g>
+  <g fill="#ffd3e4">
+    <use href="#blossom" transform="translate(232 192) scale(1.6) rotate(-32)" opacity=".85"/>
+    <use href="#blossom" transform="translate(1368 214) scale(1.5) rotate(40)" opacity=".85"/>
+    <use href="#blossom" transform="translate(224 1152) scale(1.35) rotate(16)" opacity=".8"/>
+    <use href="#blossom" transform="translate(1378 1006) scale(1.45) rotate(-24)" opacity=".8"/>
+    <use href="#blossom" transform="translate(58 252) scale(1.2) rotate(48)" opacity=".75"/>
+    <use href="#blossom" transform="translate(1546 286) scale(1.15) rotate(-52)" opacity=".75"/>
+    <use href="#blossom" transform="translate(40 962) scale(1.05) rotate(-14)" opacity=".7"/>
+    <use href="#blossom" transform="translate(1562 934) scale(1.1) rotate(22)" opacity=".7"/>
+  </g>
+
+  <!-- 全体に散らす（中央は薄め・小さめにして札を邪魔しない） -->
+  <g fill="#ffffff">
+    <use href="#blossom" transform="translate(206 62) scale(1.0) rotate(-40)" opacity=".6"/>
+    <use href="#blossom" transform="translate(1298 78) scale(.9) rotate(30)" opacity=".6"/>
+    <use href="#blossom" transform="translate(700 118) scale(.8) rotate(18)" opacity=".5"/>
+    <use href="#blossom" transform="translate(902 88) scale(.62) rotate(-26)" opacity=".45"/>
+    <use href="#blossom" transform="translate(800 1122) scale(.82) rotate(36)" opacity=".5"/>
+    <use href="#blossom" transform="translate(604 984) scale(.6) rotate(-18)" opacity=".42"/>
+    <use href="#blossom" transform="translate(1004 1052) scale(.72) rotate(8)" opacity=".46"/>
+    <use href="#blossom" transform="translate(398 902) scale(.56) rotate(52)" opacity=".4"/>
+  </g>
+  <g fill="#ffc0d9">
+    <use href="#blossom" transform="translate(502 302) scale(.7) rotate(24)" opacity=".55"/>
+    <use href="#blossom" transform="translate(1104 352) scale(.62) rotate(-36)" opacity=".5"/>
+    <use href="#blossom" transform="translate(352 604) scale(.6) rotate(44)" opacity=".45"/>
+    <use href="#blossom" transform="translate(1252 652) scale(.7) rotate(-12)" opacity=".5"/>
+    <use href="#blossom" transform="translate(152 704) scale(.5) rotate(10)" opacity=".4"/>
+    <use href="#blossom" transform="translate(1452 562) scale(.52) rotate(-46)" opacity=".4"/>
+    <use href="#blossom" transform="translate(762 602) scale(.45) rotate(30)" opacity=".32"/>
+    <use href="#blossom" transform="translate(1152 882) scale(.6) rotate(-30)" opacity=".42"/>
+    <use href="#blossom" transform="translate(452 452) scale(.42) rotate(-8)" opacity=".3"/>
+    <use href="#blossom" transform="translate(982 452) scale(.4) rotate(20)" opacity=".3"/>
+  </g>
+</svg>

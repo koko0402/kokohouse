@@ -648,3 +648,20 @@ body.ui-launcher .game-hero .cy-thumb svg { filter: brightness(.92); }
   body.ui-launcher .screen-gameSelect .gc-text::after { right: 8px; font-size: 22px; }
   body.ui-launcher .screen-gameSelect .game-card .cy-thumb::before { font-size: 11px; right: 6px; top: 6px; }
 }
+
+/* ---------- お題箱 ---------- */
+.odai-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.odai-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.odai-item {
+  display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap;
+  padding: 10px 2px; border-bottom: 1px dashed rgba(43, 43, 58, .2); line-height: 1.6;
+}
+.odai-item:last-child { border-bottom: 0; }
+.odai-text { flex: 1 1 14em; font-size: 16px; }
+.odai-name { color: var(--red); font-weight: 700; }
+.odai-scale { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.odai-item.mine .odai-text::before { content: '自作'; display: inline-block; margin-right: 8px; padding: 0 6px; font-size: 11px; border: 1px solid currentColor; border-radius: 4px; color: var(--muted); vertical-align: 2px; }
+.odai-item .btn.small { flex: none; }
+body.ui-launcher .odai-item { border-bottom: 1px solid var(--cy-line); }
+body.ui-launcher .odai-name { color: var(--cy-pink); text-shadow: 0 0 8px rgba(255, 90, 217, .45); }
+body.ui-launcher .odai-item.mine .odai-text::before { color: var(--cy-cyan); border-radius: 0; }
