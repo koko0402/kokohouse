@@ -1,0 +1,56 @@
+/* お題でワイワイするゲームの共通の見た目（party.js といっしょに使う） */
+.pkbox { display: flex; gap: 12px; align-items: center; background: var(--board); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+.pkbig { font-size: 40px; line-height: 1; }
+.pknum { font-size: 24px; }
+.pkq { background: var(--paper); color: var(--paperink); border-radius: 14px; padding: 16px 16px 14px; margin: 0 0 10px; box-shadow: 0 4px 0 rgba(0,0,0,.25); text-align: center; }
+.pkq small { display: block; color: #8a8478; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+.pkq b { display: block; font-size: 22px; line-height: 1.45; }
+.pkq .by { display: block; font-size: 12px; color: #8a8478; margin-top: 6px; }
+
+.pkchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.pkchip { display: inline-flex; align-items: center; gap: 5px; background: rgba(0,0,0,.18); border-radius: 999px; padding: 3px 10px 3px 4px; font-size: 13px; }
+.pkchip i { font-style: normal; opacity: .6; }
+.pkchip.ok i { opacity: 1; color: #8fe3a8; }
+
+.pkgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0; }
+.pkcard { background: rgba(0,0,0,.18); border-radius: 14px; padding: 8px; display: flex; flex-direction: column; gap: 6px; border: 2px solid transparent; color: inherit; font: inherit; text-align: left; }
+button.pkcard { cursor: pointer; }
+.pkcard.on { border-color: var(--gold); }
+.pkcard.win { box-shadow: 0 0 0 3px var(--gold) inset; }
+.pkcard .who { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; min-height: 26px; }
+.pkcard .pts { margin-left: auto; font-size: 13px; }
+.pkans { background: var(--paper); color: var(--paperink); border-radius: 10px; padding: 8px 10px; min-height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; word-break: break-word; }
+.pkans span { font-size: 18px; font-weight: 800; line-height: 1.35; }
+.pkans img { width: 100%; height: auto; border-radius: 6px; display: block; }
+.pkans.empty { opacity: .4; }
+.pkans.big span { font-size: 26px; }
+.pkav { width: auto; border-radius: 8px; vertical-align: middle; background: rgba(255,255,255,.1); }
+
+.pkre { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 10px 0; }
+.pkre .choice { font-size: 20px; padding: 4px 12px; display: inline-flex; align-items: center; gap: 4px; }
+.pkre .choice b { font-size: 14px; min-width: 1ch; }
+
+#pk .zone { margin-top: 0; }
+.pkadd summary, .pkform h2 { font-weight: 800; font-size: 15px; cursor: pointer; margin: 0 0 8px; }
+.pkform h2 { cursor: default; }
+.pkin { font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: inherit; width: 100%; margin: 0 0 8px; }
+.pkf .row .pkin { flex: 1; width: auto; min-width: 0; margin: 0; }
+.pkin.short { max-width: 5em; text-align: center; font-size: 22px; font-weight: 800; }
+select.pkin option { color: #222; }
+.pkf { margin-bottom: 10px; }
+.pkl { font-weight: 800; margin-bottom: 4px; }
+.pkpad { margin-top: 6px; }
+.pkcv { width: 100%; max-width: 420px; display: block; background: #fff; border-radius: 10px; touch-action: none; cursor: crosshair; }
+.pktools { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; align-items: center; }
+.pksw { width: 26px; height: 26px; border-radius: 50%; border: 3px solid transparent; background: var(--c); cursor: pointer; padding: 0; box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
+.pksw.on { border-color: #fff; box-shadow: 0 0 0 2px var(--gold); }
+.pkt { border: 2px solid rgba(255,255,255,.35); background: transparent; border-radius: 8px; padding: 2px 8px; font-size: 13px; cursor: pointer; color: inherit; }
+.pkt.on { border-color: var(--gold); background: rgba(226,181,74,.2); }
+.pkflash { color: #8fe3a8; font-weight: 700; margin: 6px 0 0; min-height: 1em; }
+
+.pkres { text-align: center; font-size: 26px; font-weight: 800; margin: 10px 0; }
+.pkres.ok { color: #8fe3a8; }
+.pkres.ng { color: #ff9a8a; }
+.pkscore { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; font-size: 14px; margin: 6px 0; }
+.pkscore span { display: inline-flex; align-items: center; gap: 5px; }
+.pkacts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0; }

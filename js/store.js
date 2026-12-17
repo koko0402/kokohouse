@@ -304,12 +304,15 @@
     /* ---------- フィードバック ---------- */
     /* お題箱：自分で足したお題（アカウントごと） */
     myOdai(gameId) { const me = this.me(); return (me && me.odai && me.odai[gameId]) || []; },
-    addOdai(gameId, { theme, low = '', high = '' }) {
+    addOdai(gameId, { theme, low = '', high = '', ans = '', sub = '' }) {
       const id = meId();
       mutate((d) => {
         const a = d.accounts[id];
         a.odai = a.odai || {};
-        a.odai[gameId] = [{ id: uid('o'), theme, low, high, at: now() }].concat(a.odai[gameId] || []);
+        const o = { id: uid('o'), theme, low, high, at: now() };
+        if (ans) o.ans = ans;
+        if (sub) o.sub = sub;
+        a.odai[gameId] = [o].concat(a.odai[gameId] || []);
       });
     },
     removeOdai(gameId, odaiId) {

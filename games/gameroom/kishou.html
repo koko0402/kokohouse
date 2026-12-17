@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3d5a3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>ゲーム部屋</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="party.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #3d5a3a; --felt2: #2a4028; --gold: #ffd77a; }
+  body { background: radial-gradient(circle at 50% 0%, #5f8a59, #1f301d 75%); }
+  .story { display: grid; gap: 8px; margin: 10px 0; }
+  .koma { display: grid; grid-template-columns: 54px 1fr; gap: 8px; align-items: stretch; }
+  .koma .k { background: var(--gold); color: #3a2a00; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 24px; line-height: 1.1; }
+  .koma .k small { font-size: 10px; font-weight: 700; }
+  .koma .body { display: flex; flex-direction: column; gap: 4px; }
+  .koma .who { font-size: 12px; display: flex; align-items: center; gap: 5px; }
+  .koma.closed .pkans { background: repeating-linear-gradient(45deg, rgba(255,255,255,.1) 0 6px, rgba(255,255,255,.04) 6px 12px); color: var(--sub); }
+  .koma .pkans { align-items: flex-start; text-align: left; }
+  .koma .pkans span { font-size: 17px; font-weight: 700; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="../../js/data/odai.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script src="../../js/names.js"></script>
+<script src="party.js"></script>
+<script>
+const N = Names.game('kishou');
+document.title = N.title;
+Party.use('kishou');
+const E = Kit.esc;
+const PARTS = () => [1, 2, 3, 4].map(i => ({ k: N.term('k' + i), d: N.term('d' + i) }));
+// 4つの場面をだれが書くか。4人より多いときは毎回交代、少ないときは1人で何場面か書く
+function deal(S) {
+  const start = (S.round - 1) % S.n;
+  S.who = [0, 1, 2, 3].map(i => (start + i) % S.n);
+  S.ans = Array(S.n).fill(null); S.open = 0;
+}
+const slotsOf = (S, p) => S.who.map((q, i) => (q === p ? i : -1)).filter(i => i >= 0);
+const writers = S => Kit.range(S.n).filter(p => slotsOf(S, p).length);
+const left = S => writers(S).filter(p => !S.ans[p]);
+const part = (S, i) => { const p = S.who[i]; return S.ans[p] && S.ans[p][slotsOf(S, p).indexOf(i)]; };
+function next(S) {
+  const q = Party.draw(S);
+  if (!q) { S.phase = 'box'; Kit.log(S, 'お題箱がからっぽ。お題を入れてね'); return; }
+  S.round++; S.q = q; S.phase = 'ans'; S.re = [0, 0, 0, 0];
+  deal(S);
+}
+
+Kit.start({
+  id: 'kishou', title: N.title, min: 2, max: 10, start: 4, hidden: true, free: true,
+  setup: n => ({ phase: 'box', box: Party.newBox('kishou'), base: true, q: null, who: [], ans: Array(n).fill(null), open: 0, round: 0, re: [0, 0, 0, 0], log: [] }),
+  viewer: S => (S.phase === 'ans' ? left(S)[0] ?? null : null),
+  actor: S => (S.phase === 'ans' ? left(S) : Kit.range(S.n)),
+  move(S, p, a) {
+    if (Party.boxMove(S, p, a)) return;
+    if (a.t === 'draw' && (S.phase === 'box' || (S.phase === 'show' && S.open >= 4))) { next(S); return; }
+    if (a.t === 'skip' && S.phase === 'ans' && S.ans.every(x => !x)) { S.round--; next(S); return; }
+    if (a.t === 'ans' && S.phase === 'ans' && !S.ans[p] && slotsOf(S, p).length) {
+      const x = Party.clean(a.x, slotsOf(S, p).length, 120);
+      if (!x) return;
+      S.ans[p] = x;
+      if (!left(S).length) S.phase = 'show';
+      return;
+    }
+    if (a.t === 'open' && S.phase === 'show' && S.open < 4) S.open++;
+    if (a.t === 'all' && S.phase === 'show') S.open = 4;
+  },
+  view(S, me) {
+    if (S.phase === 'box') return `${Party.boxInfo(S)}
+      <p class="say">お題（物語のテーマ）をひくと、${PARTS().map(x => E(x.k)).join('・')}の4場面を、別々の人がこっそり書くよ</p>
+      <div class="pkacts"><button class="btn on big" data-a="draw"${Party.left(S) ? '' : ' disabled'}>お題をひく</button></div>
+      <ul class="klog">${(S.log || []).slice(-3).map(t => `<li>${E(t)}</li>`).join('')}</ul>`;
+    const P = PARTS();
+    const q = `<div class="pkq"><small>${S.round}話目のテーマ</small><b>${E(S.q.t)}</b>${S.q.by ? `<span class="by">${E(S.q.by)} のお題</span>` : ''}</div>`;
+    if (S.phase === 'ans') return `${q}
+      <div class="story">${P.map((x, i) => `<div class="koma closed"><div class="k">${E(x.k)}<small>${E(x.d)}</small></div><div class="body"><div class="who">${Kit.face(S.who[i], 16)}${E(Kit.name(S.who[i]))}</div>${Party.ans(S.ans[S.who[i]] ? { txt: '書けた' } : null)}</div></div>`).join('')}</div>
+      <p class="sub">ほかの場面になにが書かれるかはわからない。テーマだけを見て、自分の場面を書こう</p>
+      ${S.ans.every(x => !x) ? '<div class="pkacts"><button class="btn" data-a="skip">お題をかえる</button></div>' : ''}`;
+    return `${q}
+      <div class="story">${P.map((x, i) => `<div class="koma${i < S.open ? '' : ' closed'}"><div class="k">${E(x.k)}<small>${E(x.d)}</small></div><div class="body">
+        <div class="who">${Party.face(S.who[i], 16)}${E(Kit.name(S.who[i]))}</div>${i < S.open ? Party.ans(part(S, i)) : '<div class="pkans">？</div>'}</div></div>`).join('')}</div>
+      ${S.open < 4 ? `<div class="pkacts"><button class="btn on big" data-a="open">「${E(P[S.open].k)}」をめくる</button><button class="btn" data-a="all">ぜんぶめくる</button></div>`
+        : `${Party.reacts(S)}<div class="pkacts"><button class="btn on big" data-a="draw">つぎのお題</button></div>`}`;
+  },
+  status: S => S.phase === 'box' ? 'お題を入れて、ひいてね' : S.phase === 'ans' ? `書いてる人 のこり ${left(S).length}人` : S.open < 4 ? '1場面ずつめくろう' : 'できあがり',
+  after(S) {
+    const me = Kit.me();
+    if (S.phase === 'ans' && me !== null && !S.ans[me] && slotsOf(S, me).length) {
+      const P = PARTS(), mine = slotsOf(S, me);
+      Party.show(Party.answer({ key: S.round + ':' + me, title: `${E(Kit.name(me))}が書くのは「${mine.map(i => E(P[i].k)).join('」「')}」`,
+        fields: mine.map(i => ({ label: `${E(P[i].k)}（${E(P[i].d)}）`, max: 120, pad: [360, 270], ph: '文でも、絵（コマ）でも' })), send: '書けた' }));
+    } else Party.show(Party.addForm({ id: 'kishou', open: S.phase === 'box', ph: '例）〇〇がはじめてのおつかいに行く' }));
+  },
+  rules: [
+    'お題箱に物語のテーマを入れて、ランダムにひく。いちど出たお題はもう出ない',
+    '{1}・{2}・{3}・{4}の4場面を、別々の人がこっそり書く（4人より少ないときは、1人で何場面か書く）'.replace(/\{(\d)\}/g, (m, i) => E(N.term('k' + i))),
+    'ほかの場面は見られない。テーマだけを見て書くので、話がどうつながるかはお楽しみ',
+    '文で書いても、絵で描いてもいい。絵なら4コマまんがになる',
+    'みんな書けたら、1場面ずつめくって読む',
+  ],
+});
+</script>
+</body>
+</html>

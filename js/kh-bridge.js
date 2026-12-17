@@ -5,6 +5,8 @@
  *
  *   KH.me()                 … { name, tag, icon } いまログインしている人（いなければ null）
  *   KH.odai(gameId)         … お題箱のお題（自分で足したぶん＋最初からあるぶん）
+ *   KH.odaiMine(gameId)     … お題箱のお題のうち、自分で足したぶんだけ
+ *   KH.smallAvatar()        … アバターを小さくした PNG（Promise。ないときは null）
  *   KH.pick(gameId, names)  … お題を1つひく。〇〇 は names の誰かになる
  *   KH.smallIcon(size)      … アイコンを小さくした JPEG（Promise。ないときは null）
  *
@@ -25,6 +27,11 @@ window.KH = (function () {
   function me() {
     const a = account();
     return a ? { name: a.name, tag: a.tag, icon: a.icon || null } : null;
+  }
+
+  function odaiMine(gameId) {
+    const a = account();
+    return ((a && a.odai && a.odai[gameId]) || []).slice();
   }
 
   function odai(gameId) {
@@ -68,5 +75,23 @@ window.KH = (function () {
     });
   }
 
-  return { me, odai, fill, pick, smallIcon };
+  // アバターは 3:4。オンラインで送るので小さくする
+  function smallAvatar(w = 96) {
+    const a = account();
+    const src = a && a.avatar && a.avatar.image;
+    if (!src) return Promise.resolve(null);
+    return new Promise((ok) => {
+      const img = new Image();
+      img.onload = () => {
+        const h = Math.round(w * 4 / 3), c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        ok(c.toDataURL('image/png'));
+      };
+      img.onerror = () => ok(null);
+      img.src = src;
+    });
+  }
+
+  return { me, odai, odaiMine, fill, pick, smallIcon, smallAvatar };
 })();

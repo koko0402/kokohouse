@@ -803,6 +803,11 @@
           <div class="row"><button class="btn" data-go="iconEditor">アイコンを描く</button><button class="btn primary" data-save>保存</button></div>
         </section>
         <section class="panel narrow">
+          <h3 class="section-title">アバター</h3>
+          ${me.avatar && me.avatar.image ? `<img class="avatar-img" src="${esc(me.avatar.image)}" alt="アバター">` : '<p class="empty">まだないよ。髪や服などのパーツを重ねて作れる。パーツは自分で描いてもいい。</p>'}
+          <div class="row"><button class="btn" data-go="avatarEditor">${me.avatar && me.avatar.image ? 'アバターを変える' : 'アバターを作る'}</button></div>
+        </section>
+        <section class="panel narrow">
           <h3 class="section-title">じこしょうかい</h3>
           ${me.card ? `<img class="card-img" src="${esc(me.card)}" alt="じこしょうかい">` : '<p class="empty">まだ書いてないよ。手書きか写真で、自由に書いてみよう！</p>'}
           <div class="row"><button class="btn" data-go="cardEditor">${me.card ? '書きなおす' : 'じこしょうかいを書く'}</button>
@@ -841,6 +846,24 @@
     },
   });
 
+  Screens.avatarEditor = () => ({
+    html: `${head('アバター', 'パーツを重ねて作る。パーツは自分で描いたり、画像から作ったりできる')}<section class="panel wide" data-editor></section>`,
+    mount(el) {
+      const me = Store.me();
+      AvatarMaker.mount($('[data-editor]', el), {
+        avatar: me.avatar && me.avatar.pick ? me.avatar : null,
+        parts: me.avatarParts || [],
+        toast,
+        onParts(parts) { Store.updateMe({ avatarParts: parts }); },
+        onSave(avatar, iconUrl) {
+          try { Store.updateMe(iconUrl ? { avatar, icon: iconUrl, iconType: 'avatar' } : { avatar }); } catch (e) { toast(e.message, 'ng'); return; }
+          toast(iconUrl ? 'アバターとアイコンを変えたよ！' : 'アバターを保存したよ！', 'ok');
+          App.back();
+        },
+      });
+    },
+  });
+
   Screens.cardEditor = () => ({
     html: `${head('じこしょうかい', '手書きでも写真でもOK')}<section class="panel wide" data-editor></section>`,
     mount(el) {
@@ -872,6 +895,7 @@
               ${a.comment ? `<div class="li-sub">「${esc(a.comment)}」</div>` : ''}
               ${fav ? `<div class="li-sub">お気に入り：${esc(fav.title)}</div>` : ''}</div>
           </div>
+          ${a.avatar && a.avatar.image ? `<img class="avatar-img" src="${esc(a.avatar.image)}" alt="アバター">` : ''}
           ${a.card ? `<img class="card-img" src="${esc(a.card)}" alt="じこしょうかい">` : '<p class="empty">じこしょうかいはまだないみたい。</p>'}
         </section>`,
     };
@@ -1036,7 +1060,8 @@
 
   Screens.odaiGame = ({ gameId }) => {
     const g = gameById(gameId);
-    const scale = (t) => (t.low || t.high) ? `<span class="odai-scale">1 ${esc(t.low || '…')} 〜 100 ${esc(t.high || '…')}</span>` : '';
+    const scale = (t) => (t.low || t.high) ? `<span class="odai-scale">1 ${esc(t.low || '…')} 〜 100 ${esc(t.high || '…')}</span>`
+      : (t.ans || t.sub) ? `<span class="odai-scale">${t.sub ? esc(t.sub) : ''}${t.sub && t.ans ? '　' : ''}${t.ans ? `答え：${esc(t.ans)}` : ''}</span>` : '';
     const paint = (el) => {
       const names = odaiNames();
       const mine = Store.myOdai(gameId), base = (window.ODAI && window.ODAI[gameId]) || [];
@@ -1051,10 +1076,13 @@
         <section class="panel">
           <h3 class="section-title">お題を足す</h3>
           <label class="field"><span>お題（〇〇 と書くと、遊ぶ人の名前になる）</span>
-            <input class="input" maxlength="40" data-theme placeholder="例）〇〇が告白するときに言いそうなこと"></label>
+            <input class="input" maxlength="60" data-theme placeholder="${gameId === 'ito' ? '例）〇〇が告白するときに言いそうなこと' : '例）〇〇が言いそうなこと'}"></label>
           ${gameId === 'ito' ? `<div class="row">
             <label class="field"><span>1 は…</span><input class="input" maxlength="12" data-low placeholder="言わなそう"></label>
             <label class="field"><span>100 は…</span><input class="input" maxlength="12" data-high placeholder="言いそう"></label></div>` : ''}
+          ${g.odaiAns || g.odaiSubs ? `<div class="row">
+            ${g.odaiSubs ? `<label class="field"><span>教科</span><select class="input" data-sub>${g.odaiSubs.map((x) => `<option>${esc(x)}</option>`).join('')}</select></label>` : ''}
+            ${g.odaiAns ? `<label class="field"><span>${esc(g.odaiAns)}</span><input class="input" maxlength="30" data-ans></label>` : ''}</div>` : ''}
           <div class="row end"><button class="btn small" data-maru>〇〇 を入れる</button><button class="btn primary" data-add>お題箱に入れる</button></div>
         </section>
         <section class="panel">
@@ -1065,17 +1093,17 @@
         </section>`,
       mount(el) {
         paint(el);
-        const theme = $('[data-theme]', el), low = $('[data-low]', el), high = $('[data-high]', el);
+        const theme = $('[data-theme]', el), low = $('[data-low]', el), high = $('[data-high]', el), ans = $('[data-ans]', el), sub = $('[data-sub]', el);
         $('[data-maru]', el).onclick = () => {
           const at = theme.selectionStart ?? theme.value.length;
-          theme.value = (theme.value.slice(0, at) + '〇〇' + theme.value.slice(theme.selectionEnd ?? at)).slice(0, 40);
+          theme.value = (theme.value.slice(0, at) + '〇〇' + theme.value.slice(theme.selectionEnd ?? at)).slice(0, 60);
           theme.focus();
         };
         const add = () => {
           const t = theme.value.trim();
           if (!t) { toast('お題を書いてね', 'ng'); theme.focus(); return; }
-          try { Store.addOdai(gameId, { theme: t, low: low ? low.value.trim() : '', high: high ? high.value.trim() : '' }); } catch (e) { toast(e.message, 'ng'); return; }
-          theme.value = ''; if (low) low.value = ''; if (high) high.value = '';
+          try { Store.addOdai(gameId, { theme: t, low: low ? low.value.trim() : '', high: high ? high.value.trim() : '', ans: ans ? ans.value.trim() : '', sub: sub ? sub.value : '' }); } catch (e) { toast(e.message, 'ng'); return; }
+          theme.value = ''; if (low) low.value = ''; if (high) high.value = ''; if (ans) ans.value = '';
           Sound.play('pop'); toast('お題箱に入れたよ', 'ok');
         };
         $('[data-add]', el).onclick = add;

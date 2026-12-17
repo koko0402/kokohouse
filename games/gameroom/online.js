@@ -21,7 +21,7 @@ const Online = (() => {
   function myProfile() {
     if (mine) return mine;
     const k = window.KH && KH.me();
-    mine = k ? KH.smallIcon(64).then(icon => ({ name: k.name, icon })) : Promise.resolve(null);
+    mine = k ? Promise.all([KH.smallIcon(64), KH.smallAvatar ? KH.smallAvatar(96) : null]).then(([icon, av]) => ({ name: k.name, icon, av })) : Promise.resolve(null);
     return mine;
   }
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -51,7 +51,8 @@ const Online = (() => {
     if (api.me === 0) openConns().forEach(c => { if (c !== except) c.send({ t: 'state', s: last }); });
     else if (conn && conn.open) conn.send({ t: 'state', s: last });
   }
-  const cleanPerson = p => p && typeof p.name === 'string' ? { name: p.name.slice(0, 12), icon: /^data:image\/(jpeg|png);/.test(p.icon || '') ? p.icon : null } : null;
+  const okImg = (u, max) => typeof u === 'string' && u.length < max && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(u) ? u : null;
+  const cleanPerson = p => p && typeof p.name === 'string' ? { name: p.name.slice(0, 12), icon: okImg(p.icon, 60000), av: okImg(p.av, 60000) } : null;
   function sharePeople() {
     if (api.me !== 0) return;
     openConns().forEach(c => c.send({ t: 'people', list: api.people }));
