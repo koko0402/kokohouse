@@ -24,8 +24,11 @@
   .lc.back b { color: #ffd166; font-size: 13px; transform: rotate(-18deg); }
   button.lc { cursor: pointer; transition: transform .12s; }
   button.lc:disabled { cursor: default; filter: brightness(.55); }
+  .lc img.pic { display: block; width: 36px; height: 36px; object-fit: cover; border-radius: 50%; }
+  .lc.big img.pic { width: 56px; height: 56px; }
   .lc.big { width: 82px; height: 118px; }
   .lc.big b { font-size: 36px; }
+  .lc.back.big b { font-size: 19px; text-align: center; line-height: 1.05; padding: 0 6px; overflow-wrap: anywhere; }
   .table { display: flex; justify-content: center; align-items: center; gap: 22px; margin: 12px 0; }
   .now-col { width: 28px; height: 28px; border-radius: 50%; display: inline-block; border: 3px solid #fff; vertical-align: middle; }
   .seats { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
@@ -58,7 +61,7 @@ const NAMEOF = Object.fromEntries(ACT.map(k => [k, N.name(k)]));
 const CALL = () => N.term('call');
 const cardHTML = (i, o = {}) => {
   const k = CARDS[i], tag = o.a ? 'button' : 'div';
-  return `<${tag} class="lc c${k.c}${o.big ? ' big' : ''}"${o.a ? ` data-a="${o.a}"` : ''}${o.dis ? ' disabled' : ''}><small>${Kit.esc(LABEL[k.v] || k.v)}</small><b>${Kit.esc(LABEL[k.v] || k.v)}</b></${tag}>`;
+  return `<${tag} class="lc c${k.c}${o.big ? ' big' : ''}"${o.a ? ` data-a="${o.a}"` : ''}${o.dis ? ' disabled' : ''}><small>${Kit.esc(LABEL[k.v] || k.v)}</small><b>${ACT.includes(k.v) && N.image(k.v) ? N.icon(k.v) : Kit.esc(LABEL[k.v] || k.v)}</b></${tag}>`;
 };
 const cname = i => { const k = CARDS[i]; return (k.c < 4 ? COLNAME[k.c] : '') + (NAMEOF[k.v] || k.v); };
 const ok = (S, i) => { const k = CARDS[i], t = CARDS[S.top]; return k.c === 4 || k.c === S.col || k.v === t.v; };

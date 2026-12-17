@@ -26,6 +26,10 @@
   .hc.sm::before { height: 15px; }
   .hc.sm .n { font-size: 11px; margin-top: 1px; } .hc.sm .e { font-size: 18px; margin-top: 6px; } .hc.sm .t { display: none; }
   .hc.sm.back::after { font-size: 18px; }
+  .hc .n { z-index: 1; }
+  .hc .e img.pic { display: block; width: 56px; height: 42px; object-fit: cover; border-radius: 4px; margin-top: -4px; }
+  .hc.sm .e img.pic { width: 32px; height: 26px; margin-top: -2px; border-radius: 3px; }
+  img.mini { width: 18px; height: 18px; object-fit: cover; border-radius: 50%; vertical-align: middle; }
   button.hc { cursor: pointer; }
   button.hc.on { outline: 3px solid var(--gold); transform: translateY(-6px); }
   button.hc:disabled { opacity: .45; cursor: default; }
@@ -71,7 +75,7 @@ const NM = v => K[v][1];
 const NEED = [2, 3, 5, 6, 8, 9];
 const hc = (v, o = {}) => {
   const tag = o.a ? 'button' : 'div', cls = ['hc', o.sm && 'sm', o.on && 'on', !v && 'back', o.cls].filter(Boolean).join(' ');
-  return `<${tag} class="${cls}"${v ? ` style="--c:${K[v][4]}"` : ''}${o.a ? ` data-a="${o.a}"` : ''}${o.dis ? ' disabled' : ''}>${v ? `<span class="n">${v}</span><span class="e">${Kit.esc(K[v][2])}</span><span class="t">${Kit.esc(K[v][1])}</span>` : ''}</${tag}>`;
+  return `<${tag} class="${cls}"${v ? ` style="--c:${K[v][4]}"` : ''}${o.a ? ` data-a="${o.a}"` : ''}${o.dis ? ' disabled' : ''}>${v ? `<span class="n">${v}</span><span class="e">${N.icon(v)}</span><span class="t">${Kit.esc(K[v][1])}</span>` : ''}</${tag}>`;
 };
 const nm = v => `${v}（${K[v][1]}）`;
 const live = S => Kit.range(S.n).filter(p => !S.out[p]);
@@ -213,14 +217,14 @@ Kit.start({
     const seats = Kit.range(S.n).map(p => {
       const show = end || (S.pk && S.pk.open && S.pk.q === p);
       const hand = S.out[p] ? '<span class="sub">脱落</span>' : S.hand[p].map(c => hc(show ? c : 0, { sm: true })).join('');
-      return `<div class="seat${!end && S.p === p ? ' now' : ''}${S.out[p] ? ' out' : ''}">${Kit.who(p)}${S.guard[p] ? ' ' + Kit.esc(K[4][2] || '🛡') : ''}${S.sage[p] ? ' ' + Kit.esc(K[7][2] || '…') : ''}
+      return `<div class="seat${!end && S.p === p ? ' now' : ''}${S.out[p] ? ' out' : ''}">${Kit.who(p)}${S.guard[p] ? ' ' + N.icon(4, 'mini', '🛡') : ''}${S.sage[p] ? ' ' + N.icon(7, 'mini', '…') : ''}
         ${S.wins.some(Boolean) ? `<span class="w">${'★'.repeat(S.wins[p])}</span>` : ''}
         <div class="row">${hand}</div>
         <div class="row">${S.used[p].map(v => hc(v, { sm: true })).join('') || '<span class="sub">捨て札なし</span>'}</div></div>`;
     }).join('');
     const table = `<div class="table"><div>${hc(0, { sm: true })}<span>山 ${S.deck.length}枚</span></div>
       <div>${S.reborn !== null ? `<span class="side">${hc(end ? S.reborn : 0, { sm: true })}</span>` : '<span class="sub">（使った）</span>'}<span>${Kit.esc(N.term('reborn'))}</span></div>
-      <div><span class="big">${Kit.esc(K[1][2] || '1').repeat(boys(S)) || '—'}</span><span>出た${Kit.esc(NM(1))}</span></div></div>`;
+      <div><span class="big">${N.icon(1, 'mini', '1').repeat(boys(S)) || '—'}</span><span>出た${Kit.esc(NM(1))}</span></div></div>`;
     let mine = '';
     if (has) {
       const h = S.hand[me], my = !end && S.p === me;
@@ -233,7 +237,7 @@ Kit.start({
       } else if (my && S.sel) {
         const v = S.sel, nt = needT(S, v), T = live(S).filter(q => q !== me);
         ctl = `<p class="eff">${Kit.esc(K[v][1])}：${Kit.esc(v === 1 ? (nt ? `2枚目の${NM(1)}。${NM(9)}と同じ効果` : `はじめの${NM(1)}。何もおきない`) : K[v][5])}</p>`;
-        if (nt) ctl += `<div class="choices">${T.map(q => `<button class="choice${S.tgt === q ? ' on' : ''}" data-a="tgt:${q}">${Kit.esc(Kit.name(q))}${S.guard[q] ? ' ' + Kit.esc(K[4][2] || '🛡') : ''}</button>`).join('')}</div>`;
+        if (nt) ctl += `<div class="choices">${T.map(q => `<button class="choice${S.tgt === q ? ' on' : ''}" data-a="tgt:${q}">${Kit.esc(Kit.name(q))}${S.guard[q] ? ' ' + N.icon(4, 'mini', '🛡') : ''}</button>`).join('')}</div>`;
         const ready = !nt || S.tgt !== null;
         if (v === 2) ctl += ready ? `<p class="eff">何を持っていると思う？</p><div class="guess">${K.slice(1).map(k => `<button class="choice" data-a="go:${k[0]}">${k[0]} ${Kit.esc(k[1])}</button>`).join('')}</div>` : '';
         else ctl += `<div class="choices"><button class="choice on" data-a="go" ${ready ? '' : 'disabled'}>これを出す</button></div>`;

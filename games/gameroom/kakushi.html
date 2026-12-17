@@ -38,6 +38,11 @@
   .card.small { width: 34px; height: 46px; }
   .card.small b { font-size: 18px; }
   .card.small i { display: none; }
+  .card:has(img.pic):not(.small) { height: 76px; }
+  .card:has(img.pic) b { font-size: 17px; }
+  .card.small:has(img.pic) b { font-size: 12px; }
+  .card img.pic { width: 40px; height: 28px; object-fit: cover; border-radius: 4px; margin-top: 2px; }
+  .card.small img.pic { width: 26px; height: 16px; border-radius: 3px; margin-top: 1px; }
   .card.off { opacity: .55; }
   .card.off::after { content: '効果なし'; position: absolute; bottom: -15px; font-size: 9px; color: var(--sub); white-space: nowrap; }
   .card.hit { background: #3b2f52; border-color: var(--p1); color: var(--p1); text-decoration: line-through; }
@@ -236,7 +241,7 @@ function face(p) {
   return x && x.icon ? `<img src="${esc(x.icon)}" alt="">` : `<span class="noface"></span>`;
 }
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const card = (n, cls = '') => `<span class="card ${cls}"><b>${n}</b><i>${esc(CARDS[n][0])}</i></span>`;
+const card = (n, cls = '') => `<span class="card ${cls}"><b>${n}</b>${N.icon(n)}<i>${esc(CARDS[n][0])}</i></span>`;
 const back = (cls = '') => `<span class="card back ${cls}"><b>？</b></span>`;
 
 function stands(p, show) {
@@ -293,7 +298,7 @@ function draw() {
 function hidePanel(canAct) {
   const pick = ui.hide || [];
   return `<div class="panel"><p><b>隠す札を2枚えらんでね</b>（1枚目が左、2枚目が右）</p>
-    <div class="line">${[...Array(10).keys()].map(n => `<button class="card${pick.includes(n) ? ' on' : ''}" data-hide="${n}" ${canAct ? '' : 'disabled'}><b>${n}</b><i>${esc(CARDS[n][0])}</i></button>`).join('')}</div>
+    <div class="line">${[...Array(10).keys()].map(n => `<button class="card${pick.includes(n) ? ' on' : ''}" data-hide="${n}" ${canAct ? '' : 'disabled'}><b>${n}</b>${N.icon(n)}<i>${esc(CARDS[n][0])}</i></button>`).join('')}</div>
     <p class="eff" style="margin-top:10px">左：${pick[0] ?? '―'}　右：${pick[1] ?? '―'}</p>
     <button class="btn" data-act="hide" ${pick.length === 2 && canAct ? '' : 'disabled'}>これで隠す</button></div>`;
 }
@@ -302,7 +307,7 @@ function hidePanel(canAct) {
 function cardPanel(p) {
   const n = ui.card, o = opp(p);
   let h = `<div class="panel"><p><b>使う札をえらんでね</b>${S.now.noEffect ? '（この番は札の効果が出ない）' : ''}</p>
-    <div class="line">${S.hand[p].map(x => `<button class="card${x === n ? ' on' : ''}" data-card="${x}"><b>${x}</b><i>${esc(CARDS[x][0])}</i></button>`).join('')}</div>`;
+    <div class="line">${S.hand[p].map(x => `<button class="card${x === n ? ' on' : ''}" data-card="${x}"><b>${x}</b>${N.icon(x)}<i>${esc(CARDS[x][0])}</i></button>`).join('')}</div>`;
   if (n === undefined) return h + '</div>';
   h += `<p class="eff" style="margin-top:12px">${n}「${esc(CARDS[n][0])}」：${esc(CARDS[n][1])}</p>`;
   let ready = true;
