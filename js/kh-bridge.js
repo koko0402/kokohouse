@@ -5,7 +5,8 @@
  *
  *   KH.me()                 … { name, tag, icon } いまログインしている人（いなければ null）
  *   KH.odai(gameId)         … お題箱のお題（自分で足したぶん＋最初からあるぶん）
- *   KH.odaiMine(gameId)     … お題箱のお題のうち、自分で足したぶんだけ
+ *   KH.odaiMine(gameId)     … 案箱のお題のうち、自分で足したぶんだけ
+ *   KH.illust()             … 案箱のイラスト（data URL の配列）
  *   KH.smallAvatar()        … アバターを小さくした PNG（Promise。ないときは null）
  *   KH.pick(gameId, names)  … お題を1つひく。〇〇 は names の誰かになる
  *   KH.smallIcon(size)      … アイコンを小さくした JPEG（Promise。ないときは null）
@@ -32,6 +33,12 @@ window.KH = (function () {
   function odaiMine(gameId) {
     const a = account();
     return ((a && a.odai && a.odai[gameId]) || []).slice();
+  }
+
+  // 案箱のイラスト（起承転結など）
+  function illust() {
+    const a = account();
+    return ((a && a.illust) || []).map((x) => x.img).filter((x) => typeof x === 'string');
   }
 
   function odai(gameId) {
@@ -93,5 +100,5 @@ window.KH = (function () {
     });
   }
 
-  return { me, odai, odaiMine, fill, pick, smallIcon, smallAvatar };
+  return { me, odai, odaiMine, illust, fill, pick, smallIcon, smallAvatar };
 })();

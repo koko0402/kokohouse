@@ -26,6 +26,15 @@
   const listeners = new Set();
   const emit = () => listeners.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
 
+  // 案箱の1つの案に入れていい欄
+  const ODAI_KEYS = { theme: 80, sub: 10, ans: 40, ret: 30, low: 12, high: 12 };
+  const odaiFields = (item) => {
+    const o = {};
+    Object.keys(ODAI_KEYS).forEach((k) => { const v = String((item && item[k]) || '').trim().slice(0, ODAI_KEYS[k]); if (v) o[k] = v; });
+    if (!o.theme) throw new Error('お題を書いてね');
+    return o;
+  };
+  const ILLUST_MAX = 60;
   function write() {
     try {
       localStorage.setItem(KEY, JSON.stringify(data));
@@ -304,16 +313,36 @@
     /* ---------- フィードバック ---------- */
     /* お題箱：自分で足したお題（アカウントごと） */
     myOdai(gameId) { const me = this.me(); return (me && me.odai && me.odai[gameId]) || []; },
-    addOdai(gameId, { theme, low = '', high = '', ans = '', sub = '' }) {
+    addOdai(gameId, item) {
       const id = meId();
       mutate((d) => {
         const a = d.accounts[id];
         a.odai = a.odai || {};
-        const o = { id: uid('o'), theme, low, high, at: now() };
-        if (ans) o.ans = ans;
-        if (sub) o.sub = sub;
-        a.odai[gameId] = [o].concat(a.odai[gameId] || []);
+        a.odai[gameId] = [Object.assign({ id: uid('o'), at: now() }, odaiFields(item))].concat(a.odai[gameId] || []);
       });
+    },
+    updateOdai(gameId, odaiId, item) {
+      const id = meId();
+      mutate((d) => {
+        const list = (d.accounts[id].odai || {})[gameId] || [];
+        const i = list.findIndex((o) => o.id === odaiId);
+        if (i >= 0) list[i] = Object.assign({ id: odaiId, at: list[i].at }, odaiFields(item));
+      });
+    },
+    /* イラスト箱：起承転結などで使う絵（アカウントごと） */
+    myIllust() { const me = this.me(); return (me && me.illust) || []; },
+    addIllust(img) {
+      const id = meId();
+      mutate((d) => {
+        const a = d.accounts[id];
+        a.illust = a.illust || [];
+        if (a.illust.length >= ILLUST_MAX) throw new Error(`イラストは${ILLUST_MAX}枚まで。いらないのを消してね`);
+        a.illust.unshift({ id: uid('i'), img, at: now() });
+      });
+    },
+    removeIllust(illId) {
+      const id = meId();
+      mutate((d) => { const a = d.accounts[id]; a.illust = (a.illust || []).filter((x) => x.id !== illId); });
     },
     removeOdai(gameId, odaiId) {
       const id = meId();

@@ -674,7 +674,7 @@ body.ui-launcher .game-hero .cy-thumb svg { filter: brightness(.92); }
   body.ui-launcher .screen-gameSelect .game-card .cy-thumb::before { font-size: 11px; right: 6px; top: 6px; }
 }
 
-/* ---------- お題箱 ---------- */
+/* ---------- 案箱 ---------- */
 .odai-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .odai-list { list-style: none; margin: 8px 0 0; padding: 0; }
 .odai-item {
@@ -690,6 +690,22 @@ body.ui-launcher .game-hero .cy-thumb svg { filter: brightness(.92); }
 body.ui-launcher .odai-item { border-bottom: 1px solid var(--cy-line); }
 body.ui-launcher .odai-name { color: var(--cy-pink); text-shadow: 0 0 8px rgba(255, 90, 217, .45); }
 body.ui-launcher .odai-item.mine .odai-text::before { color: var(--cy-cyan); border-radius: 0; }
+.odai-item.mine .odai-text::before { content: '自分'; }
+.odai-item.editing { background: rgba(255, 210, 90, .18); border-radius: 8px; }
+.odai-btns { display: inline-flex; gap: 6px; flex: none; }
+.odai-form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+.odai-form .field { flex: 1 1 100%; }
+.odai-form .field.half { flex: 1 1 140px; }
+[data-subs]:not(:empty) { margin: 4px 0 2px; }
+.ill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 8px; }
+.ill-item { display: flex; flex-direction: column; gap: 4px; }
+.ill-item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; border: 1.5px solid rgba(43, 43, 58, .25); background: #fff; }
+.ill-draw { margin-top: 10px; }
+.ill-draw > summary { display: inline-flex; list-style: none; cursor: pointer; }
+.ill-draw > summary::-webkit-details-marker { display: none; }
+.ill-pad { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+.ill-cv { width: 100%; max-width: 440px; aspect-ratio: 4 / 3; background: #fff; border-radius: 10px; border: 2px solid var(--ink); touch-action: none; cursor: crosshair; }
+.ill-tools { display: flex; flex-direction: column; gap: 10px; flex: 1 1 200px; }
 
 /* ---------- 部屋 ---------- */
 .or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; margin: 14px 0 4px; }

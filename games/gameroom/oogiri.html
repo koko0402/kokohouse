@@ -8,138 +8,128 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ゲーム部屋">
 <title>ゲーム部屋</title>
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="kit.css">
-<link rel="stylesheet" href="party.css">
+<link rel="stylesheet" href="style.css?v=46">
+<link rel="stylesheet" href="kit.css?v=46">
+<link rel="stylesheet" href="party.css?v=46">
 <style>
   :root, :root:not([data-theme="light"]) { --felt: #7a3b2e; --felt2: #52271f; --gold: #ffcf5a; }
   body { background: radial-gradient(circle at 50% 0%, #a8573f, #3e1d17 75%); }
-  .zabu { display: inline-flex; gap: 2px; vertical-align: middle; flex-wrap: wrap; }
-  .zabu i { width: 14px; height: 9px; border-radius: 3px; background: #8a4fd0; box-shadow: 0 2px 0 #5a2f8f; display: inline-block; }
-  .board { display: grid; gap: 6px; margin: 6px 0 10px; }
-  .board .r { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,.18); border-radius: 12px; padding: 5px 10px; }
-  .board .r b { min-width: 5em; }
-  .board .r.lead { box-shadow: 0 0 0 2px var(--gold) inset; }
-  .mc { display: inline-flex; gap: 4px; margin-left: auto; }
-  .mc .choice { padding: 2px 10px; }
+  .pkcard.now { max-width: 420px; margin: 0 auto 8px; padding: 12px; }
+  .oret { align-self: flex-start; background: rgba(255,255,255,.14); border-radius: 12px 12px 12px 2px; padding: 4px 12px; font-weight: 800; font-size: 15px; }
+  .ohead { font-size: 15px; margin: 0 0 6px; }
+  .owho { display: flex; flex-wrap: wrap; gap: 6px; }
+  .owho .choice { font-size: 14px; }
 </style>
 </head>
 <body>
-<script src="../../js/kh-bridge.js"></script>
-<script src="../../js/data/odai.js"></script>
-<script src="online.js"></script>
-<script src="kit.js"></script>
-<script src="../../js/names.js"></script>
-<script src="party.js"></script>
+<script src="../../js/kh-bridge.js?v=46"></script>
+<script src="../../js/data/odai.js?v=46"></script>
+<script src="online.js?v=46"></script>
+<script src="kit.js?v=46"></script>
+<script src="../../js/names.js?v=46"></script>
+<script src="party.js?v=46"></script>
 <script>
 const N = Names.game('oogiri');
 document.title = N.title;
 Party.use('oogiri');
-const E = Kit.esc, PT = () => N.term('pt'), GOAL = 10;
-// 司会（えらぶ人）は答えない
-const players = S => Kit.range(S.n).filter(p => S.mode !== 'mc' || p !== S.mc);
-const toAns = S => players(S).filter(p => !S.ans[p]);
-const toVote = S => players(S).filter(p => S.vote[p] === null);
-const zabu = k => `<span class="zabu">${'<i></i>'.repeat(Math.min(k, 20))}</span>`;
+const E = Kit.esc;
+const MAXUP = 3; // 1人が同時にあげられる手
 function next(S) {
   const q = Party.draw(S);
-  if (!q) { S.phase = 'box'; Kit.log(S, 'お題箱がからっぽ。お題を入れてね'); return; }
-  S.round++;
-  S.mc = S.mode === 'mc' ? (S.round - 1) % S.n : null;
-  S.q = q; S.phase = 'ans'; S.ans = Array(S.n).fill(null); S.vote = Array(S.n).fill(null); S.give = Array(S.n).fill(0);
-  S.order = []; S.re = [0, 0, 0, 0];
+  if (!q) { S.ph = 'draw'; Kit.log(S, '案箱のお題がなくなった'); return; }
+  S.q = q; S.ph = 'play'; S.hands = []; S.cur = null; S.done = []; S.re = [0, 0, 0, 0]; S.round++;
 }
-function finish(S) {
-  // 投票なら1票が1枚。司会なら司会がくばったぶん
-  const got = Array(S.n).fill(0);
-  if (S.mode === 'mc') Kit.range(S.n).forEach(p => { got[p] = S.give[p]; });
-  else S.vote.forEach(v => { if (v !== null) got[v]++; });
-  got.forEach((g, p) => { S.score[p] = Math.max(0, S.score[p] + g); });
-  S.got = got; S.phase = 'show';
-  const champ = Kit.range(S.n).filter(p => S.score[p] >= GOAL);
-  if (champ.length && S.champ === null) S.champ = champ.sort((a, b) => S.score[b] - S.score[a])[0];
-}
+const ups = (S, p) => S.hands.filter(h => h.p === p).length;
+// 1台のとき、だれが答えるか
+let localWho = 0;
 
 Kit.start({
-  id: 'oogiri', title: N.title, min: 2, max: 10, start: 3, hidden: true, free: true,
-  setup: n => ({ phase: 'box', box: Party.newBox('oogiri'), base: true, mode: n >= 3 ? 'vote' : 'mc', mc: null, q: null, ans: Array(n).fill(null), vote: Array(n).fill(null), give: Array(n).fill(0), got: null, order: [], score: Array(n).fill(0), champ: null, round: 0, re: [0, 0, 0, 0], log: [] }),
-  viewer: S => (S.phase === 'ans' ? toAns(S)[0] ?? null : S.phase === 'vote' ? toVote(S)[0] ?? null : S.phase === 'mc' ? S.mc : null),
-  actor: S => (S.phase === 'ans' ? toAns(S) : S.phase === 'vote' ? toVote(S) : S.phase === 'mc' ? S.mc : Kit.range(S.n)),
+  id: 'oogiri', title: N.title, min: 2, max: 10, start: 3, free: true,
+  setup: n => Party.base(n, { q: null, hands: [], cur: null, done: [], round: 0, seq: 0 }),
+  actor: S => Kit.range(S.n),
   move(S, p, a) {
-    if (Party.boxMove(S, p, a)) return;
-    if (a.t === 'mode' && S.phase === 'box' && (p === 0 || !Online.active)) { S.mode = a.v === 1 ? 'mc' : 'vote'; if (S.n < 3) S.mode = 'mc'; return; }
-    if (a.t === 'draw' && (S.phase === 'box' || S.phase === 'show')) { next(S); return; }
-    if (a.t === 'skip' && S.phase === 'ans' && S.ans.every(x => !x)) { S.round--; next(S); return; }
-    if (a.t === 'ans' && S.phase === 'ans' && !S.ans[p] && players(S).includes(p)) {
-      const x = Party.clean(a.x, 1, 60);
-      if (!x) return;
-      S.ans[p] = x;
-      if (!toAns(S).length) {
-        S.order = Kit.shuffle(players(S).slice());
-        S.phase = S.mode === 'mc' ? 'mc' : 'vote';
-      }
+    if (Party.boxMove(S, p, a) || Party.lobbyMove(S, p, a)) return;
+    if (a.t === 'go' && S.ph === 'lobby' && Party.boss(p) && S.mc !== null && Party.players(S).length >= 1 && Party.left(S)) { S.ph = 'draw'; return; }
+    if (a.t === 'lobby' && Party.boss(p)) { S.ph = 'lobby'; return; }
+    if (a.t === 'ans' && S.ph === 'play' && Party.players(S).includes(p) && ups(S, p) < MAXUP) {
+      const x = Party.cleanAny(a.x, S.q.r ? 2 : 1, 60);
+      if (!x || (!x[0].txt && !x[0].img)) return;
+      S.hands.push({ id: ++S.seq, p, x });
       return;
     }
-    // 投票：自分の答えには入れられない（だれの答えかは、結果が出るまでかくしておく）
-    if (a.t === 'vote' && S.phase === 'vote' && S.vote[p] === null && players(S).includes(p)) {
-      const q = S.order[a.v];
-      if (q === undefined || q === p) return;
-      S.vote[p] = q;
-      if (!toVote(S).length) finish(S);
+    if (a.t === 'down' && S.ph === 'play') { const i = S.hands.findIndex(h => h.id === a.v && h.p === p); if (i >= 0) S.hands.splice(i, 1); return; }
+    if (!Party.isMc(S, p)) return;
+    if (a.t === 'draw' && (S.ph === 'draw' || S.ph === 'play')) { next(S); return; }
+    if (S.ph !== 'play') return;
+    if (a.t === 'call') {
+      const i = S.hands.findIndex(h => h.id === a.v);
+      if (i < 0) return;
+      if (S.cur) S.done.unshift(S.cur);
+      S.cur = Object.assign(S.hands.splice(i, 1)[0], { said: false });
+      S.re = [0, 0, 0, 0];
       return;
     }
-    if (S.phase === 'mc' && p === S.mc) {
-      if (a.t === 'give') { const q = S.order[a.v]; if (q !== undefined) S.give[q] = Math.max(-3, Math.min(3, S.give[q] + (a.w === 1 ? 1 : -1))); return; }
-      if (a.t === 'done') { finish(S); return; }
-    }
+    if (a.t === 'ret' && S.cur) S.cur.said = true;
   },
   view(S, me) {
-    const lead = Math.max(...S.score);
-    const board = `<div class="board">${Kit.range(S.n).slice().sort((a, b) => S.score[b] - S.score[a]).map(p => `<div class="r${S.score[p] && S.score[p] === lead ? ' lead' : ''}">${Kit.who(p)} ${zabu(S.score[p])}<span class="sub">${S.score[p]}枚</span></div>`).join('')}</div>`;
-    if (S.phase === 'box') return `${Party.boxInfo(S)}
-      <div class="zone"><h2>${E(PT())}のくばり方</h2><div class="choices">
-        <button class="choice${S.mode === 'vote' ? ' on' : ''}" data-a="mode:0"${S.n < 3 ? ' disabled' : ''}>みんなで投票</button>
-        <button class="choice${S.mode === 'mc' ? ' on' : ''}" data-a="mode:1">司会がくばる（司会は毎回交代）</button></div>
-        <p class="sub">${S.mode === 'mc' ? `司会は答えずに、おもしろい答えに${E(PT())}をあげたり、取ったりする` : `いちばんおもしろいと思った答えに1票。1票で${E(PT())}1枚`}。${GOAL}枚たまったら優勝</p></div>
-      ${S.round ? board : ''}
-      <div class="pkacts"><button class="btn on big" data-a="draw"${Party.left(S) ? '' : ' disabled'}>お題をひく</button></div>
-      <ul class="klog">${(S.log || []).slice(-3).map(t => `<li>${E(t)}</li>`).join('')}</ul>`;
-    const q = `<div class="pkq"><small>${S.round}問目${S.mode === 'mc' ? `　司会：${E(Kit.name(S.mc))}` : ''}</small><b>${E(S.q.t)}</b>${S.q.by ? `<span class="by">${E(S.q.by)} のお題</span>` : ''}</div>`;
-    if (S.phase === 'ans') return `${q}${Party.chips(S, p => !!S.ans[p], players(S))}
-      ${S.ans.every(x => !x) ? '<div class="pkacts"><button class="btn" data-a="skip">お題をかえる</button></div>' : ''}${board}`;
-    if (S.phase === 'vote') {
-      const can = me !== null && S.vote[me] === null && players(S).includes(me);
-      return `${q}<p class="say">${can ? 'いちばんおもしろいのはどれ？（自分のには入れられない）' : '投票を待ってる…'}</p>
-        <div class="pkgrid">${S.order.map((p, i) => `<button class="pkcard" data-a="vote:${i}"${!can || p === me ? ' disabled' : ''}>${Party.ans(S.ans[p][0], 'big')}</button>`).join('')}</div>
-        ${Party.chips(S, p => S.vote[p] !== null, players(S))}`;
+    if (S.ph === 'lobby') {
+      const need = Party.boxNeed(S, null, N.title) || (!Party.players(S).length && S.mc !== null ? '答える人がいないよ' : '');
+      return Party.lobby(S, { need, info: Party.boxInfo(S) });
     }
-    if (S.phase === 'mc') {
-      const can = me === null ? !Online.active : me === S.mc;
-      return `${q}<p class="say">${can ? `${E(PT())}をくばってね（−3〜+3）` : `司会の ${E(Kit.name(S.mc))} が${E(PT())}をくばってる…`}</p>
-        <div class="pkgrid">${S.order.map((p, i) => `<div class="pkcard">${Party.ans(S.ans[p][0], 'big')}
-          <div class="who"><b>${S.give[p] > 0 ? '+' : ''}${S.give[p]}枚</b>${can ? `<span class="mc"><button class="choice" data-a="give:${i}:0">−</button><button class="choice" data-a="give:${i}:1">＋</button></span>` : ''}</div></div>`).join('')}</div>
-        ${can ? '<div class="pkacts"><button class="btn on" data-a="done">くばり終わった</button></div>' : ''}`;
-    }
-    const top = Math.max(...S.got);
-    return `${q}
-      ${S.champ !== null ? `<div class="pkres ok">${E(Kit.name(S.champ))} が${GOAL}枚たまって優勝！</div>` : ''}
-      <div class="pkgrid">${S.order.map(p => `<div class="pkcard${S.got[p] && S.got[p] === top ? ' win' : ''}"><div class="who">${Party.face(p, 22)}${E(Kit.name(p))}<span class="pts">${S.got[p] > 0 ? '+' : ''}${S.got[p]}枚</span></div>${Party.ans(S.ans[p][0], 'big')}</div>`).join('')}</div>
-      ${Party.reacts(S)}${board}
-      <div class="pkacts"><button class="btn on big" data-a="draw">つぎのお題</button></div>`;
+    const mcHere = Party.isMc(S, me ?? S.mc);
+    const mc = `<span class="pkscore"><span>司会 ${Party.face(S.mc, 18)} <b>${E(Kit.name(S.mc))}</b></span></span>`;
+    if (S.ph === 'draw') return `${Party.boxInfo(S)}${mc}
+      ${mcHere ? `<div class="pkacts"><button class="btn on big" data-a="draw"${Party.left(S) ? '' : ' disabled'}>お題をひく</button></div>` : `<p class="say">${E(Kit.name(S.mc))}がお題をひくのを待ってね</p>`}`;
+    const q = `<div class="pkq"><small>${S.round}問目のお題</small><b>${E(S.q.t)}</b>${S.q.r ? `<span class="ret">答えのあと、司会が「${E(S.q.r)}」</span>` : ''}${S.q.by ? `<span class="by">${E(S.q.by)} の案</span>` : ''}</div>`;
+    const card = (h, big) => `<div class="pkcard oo${big ? ' now' : ''}"><div class="who">${Party.face(h.p, big ? 30 : 22)}${E(Kit.name(h.p))}</div>
+      ${Party.ans(h.x[0], big ? 'big' : '')}
+      ${S.q.r && h.said ? `<div class="oret">司会「${E(S.q.r)}」</div>${h.x[1] && (h.x[1].txt || h.x[1].img) ? Party.ans(h.x[1], big ? 'big' : '') : ''}` : ''}</div>`;
+    const cur = S.cur ? `${card(S.cur, true)}
+      ${mcHere && S.q.r && !S.cur.said ? `<div class="pkacts"><button class="btn on big" data-a="ret">「${E(S.q.r)}」</button></div>` : ''}${Party.reacts(S)}`
+      : `<p class="say">${S.hands.length ? '司会が指名するよ' : '答えを書いて手をあげよう'}</p>`;
+    // 手をあげている人（答えは指名されるまで見えない）
+    const hands = `<div class="zone"><h2 class="ohead">手をあげている人 ${S.hands.length ? `<b>${S.hands.length}</b>` : ''}</h2>
+      ${S.hands.length ? `<div class="pkpick">${S.hands.map(h => `<button class="pkwho" data-a="call:${h.id}"${mcHere ? '' : ' disabled'}>${Party.face(h.p, 30)}<span>${E(Kit.name(h.p))}</span></button>`).join('')}</div>` : '<p class="sub">まだだれも</p>'}
+      ${mcHere && S.hands.length ? '<p class="sub">押した人を指名する</p>' : ''}
+      ${me !== null && ups(S, me) ? `<div class="row">${S.hands.filter(h => h.p === me).map((h, i) => `<button class="btn" data-a="down:${h.id}">${ups(S, me) > 1 ? i + 1 + 'つめの' : ''}手をさげる</button>`).join('')}</div>` : ''}</div>`;
+    return `${q}${cur}${hands}
+      ${S.done.length ? `<div class="zone"><h2 class="ohead">これまでの答え</h2><div class="pkgrid">${S.done.map(h => card(h, false)).join('')}</div></div>` : ''}
+      ${mc}
+      ${mcHere ? `<div class="pkacts"><button class="btn" data-a="draw"${Party.left(S) ? '' : ' disabled'}>つぎのお題</button>${Party.left(S) ? '' : '<button class="btn" data-a="refill">出たお題をもう一度使う</button>'}</div>` : ''}
+      ${Party.boss(me ?? 0) ? '<div class="pkacts"><button class="btn" data-a="lobby">司会を決めなおす</button></div>' : ''}`;
   },
-  status: S => S.phase === 'box' ? 'お題を入れて、ひいてね' : S.phase === 'ans' ? `答えを書いてね（のこり ${toAns(S).length}人）` : S.phase === 'vote' ? `投票中（のこり ${toVote(S).length}人）` : S.phase === 'mc' ? '司会がえらんでる' : '結果',
+  status: S => S.ph === 'lobby' ? '司会を決めてはじめよう' : S.ph === 'draw' ? '司会がお題をひく' : '思いついたら手をあげる',
   after(S) {
-    const me = Kit.me();
-    if (S.phase === 'ans' && me !== null && !S.ans[me] && players(S).includes(me)) Party.show(Party.answer({ key: S.round + ':' + me, title: `${E(Kit.name(me))}の答え`, fields: [{ max: 60, pad: [320, 240], ph: 'おもしろい答えを書こう' }] }));
-    else Party.show(S.phase === 'box' || S.phase === 'show' ? Party.addForm({ id: 'oogiri', open: S.phase === 'box', ph: '例）こんな遊園地はいやだ。どんな遊園地？' }) : null);
+    Party.sendMine(S);
+    const me = Kit.me(), local = !Online.active;
+    const list = Party.players(S);
+    if (S.ph === 'play' && (local || (me !== null && list.includes(me)))) {
+      if (local && !list.includes(localWho)) localWho = list[0];
+      const fields = [{ label: local ? '' : '答え', max: 60, pad: [320, 240], ph: '答え' }];
+      if (S.q.r) fields.push({ label: `司会の「${E(S.q.r)}」のあとに言うこと（なくてもいい）`, max: 40, ph: 'なくてもいい', empty: true, pen: false });
+      Party.show(Party.answer({
+        key: S.gid + S.round + ':' + (local ? 'l' + list.join() : me), keep: true, send: '手をあげる',
+        title: local ? `<span class="owho">${list.map(p => `<button class="choice${p === localWho ? ' on' : ''}" data-w="${p}">${E(Kit.name(p))}</button>`).join('')}</span>` : '答えを書いて手をあげる',
+        fields, who: local ? () => localWho : null,
+        note: `答えは司会に指名されるまでだれにも見えないよ。1人${MAXUP}つまで手をあげておける`,
+      }));
+    } else Party.show(null);
   },
   rules: [
-    'お題箱にお題を入れて、ランダムにひく。いちど出たお題はもう出ない',
-    'お題を見て、おもしろい答えを書く（絵でもいい）',
-    '「みんなで投票」：だれの答えかかくしたまま、いちばんおもしろい答えに1票。1票が{pt}1枚'.replace('{pt}', E(PT())),
-    '「司会がくばる」：司会は毎回交代。司会は答えずに、{pt}をあげたり取ったりする'.replace(/\{pt\}/g, E(PT())),
-    `${GOAL}枚たまったら優勝。そのまま続けてもいい`,
+    'はじめる前に、司会を選ぶかランダムで決める。司会も答えることにもできる',
+    '司会が「案箱」に入れたお題からランダムにひく（かぶらない）。オンラインなら、みんなの案箱から出る',
+    '思いついたら答えを書いて手をあげる。司会が手をあげた人を指名すると、答えがみんなに出る',
+    'お題に「司会の返し」が入っていたら、答えのあと司会がそれを言う。返しのあとのひとことも書いておける',
+    '点数はない。おもしろかったらリアクションを押そう',
+    '1台で遊ぶときは、答える人の名前を選んでから手をあげる',
   ],
+});
+// 1台のとき、答える人を選ぶ
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-w]');
+  if (!b) return;
+  localWho = +b.dataset.w;
+  document.querySelectorAll('[data-w]').forEach(x => x.classList.toggle('on', x === b));
 });
 </script>
 </body>

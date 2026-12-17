@@ -8,9 +8,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ゲーム部屋">
 <title>ゲーム部屋</title>
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="kit.css">
-<link rel="stylesheet" href="party.css">
+<link rel="stylesheet" href="style.css?v=46">
+<link rel="stylesheet" href="kit.css?v=46">
+<link rel="stylesheet" href="party.css?v=46">
 <style>
   :root, :root:not([data-theme="light"]) { --felt: #1f3f8f; --felt2: #152c66; --gold: #ffd34d; }
   body { background: radial-gradient(circle at 50% 0%, #3a63c9, #0f1f4a 75%); }
@@ -21,108 +21,148 @@
   .slot .pkans img { height: 100%; width: auto; }
   .slot .n { font-size: 11px; color: var(--sub); }
   .slot .who { font-size: 11px; display: flex; align-items: center; gap: 3px; max-width: 72px; overflow: hidden; white-space: nowrap; }
-  .myslots { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 8px 0; }
-  .myslots span { width: 40px; height: 40px; border-radius: 8px; border: 2px dashed rgba(255,255,255,.35); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: var(--sub); }
-  .myslots span.me { border-style: solid; border-color: var(--gold); color: var(--gold); font-weight: 800; }
-  .answer { text-align: center; font-size: 15px; }
-  .answer b { font-size: 24px; letter-spacing: .1em; }
+  .slot .pkans.pass span { font-size: 15px; opacity: .6; }
+  .slot .pkans.hide { background: rgba(255,255,255,.15); color: inherit; }
+  .ord { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+  .ord .o { display: inline-flex; align-items: center; gap: 4px; background: rgba(0,0,0,.18); border-radius: 999px; padding: 3px 6px 3px 4px; font-size: 13px; }
+  .ord .o b { min-width: 1.2em; text-align: center; }
+  .ord .o button { padding: 0 6px; font-size: 12px; }
+  .genres { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0; }
+  .myturn { text-align: center; font-size: 18px; font-weight: 800; margin: 8px 0; }
 </style>
 </head>
 <body>
-<script src="../../js/kh-bridge.js"></script>
-<script src="../../js/data/odai.js"></script>
-<script src="online.js"></script>
-<script src="kit.js"></script>
-<script src="../../js/names.js"></script>
-<script src="party.js"></script>
+<script src="../../js/kh-bridge.js?v=46"></script>
+<script src="../../js/data/odai.js?v=46"></script>
+<script src="online.js?v=46"></script>
+<script src="kit.js?v=46"></script>
+<script src="../../js/names.js?v=46"></script>
+<script src="party.js?v=46"></script>
 <script>
 const N = Names.game('hitomoji');
 document.title = N.title;
 Party.use('hitomoji');
 const E = Kit.esc;
-const chars = s => Array.from(Party.norm(s));
-// 何文字目をだれが書くか。答えがわかっていれば答えの文字数、なければ人数ぶん
-function deal(S) {
-  const L = S.q.a ? Math.max(1, Math.min(12, chars(S.q.a).length)) : S.n;
-  const start = (S.round - 1) % S.n;
-  S.who = Kit.range(L).map(i => (start + i) % S.n);
-  S.ans = Array(S.n).fill(null);
+// 答える順番（司会が答えないときは司会をのぞく）
+function order(S) {
+  const pl = Party.players(S);
+  return S.order.filter(p => pl.includes(p)).concat(pl.filter(p => !S.order.includes(p)));
 }
-const slotsOf = (S, p) => S.who.map((q, i) => (q === p ? i : -1)).filter(i => i >= 0);
-const writers = S => Kit.range(S.n).filter(p => slotsOf(S, p).length);
-const left = S => writers(S).filter(p => !S.ans[p]);
-const word = S => S.who.map((p, i) => { const k = slotsOf(S, p).indexOf(i); const x = S.ans[p] && S.ans[p][k]; return x && x.txt ? x.txt : '？'; }).join('');
-function next(S) {
-  const q = Party.draw(S);
-  if (!q) { S.phase = 'box'; Kit.log(S, 'お題箱がからっぽ。お題を入れてね'); return; }
-  S.round++; S.q = q; S.phase = 'ans'; S.judge = null; S.re = [0, 0, 0, 0];
-  deal(S);
-}
+const left = S => order(S).filter(p => !S.ans[p]);
+const hasAns = x => !!x.a;
+const genres = S => [...new Set(S.box.filter(x => !x.u && hasAns(x)).map(x => x.s || 'そのほか'))];
+const joined = S => order(S).map(p => S.ans[p] && S.ans[p].txt).filter(Boolean).join('');
+const chars = t => Array.from(String(t || ''));
 
 Kit.start({
   id: 'hitomoji', title: N.title, min: 2, max: 10, start: 4, hidden: true, free: true,
-  setup: n => ({ phase: 'box', box: Party.newBox('hitomoji'), base: true, q: null, who: [], ans: Array(n).fill(null), judge: null, ok: 0, tries: 0, round: 0, re: [0, 0, 0, 0], log: [] }),
-  viewer: S => (S.phase === 'ans' ? left(S)[0] ?? null : null),
-  actor: S => (S.phase === 'ans' ? left(S) : Kit.range(S.n)),
+  setup: n => Party.base(n, { order: Kit.range(n), g: '', q: null, ans: Array(n).fill(null), flip: 0, judge: null, ok: 0, tries: 0, round: 0 }),
+  viewer: S => (S.ph === 'ans' ? left(S)[0] ?? null : null),
+  actor: S => Kit.range(S.n),
   move(S, p, a) {
-    if (Party.boxMove(S, p, a)) return;
-    if (a.t === 'draw' && (S.phase === 'box' || S.phase === 'show')) { next(S); return; }
-    if (a.t === 'skip' && S.phase === 'ans' && S.ans.every(x => !x)) { S.round--; next(S); return; }
-    if (a.t === 'ans' && S.phase === 'ans' && !S.ans[p] && slotsOf(S, p).length) {
-      const x = Party.clean(a.x, slotsOf(S, p).length, 3);
+    if (Party.boxMove(S, p, a) || Party.lobbyMove(S, p, a)) return;
+    if (S.ph === 'lobby' && Party.boss(p)) {
+      if (a.t === 'ord') { S.order = Kit.shuffle(order(S)); return; }
+      if (a.t === 'up') { const o = order(S), i = o.indexOf(a.v); if (i > 0) { [o[i - 1], o[i]] = [o[i], o[i - 1]]; S.order = o; } return; }
+      if (a.t === 'go' && S.mc !== null && order(S).length >= 2 && Party.left(S, hasAns)) { S.order = order(S); S.ph = 'genre'; return; }
+    }
+    if (a.t === 'lobby' && Party.boss(p)) { S.ph = 'lobby'; return; }
+    if (a.t === 'ans' && S.ph === 'ans' && left(S).includes(p)) {
+      const x = Party.cleanAny(a.x, 1, 10);
       if (!x) return;
-      S.ans[p] = x;
-      if (!left(S).length) {
-        S.phase = 'show'; S.tries++;
-        // 答えがあって、ぜんぶ文字ならくらべる（絵があるときはみんなで決める）
-        const allTxt = S.who.every((q, i) => { const k = slotsOf(S, q).indexOf(i); return !S.ans[q][k].img; });
-        if (S.q.a && allTxt) { S.judge = Party.norm(word(S)) === Party.norm(S.q.a) ? 'ok' : 'ng'; if (S.judge === 'ok') S.ok++; }
+      const last = order(S).indexOf(p) === order(S).length - 1;
+      // 1人1文字。最後の人だけ、のこりをまとめて書ける。空ならパス
+      S.ans[p] = { txt: chars(x[0].txt.replace(/\s/g, '')).slice(0, last ? 10 : 1).join('') };
+      if (!left(S).length) { S.ph = 'flip'; S.flip = 0; }
+      return;
+    }
+    if (!Party.isMc(S, p)) return;
+    if (a.t === 'genre' && (S.ph === 'genre' || S.ph === 'show')) {
+      const gs = genres(S), g = a.v === -1 ? '' : gs[a.v];
+      if (g === undefined) return;
+      const q = Party.draw(S, x => hasAns(x) && (!g || (x.s || 'そのほか') === g));
+      if (!q) { S.ph = 'genre'; return; }
+      S.g = q.s || 'そのほか'; S.q = q; S.ph = 'ans'; S.ans = Array(S.n).fill(null); S.judge = null; S.flip = 0; S.re = [0, 0, 0, 0]; S.round++;
+      return;
+    }
+    if (a.t === 'pick' && S.ph === 'show') { S.ph = 'genre'; return; }
+    if (a.t === 'skip' && S.ph === 'ans' && S.ans.every(x => !x)) { S.ph = 'genre'; S.q.u = false; S.round--; return; }
+    if (a.t === 'flip' && S.ph === 'flip') {
+      S.flip++;
+      if (S.flip >= order(S).length) {
+        S.ph = 'show'; S.tries++;
+        S.judge = Party.norm(joined(S)) === Party.norm(S.q.a) ? 'ok' : 'ng';
+        if (S.judge === 'ok') S.ok++;
       }
       return;
     }
-    if (a.t === 'judge' && S.phase === 'show') {
+    if (a.t === 'judge' && S.ph === 'show') {
       if (S.judge === 'ok') S.ok--;
       S.judge = a.v === 1 ? 'ok' : 'ng';
       if (S.judge === 'ok') S.ok++;
     }
   },
   view(S, me) {
-    const score = `<div class="pkscore"><span>正解 <b>${S.ok}</b> / ${S.tries} 問</span></div>`;
-    if (S.phase === 'box') return `${Party.boxInfo(S)}${score}
-      <div class="pkacts"><button class="btn on big" data-a="draw"${Party.left(S) ? '' : ' disabled'}>お題をひく</button></div>
-      <ul class="klog">${(S.log || []).slice(-3).map(t => `<li>${E(t)}</li>`).join('')}</ul>`;
-    const L = S.who.length;
-    const q = `<div class="pkq"><small>${S.round}問目　${L}文字で答える</small><b>${E(S.q.t)}</b>${S.q.by ? `<span class="by">${E(S.q.by)} のお題</span>` : ''}</div>`;
-    if (S.phase === 'ans') {
-      const mine = me !== null ? slotsOf(S, me) : [];
-      return `${q}${mine.length ? `<div class="myslots">${S.who.map((p, i) => `<span class="${mine.includes(i) ? 'me' : ''}">${i + 1}</span>`).join('')}</div>` : ''}
-        <p class="say">ほかの人と相談しないで、自分の番の文字だけ書いてね</p>
-        ${Party.chips(S, p => !!S.ans[p], writers(S))}
-        ${S.ans.every(x => !x) ? '<div class="pkacts"><button class="btn" data-a="skip">お題をかえる</button></div>' : ''}`;
+    if (S.ph === 'lobby') {
+      const o = order(S), boss = Party.boss(me ?? 0);
+      const need = Party.boxNeed(S, hasAns, N.title, '答えの入った問題') || (S.mc !== null && o.length < 2 ? '答える人が2人以上いないとできないよ' : '');
+      const info = `<div class="zone"><h2 class="ohead">答える順番</h2>
+        <div class="ord">${o.map((p, i) => `<span class="o"><b>${i + 1}</b>${Party.face(p, 20)}${E(Kit.name(p))}${boss && i ? `<button class="btn" data-a="up:${p}" aria-label="前へ">↑</button>` : ''}</span>`).join('')}</div>
+        ${boss ? '<div class="row"><button class="btn" data-a="ord">順番をランダムにする</button></div>' : ''}</div>${Party.boxInfo(S, hasAns, '問')}`;
+      return Party.lobby(S, { need, info });
     }
-    return `${q}
-      <div class="line">${S.who.map((p, i) => { const k = slotsOf(S, p).indexOf(i); return `<div class="slot"><span class="n">${i + 1}</span>${Party.ans(S.ans[p][k])}<span class="who">${Kit.face(p, 14)}${E(Kit.name(p))}</span></div>`; }).join('')}</div>
-      ${S.q.a ? `<p class="answer">正解は <b>${E(S.q.a)}</b></p>` : ''}
-      ${S.judge === 'ok' ? '<div class="pkres ok">正解！</div>' : S.judge === 'ng' ? '<div class="pkres ng">ざんねん…</div>' : '<div class="pkres">合ってる？</div>'}
-      <div class="pkacts"><button class="btn${S.judge === 'ok' ? ' on' : ''}" data-a="judge:1">正解にする</button><button class="btn${S.judge === 'ng' ? ' on' : ''}" data-a="judge:0">不正解にする</button></div>
+    const mcHere = Party.isMc(S, me ?? S.mc), o = order(S);
+    const score = `<div class="pkscore"><span>司会 ${Party.face(S.mc, 18)} <b>${E(Kit.name(S.mc))}</b></span><span>正解 <b>${S.ok}</b> / ${S.tries} 問</span></div>`;
+    if (S.ph === 'genre') {
+      const gs = genres(S);
+      return `${Party.boxInfo(S, hasAns, '問')}
+        ${mcHere ? (gs.length ? `<p class="say">ジャンルを選んでね</p><div class="genres">${gs.map((g, i) => `<button class="btn" data-a="genre:${i}">${E(g)}</button>`).join('')}<button class="btn on" data-a="genre:-1">おまかせ</button></div>`
+          : '<div class="pkacts"><button class="btn" data-a="refill">出た問題をもう一度使う</button></div>')
+          : `<p class="say">${E(Kit.name(S.mc))}がジャンルを選んでるよ</p>`}${score}
+        ${Party.boss(me ?? 0) ? '<div class="pkacts"><button class="btn" data-a="lobby">司会と順番を決めなおす</button></div>' : ''}`;
+    }
+    const q = `<div class="pkq"><small>${S.round}問目　${E(S.g)}</small><b>${E(S.q.t)}</b>${S.q.by ? `<span class="by">${E(S.q.by)} の案</span>` : ''}</div>`;
+    const slot = (p, i) => {
+      const open = S.ph === 'show' || (S.ph === 'flip' && i < S.flip), x = S.ans[p];
+      const face = !x ? '<div class="pkans empty">…</div>'
+        : !open ? '<div class="pkans hide"><span>？</span></div>'
+        : x.txt ? `<div class="pkans"><span>${E(x.txt)}</span></div>` : '<div class="pkans pass"><span>パス</span></div>';
+      return `<div class="slot"><span class="n">${i + 1}</span>${face}<span class="who">${Party.face(p, 16)}${E(Kit.name(p))}</span></div>`;
+    };
+    const line = `<div class="line">${o.map(slot).join('')}</div>`;
+    if (S.ph === 'ans') return `${q}${line}
+      ${me !== null && o.includes(me) && !S.ans[me] ? `<p class="myturn">あなたは ${o.indexOf(me) + 1} 文字目</p>` : ''}
+      <p class="say">相談しないで、自分の番の1文字だけ書こう</p>
+      ${mcHere && S.ans.every(x => !x) ? '<div class="pkacts"><button class="btn" data-a="skip">問題をえらびなおす</button></div>' : ''}${score}`;
+    if (S.ph === 'flip') return `${q}${line}
+      ${mcHere ? `<div class="pkacts"><button class="btn on big" data-a="flip">${S.flip + 1}文字目をめくる</button></div>` : '<p class="say">司会がめくるよ</p>'}${score}`;
+    return `${q}${line}
+      <div class="pkres ${S.judge}">${S.judge === 'ok' ? '正解！' : '不正解…'}</div>
+      <p class="say">みんなの答え「<b>${E(joined(S)) || '（ぜんぶパス）'}</b>」　正解「<b>${E(S.q.a)}</b>」</p>
+      ${mcHere ? `<div class="pkacts"><button class="btn${S.judge === 'ok' ? ' on' : ''}" data-a="judge:1">正解にする</button><button class="btn${S.judge === 'ng' ? ' on' : ''}" data-a="judge:0">不正解にする</button></div>` : ''}
       ${Party.reacts(S)}${score}
-      <div class="pkacts"><button class="btn on big" data-a="draw">つぎのお題</button></div>`;
+      ${mcHere ? '<div class="pkacts"><button class="btn on big" data-a="pick">つぎの問題</button></div>' : ''}`;
   },
-  status: S => S.phase === 'box' ? 'お題を入れて、ひいてね' : S.phase === 'ans' ? `のこり ${left(S).length}人` : 'みんなでつなげると…',
+  status: S => S.ph === 'lobby' ? '司会と答える順番を決めてはじめよう' : S.ph === 'genre' ? '司会がジャンルを選ぶ' : S.ph === 'ans' ? `のこり ${left(S).length}人` : S.ph === 'flip' ? '1文字ずつめくる' : '答えあわせ',
   after(S) {
-    const me = Kit.me();
-    if (S.phase === 'ans' && me !== null && !S.ans[me] && slotsOf(S, me).length) {
-      const mine = slotsOf(S, me);
-      Party.show(Party.answer({ key: S.round + ':' + me, title: `${E(Kit.name(me))}は ${mine.map(i => i + 1).join('・')}文字目`,
-        fields: mine.map(i => ({ label: `${i + 1}文字目`, max: 3, short: true, pad: [200, 200], ph: '字' })), note: '文字はひらがなでもカタカナでもいい。手書きでもOK' }));
-    } else Party.show(Party.addForm({ id: 'hitomoji', open: S.phase === 'box', ans: true, ansPh: '答え（あれば。この文字数で答えることになる）', ph: '例）日本でいちばん高い山は？' }));
+    Party.sendMine(S);
+    const me = Kit.me(), o = order(S);
+    if (S.ph === 'ans' && me !== null && left(S).includes(me)) {
+      const i = o.indexOf(me), last = i === o.length - 1;
+      Party.show(Party.answer({
+        key: S.gid + S.round + ':' + me, title: `${E(Kit.name(me))}は ${i + 1} 文字目`,
+        fields: [{ max: last ? 10 : 1, short: !last, pen: false, empty: true, ph: last ? 'のこり' : '1字' }],
+        note: last ? '最後の人は、答えが人数より長いとき、のこりの文字をまとめて書いていい。空のまま出すとパス' : '空のまま出すとパス（答えが人数より短そうなときなど）',
+      }));
+    } else Party.show(null);
   },
   rules: [
-    'お題箱にお題を入れて、ランダムにひく。お題には答えもいっしょに入れられる',
-    '答えの文字数だけ、1人1文字ずつ書く（人が足りないときは、1人で何文字か書く）',
-    '自分が何文字目かだけわかる。ほかの人と相談しないで書く',
-    '答えが入っているお題は、つなげた答えが合っているか自動でくらべる。答えがないお題は、みんなで決める',
-    '近くで遊ぶときは1台を回して、1人ずつ書く',
+    'はじめる前に、司会と答える順番を決める（ランダムでもいい）。司会も答えることにもできる',
+    '問題と答えは、遊ぶ人がホームの「案箱」に自分たちで入れる。オンラインなら、みんなの案箱から出る',
+    '司会がジャンルを選ぶと、そのジャンルの問題がかぶらずに出る',
+    '答える人は、相談しないで、自分の番の1文字だけ書く。答えが人数より短そうならパスしていい',
+    '答えが人数より長いときは、最後の人がのこりをまとめて書く',
+    '司会が1文字ずつめくって、つなげて正解なら成功。みんなで全問正解をめざす',
   ],
 });
 </script>

@@ -1,25 +1,39 @@
 // お題でワイワイするゲームの共通部品。kit.js のあとに読む。
 //
-//   お題箱   Party.newBox(id) / Party.boxMove(S, p, a) / Party.draw(S, 条件) / Party.left(S, 条件)
-//            みんなでお題を入れて、そこからランダムにひく。いちど出たお題は、箱がからになるまで出ない。
-//            最初から入っているお題（js/data/odai.js）と、ホームの「お題箱」で自分が入れたお題も使える。
-//   答える欄 Party.answer({...}) / Party.addForm({...}) を Party.show() にわたす
+//   司会決め Party.lobbyMove(S, p, a) / Party.lobby(S, {...})
+//            ゲームの前に司会（先生）を選ぶか、ランダムで決める。司会も答えるかどうかも選べる。
+//   案箱     Party.newBox(id) / Party.draw(S, 条件) / Party.left(S, 条件)
+//            ホームの「案箱」に入れた案を、遊ぶ人みんなのぶん集めて、かぶらずにひく。
+//            オンラインのときは、入った人の案箱も自動で部屋に入る。
+//   イラスト Party.ills(S) / Party.img(キー)   案箱のイラスト箱の絵を、みんなのぶん集める
+//   答える欄 Party.answer({...}) を Party.show() にわたす
 //            #game の外に置くので、ほかの人が操作して画面が書きかわっても、書きかけが消えない。
-//            文字でも、手描きの絵でも答えられる。
 //   見た目   Party.face(p) アバター（なければアイコン） / Party.ans(x) 答え / Party.reacts(S)
 const Party = (() => {
   const P = {};
   const esc = t => Kit.esc(t);
   const IMG = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/;
   const MAXIMG = 90000;
+  let game = { id: '', ill: false };
+  // id: ゲームのid、ill: イラスト箱を使うか
+  P.use = (id, o = {}) => { game = { id, ill: !!o.ill }; };
 
-  /* ---------- お題箱 ---------- */
-  // 1つのお題 = { t: お題, a: 答え, s: 教科, by: 入れた人, src: 'base' | 'mine' | 'add', u: もう出た }
-  P.item = (o, by, src) => {
+  /* ---------- だれが何をしていいか ---------- */
+  // 部屋を作った人（1台なら誰でも）
+  P.boss = p => !Online.active || p === 0;
+  // 司会（1台なら誰でも）
+  P.isMc = (S, p) => !Online.active || p === S.mc;
+  // 答える人
+  P.players = S => Kit.range(S.n).filter(p => p !== S.mc || S.mcAns);
+
+  /* ---------- 案箱 ---------- */
+  // 1つの案 = { t: お題・問題, a: 答え, s: 教科・ジャンル, r: 司会の返し, by: 入れた人, u: もう出た }
+  P.item = (o, by) => {
     if (!o || typeof o !== 'object') return null;
     const t = String(o.theme ?? o.t ?? '').trim().slice(0, 80);
     if (!t) return null;
-    return { t, a: String(o.ans ?? o.a ?? '').trim().slice(0, 30), s: String(o.sub ?? o.s ?? '').trim().slice(0, 8), by: String(by || '').slice(0, 12), src, u: false };
+    const cut = (v, n) => String(v ?? '').trim().slice(0, n);
+    return { t, a: cut(o.ans ?? o.a, 40), s: cut(o.sub ?? o.s, 10), r: cut(o.ret ?? o.r, 30), by: cut(by, 12), u: false };
   };
   function put(box, items) {
     let n = 0;
@@ -30,53 +44,113 @@ const Party = (() => {
     return n;
   }
   P.mine = id => (window.KH && KH.odaiMine ? KH.odaiMine(id) : []);
+  const myName = () => { const me = window.KH && KH.me(); return me ? me.name : ''; };
   P.newBox = id => {
-    const box = [], me = window.KH && KH.me();
-    put(box, P.mine(id).map(o => P.item(o, me ? me.name : '', 'mine')));
-    put(box, ((window.ODAI && window.ODAI[id]) || []).map(o => P.item(o, '', 'base')));
+    const box = [];
+    put(box, P.mine(id).map(o => P.item(o, myName())));
+    put(box, ((window.ODAI && window.ODAI[id]) || []).map(o => P.item(o, '')));
     return box;
   };
-  const usable = (S, x, ok) => !x.u && (S.base !== false || x.src !== 'base') && (!ok || ok(x));
-  P.left = (S, ok) => S.box.filter(x => usable(S, x, ok)).length;
-  P.total = (S, ok) => S.box.filter(x => (S.base !== false || x.src !== 'base') && (!ok || ok(x))).length;
+  const usable = (x, ok) => !x.u && (!ok || ok(x));
+  P.left = (S, ok) => S.box.filter(x => usable(x, ok)).length;
+  P.total = (S, ok) => S.box.filter(x => !ok || ok(x)).length;
   // 〇〇 を遊んでいる人の名前に
   P.fill = (t, S) => String(t).replace(/〇〇|○○/g, () => Kit.name(Kit.rnd(S.n)));
   P.draw = (S, ok) => {
-    const list = S.box.filter(x => usable(S, x, ok));
+    const list = S.box.filter(x => usable(x, ok));
     if (!list.length) return null;
     const x = list[Kit.rnd(list.length)];
     x.u = true;
-    return { t: P.fill(x.t, S), a: x.a, s: x.s, by: x.by };
+    return { t: P.fill(x.t, S), a: x.a, s: x.s, r: x.r, by: x.by };
   };
-  const byName = p => (Online.active ? Kit.name(p) : '');
-  // お題箱の操作。あつかったら true
+  P.refill = S => S.box.forEach(x => { x.u = false; });
+
+  /* ---------- イラスト（部屋を作った人の手もとにだけ置く） ---------- */
+  const pool = {};
+  const okImg = u => typeof u === 'string' && u.length < 60000 && IMG.test(u);
+  P.illsMine = () => (window.KH && KH.illust ? KH.illust().filter(okImg).slice(0, 60) : []);
+  // 集まっている絵 [{ k, img }]（部屋を作った人だけが持っている）
+  P.illList = () => Object.keys(pool).sort().flatMap(p => pool[p].map((img, i) => ({ k: `${p}-${i}`, img })));
+  P.ills = S => Object.values(S.ic || {}).reduce((a, b) => a + b, 0);
+  // 絵をみんなに配って、キーを返す
+  P.giveImg = k => { const x = P.illList().find(o => o.k === k); if (x) Online.blob(k, x.img); return k; };
+  P.img = k => Online.blobOf(k);
+  P.imgTag = (k, cls = '') => { const u = P.img(k); return u ? `<img class="pkill ${cls}" src="${esc(u)}" alt="">` : `<span class="pkill ${cls} wait">…</span>`; };
+
+  /* ---------- 箱の操作（あつかったら true） ---------- */
+  const byName = p => (Online.active ? Kit.name(p) : myName());
   P.boxMove = (S, p, a) => {
-    if (a.t === 'odai') {
-      const it = P.item(a.x, byName(p), 'add');
-      if (it && put(S.box, [it])) Kit.log(S, `お題箱にお題が入った（${P.left(S)}こ）`);
-      return true;
-    }
     if (a.t === 'mine') {
       const list = Array.isArray(a.x) ? a.x.slice(0, 300) : [];
-      const n = put(S.box, list.map(o => P.item(o, byName(p), 'mine')));
-      Kit.log(S, `${Online.active ? Kit.name(p) + 'の' : ''}お題箱から ${n}こ入った`);
+      const n = put(S.box, list.map(o => P.item(o, byName(p))));
+      S.got = S.got || {}; S.got[p] = n;
+      if (n) Kit.log(S, `${Kit.name(p)}の案箱から ${n}こ入った`);
       return true;
     }
-    if (a.t === 'base') { if (p === 0 || !Online.active) S.base = S.base === false; return true; }
-    if (a.t === 'refill') { S.box.forEach(x => { x.u = false; }); Kit.log(S, 'お題箱のお題を、もう一度ぜんぶ使えるようにした'); return true; }
+    if (a.t === 'ills') {
+      if (!Kit.host()) return true;
+      pool[p] = (Array.isArray(a.x) ? a.x : []).filter(okImg).slice(0, 60);
+      S.ic = S.ic || {}; S.ic[p] = pool[p].length;
+      return true;
+    }
+    if (a.t === 'refill') { if (P.boss(p) || P.isMc(S, p)) { P.refill(S); Kit.log(S, '出た案を、もう一度ぜんぶ使えるようにした'); } return true; }
     if (a.t === 're') { S.re = S.re || [0, 0, 0, 0]; if (a.v >= 0 && a.v < 4) S.re[a.v]++; return true; }
     return false;
   };
-  P.boxInfo = (S, ok) => {
-    const left = P.left(S, ok), all = P.total(S, ok);
-    const base = ((window.ODAI && window.ODAI[G().id]) || []).length;
-    return `<div class="pkbox"><div class="pkbig">🎁</div><div><b>お題箱</b>　のこり <b class="pknum">${left}</b> こ <span class="sub">（ぜんぶで ${all}こ）</span>
-      ${base ? `<div class="row" style="margin-top:4px"><button class="choice${S.base !== false ? ' on' : ''}" data-a="base"${Online.active && Kit.me() !== 0 ? ' disabled' : ''}>最初から入っているお題も使う</button></div>` : ''}
-      ${!left && all ? '<div class="row" style="margin-top:4px"><button class="btn" data-a="refill">出たお題をもう一度使う</button></div>' : ''}</div></div>`;
+  // 新しいゲームの状態に入れる共通のもの
+  P.base = (n, extra) => {
+    const S = Object.assign({ ph: 'lobby', mc: null, mcAns: false, box: P.newBox(game.id), got: {}, ic: {}, gid: Math.random().toString(36).slice(2, 9), re: [0, 0, 0, 0], log: [] }, extra);
+    if (game.ill && Kit.host()) { pool[0] = P.illsMine(); S.ic = { 0: pool[0].length }; }
+    return S;
   };
-  let game = null;
-  const G = () => game || { id: '' };
-  P.use = id => { game = { id }; };
+  // 入った人は、自分の案箱とイラストを部屋に送る（ゲームごとに1回）
+  let sentGid = null;
+  P.sendMine = S => {
+    if (!Online.active || Online.watching() || !Online.me || !S.gid || sentGid === S.gid) return;
+    sentGid = S.gid;
+    const mine = P.mine(game.id);
+    if (mine.length) Kit.act({ t: 'mine', x: mine.map(o => ({ t: o.theme, a: o.ans || '', s: o.sub || '', r: o.ret || '' })) });
+    if (game.ill) Kit.act({ t: 'ills', x: P.illsMine() });
+  };
+
+  /* ---------- 司会決め ---------- */
+  P.lobbyMove = (S, p, a) => {
+    if (S.ph !== 'lobby') return false;
+    if (a.t === 'mc') { if (P.boss(p) && a.v >= 0 && a.v < S.n) S.mc = a.v; return true; }
+    if (a.t === 'mcr') { if (P.boss(p)) S.mc = Kit.rnd(S.n); return true; }
+    if (a.t === 'mca') { if (P.boss(p)) S.mcAns = !S.mcAns; return true; }
+    return false;
+  };
+  // o = { role: '司会', canAns: 司会も答えられるか, need: 'はじめられないわけ' | '', info: html }
+  P.lobby = (S, o = {}) => {
+    const role = o.role || '司会', boss = P.boss(Kit.me() ?? 0);
+    const dis = boss ? '' : ' disabled';
+    return `<div class="zone pklobby"><h2>${esc(role)}を決める</h2>
+      <div class="pkpick">${Kit.range(S.n).map(p => `<button class="pkwho${S.mc === p ? ' on' : ''}" data-a="mc:${p}"${dis}>${P.face(p, 34)}<span>${esc(Kit.name(p))}</span>${S.mc === p ? `<i>${esc(role)}</i>` : ''}</button>`).join('')}</div>
+      <div class="row"><button class="btn" data-a="mcr"${dis}>ランダムで決める</button>
+        ${o.canAns !== false ? `<button class="choice${S.mcAns ? ' on' : ''}" data-a="mca"${dis}>${esc(role)}も答える</button>` : ''}</div>
+      ${boss ? '' : `<p class="sub">${esc(role)}は部屋を作った人が決めるよ</p>`}</div>
+      ${o.info || ''}
+      ${o.need ? `<p class="pkneed">${o.need}</p>` : ''}
+      <div class="pkacts"><button class="btn on big" data-a="go"${S.mc === null || o.need || !boss ? ' disabled' : ''}>はじめる</button></div>`;
+  };
+  // 案箱が空・使いきったときのことば（なければ ''）
+  P.boxNeed = (S, ok, title, what = 'お題') => !P.total(S, ok) ? `案箱に${what}がないよ。ホームの「案箱」→「${esc(title)}」で入れてね`
+    : !P.left(S, ok) ? `案箱の${what}をぜんぶ使ったよ。「出た案をもう一度使う」でまた使える` : '';
+  // 案箱にいくつ入っているか
+  P.boxInfo = (S, ok, unit = 'こ') => {
+    const left = P.left(S, ok), all = P.total(S, ok);
+    const who = Object.keys(S.got || {}).length;
+    return `<div class="pkbox"><div><b>案箱</b>　のこり <b class="pknum">${left}</b> ${unit} <span class="sub">（ぜんぶで ${all}${unit}${Online.active ? `・${who + 1}人ぶん` : ''}）</span>
+      ${!left && all ? '<div class="row" style="margin-top:4px"><button class="btn" data-a="refill">出た案をもう一度使う</button></div>' : ''}</div></div>`;
+  };
+
+  function flash(el, t) {
+    let n = el.querySelector('.pkflash');
+    if (!n) { n = document.createElement('p'); n.className = 'pkflash'; el.querySelector('.zone').append(n); }
+    n.textContent = t; clearTimeout(n._t); n._t = setTimeout(() => { n.textContent = ''; }, 1600);
+  }
+  P.flash = flash;
 
   /* ---------- 答え ---------- */
   // 送られてきた答えをたしかめる。fields 個そろっていなければ null
@@ -87,6 +161,14 @@ const Party = (() => {
       img: o && typeof o.img === 'string' && o.img.length < MAXIMG && IMG.test(o.img) ? o.img : null,
     }));
     return out.every(x => x.txt || x.img) ? out : null;
+  };
+  // 空でもいい欄があるとき
+  P.cleanAny = (list, fields, max = 60) => {
+    if (!Array.isArray(list) || list.length !== fields) return null;
+    return list.map(o => ({
+      txt: String((o && o.txt) || '').trim().slice(0, max),
+      img: o && typeof o.img === 'string' && o.img.length < MAXIMG && IMG.test(o.img) ? o.img : null,
+    }));
   };
   P.ans = (x, cls = '') => !x ? '<div class="pkans empty">…</div>'
     : `<div class="pkans ${cls}">${x.img ? `<img src="${esc(x.img)}" alt="">` : ''}${x.txt ? `<span>${esc(x.txt)}</span>` : ''}</div>`;
@@ -128,51 +210,15 @@ const Party = (() => {
     if (spec) { const el = document.createElement('div'); panel.append(el); spec.build(el); }
   };
 
-  // お題を入れるらん
-  P.addForm = ({ open = true, ans = false, ansPh = '答え（なくてもいい）', subs = null, ph = '例）〇〇が言いそうなこと', id }) => ({
-    key: 'add:' + (open ? 1 : 0),
-    build(el) {
-      const mine = P.mine(id);
-      el.innerHTML = `<details class="zone pkadd"${open ? ' open' : ''}><summary>お題箱にお題を入れる</summary>
-        <input class="pkin" data-k="t" maxlength="60" placeholder="${esc(ph)}">
-        ${ans ? `<input class="pkin" data-k="a" maxlength="30" placeholder="${esc(ansPh)}">` : ''}
-        ${subs ? `<select class="pkin" data-k="s">${subs.map(s => `<option>${esc(s)}</option>`).join('')}</select>` : ''}
-        <div class="row"><button class="btn" data-pk="maru">〇〇 を入れる</button><button class="btn on" data-pk="put">入れる</button>
-          ${mine.length ? `<button class="btn" data-pk="mine">ホームのお題箱から入れる（${mine.length}こ）</button>` : ''}</div>
-        <p class="sub">入れたお題は、ひくまでだれにも見えないよ。〇〇 は遊んでいる人のだれかの名前になる。</p></details>`;
-      const f = k => el.querySelector(`[data-k="${k}"]`);
-      const send = () => {
-        const t = f('t').value.trim();
-        if (!t) { f('t').focus(); return; }
-        Kit.act({ t: 'odai', x: { t, a: f('a') ? f('a').value.trim() : '', s: f('s') ? f('s').value : '' } });
-        f('t').value = ''; if (f('a')) f('a').value = '';
-        flash(el, '入れたよ');
-      };
-      el.addEventListener('click', e => {
-        const b = e.target.closest('[data-pk]');
-        if (!b) return;
-        if (b.dataset.pk === 'put') send();
-        if (b.dataset.pk === 'maru') { const i = f('t'), at = i.selectionStart ?? i.value.length; i.value = (i.value.slice(0, at) + '〇〇' + i.value.slice(i.selectionEnd ?? at)).slice(0, 60); i.focus(); }
-        if (b.dataset.pk === 'mine') { Kit.act({ t: 'mine', x: mine.map(o => ({ t: o.theme, a: o.ans || '', s: o.sub || '' })) }); b.disabled = true; b.textContent = '入れたよ'; }
-      });
-      el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.pkin') && !e.isComposing) send(); });
-    },
-  });
-  function flash(el, t) {
-    let n = el.querySelector('.pkflash');
-    if (!n) { n = document.createElement('p'); n.className = 'pkflash'; el.querySelector('.zone').append(n); }
-    n.textContent = t; clearTimeout(n._t); n._t = setTimeout(() => { n.textContent = ''; }, 1600);
-  }
-
   // 答えるらん。fields = [{ label, max, pad: [幅, 高さ], ph, short }]
-  P.answer = ({ key, title = '', fields, send = 'これで出す', note = '' }) => ({
+  P.answer = ({ key, title = '', fields, send = 'これで出す', note = '', act = 'ans', keep = false, who = null }) => ({
     key: 'ans:' + key,
     build(el) {
       el.innerHTML = `<div class="zone pkform"><h2>${title}</h2>${fields.map((f, i) => `
         <div class="pkf" data-i="${i}">
           ${f.label ? `<div class="pkl">${f.label}</div>` : ''}
           <div class="row"><input class="pkin${f.short ? ' short' : ''}" data-txt maxlength="${f.max || 60}" placeholder="${esc(f.ph || '文字で答える')}">
-            <button class="btn" data-pk="pen">✎ 絵で描く</button></div>
+            ${f.pen === false ? '' : '<button class="btn" data-pk="pen">✎ 絵で描く</button>'}</div>
           <div class="pkpad" hidden></div>
         </div>`).join('')}
         <div class="row"><button class="btn on" data-pk="send">${esc(send)}</button></div>
@@ -196,9 +242,16 @@ const Party = (() => {
             return { txt, img };
           });
           const miss = out.findIndex(x => !x.txt && !x.img);
-          if (miss >= 0) { el.querySelectorAll('[data-txt]')[miss].focus(); flash(el, 'まだ書いてないところがあるよ'); return; }
-          b.disabled = true; b.textContent = '送ったよ';
-          Kit.act({ t: 'ans', x: out });
+          if (miss >= 0 && !fields[miss].empty) { el.querySelectorAll('[data-txt]')[miss].focus(); flash(el, 'まだ書いてないところがあるよ'); return; }
+          if (keep) {
+            el.querySelectorAll('[data-txt]').forEach(i => { i.value = ''; });
+            el.querySelectorAll('.pkpad').forEach(h => { h.hidden = true; h.innerHTML = ''; });
+            pads.length = 0;
+            el.querySelectorAll('[data-pk="pen"]').forEach(x => { x.textContent = '✎ 絵で描く'; });
+            flash(el, '出したよ');
+          } else { b.disabled = true; b.textContent = '送ったよ'; }
+          const w = who ? who() : undefined;
+          Kit.act(w === undefined ? { t: act, x: out } : { t: act, x: out, p: w });
         }
       });
       el.addEventListener('keydown', e => {

@@ -14,7 +14,9 @@
  *  videos   : 参考動画 [{ title, url }]
  *  path     : ゲーム本体のHTML（例 'games/xxx/index.html'）。公開ずみのゲームならそのURLでもOK。null なら「準備中」表示
  *  ownRoom  : true なら、部屋づくりはゲームの中でやる（kokohouse の部屋は使わず、すぐゲームを開く）
- *  odai     : true なら「お題箱」に出す（お題は js/data/odai.js）
+ *  odai     : true なら「案箱」に出す（最初から入れておくお題は js/data/odai.js）
+ *  box      : 案箱で入れるものの欄 [{ k: theme|sub|ans|ret|low|high, label, ph, max, need, maru, half, pick }]
+ *             'illust' なら、文字ではなくイラストを入れる「イラスト箱」になる
  *  cat      : 'party'（みんなでしゃべる） / 'board'（盤） / 'card'（カード） / 'dice'（サイコロ）
  *  roomKind : kokohouse の部屋からゲームの部屋へ入る方法
  *             'ito'（4けたの部屋ID） / 'wau'（6文字の部屋ID） / 'peer2'（2人用・オンラインはホストと2番目の人）
@@ -44,6 +46,11 @@ window.GAMES = [
     path: 'games/ito/index.html',
     ownRoom: true,
     odai: true,
+    box: [
+      { k: 'theme', label: 'お題', ph: '例）〇〇が告白するときに言いそうなこと', maru: true, need: true },
+      { k: 'low', label: '1 は…', ph: '言わなそう', max: 12, half: true },
+      { k: 'high', label: '100 は…', ph: '言いそう', max: 12, half: true },
+    ],
   },
   {
     id: 'barricade',
@@ -859,17 +866,18 @@ window.GAMES = [
     players: [2, 10],
     modes: ['near', 'online'],
     status: 'open',
-    origin: "みんなで同じ答えをめざす",
-    summary: "お題箱からひいたお題に、みんなが同じ答えを書けたら成功",
+    origin: "みんなで答えをそろえる",
+    summary: "司会が案箱からひいたお題に、みんなが同じ答えを書けたら成功。正解はない",
     rules: [
-      "お題を見て、みんなと同じになりそうな答えを書く",
-      "文字でも、絵でもいい",
+      "司会を選ぶかランダムで決める",
+      "お題を見て、みんなと同じになりそうな答えをこっそり書く",
       "みんなそろったら成功",
     ],
     videos: [],
     path: 'games/gameroom/kokoro.html',
     ownRoom: true,
     odai: true,
+    box: [{ k: 'theme', label: 'お題', ph: '例）雨の中で捨て猫を見つけた〇〇が言いそうなこと', maru: true, need: true }],
   },
   {
     id: 'oogiri',
@@ -881,17 +889,21 @@ window.GAMES = [
     players: [2, 10],
     modes: ['near', 'online'],
     status: 'open',
-    origin: "お題におもしろく答える",
-    summary: "お題箱からひいたお題に、おもしろい答えを書いて{pt}を集める",
+    origin: "手をあげて答える大喜利",
+    summary: "司会が案箱からひいたお題に、手をあげて答える。司会が指名して、決まった返しを言う",
     rules: [
-      "お題を見て、おもしろい答えを書く（絵でもいい）",
-      "みんなで投票するか、司会がくばる",
-      "{pt}が10枚たまったら優勝",
+      "司会を選ぶかランダムで決める",
+      "答えを書いて手をあげる。司会が指名する",
+      "点数はなし。笑ったらリアクション",
     ],
     videos: [],
     path: 'games/gameroom/oogiri.html',
     ownRoom: true,
     odai: true,
+    box: [
+      { k: 'theme', label: 'お題', ph: '例）レベル100の〇〇はマジで最強', maru: true, need: true },
+      { k: 'ret', label: '司会の返し（なくてもいい）', ph: '例）言うほどかな', max: 30 },
+    ],
   },
   {
     id: 'hitomoji',
@@ -903,18 +915,22 @@ window.GAMES = [
     players: [2, 10],
     modes: ['near', 'online'],
     status: 'open',
-    origin: "1人1文字ずつ答える",
-    summary: "答えを1人1文字ずつ、相談しないで書いてつなげる",
+    origin: "1人1文字で答える",
+    summary: "決めた順番で、答えを1人1文字ずつ書いてつなげる。みんなで全問正解をめざす",
     rules: [
-      "自分が何文字目かだけわかる",
-      "相談しないで、自分の文字だけ書く",
-      "つなげて正解なら成功",
+      "司会と答える順番を決める",
+      "司会がジャンルを選んで、問題を出す",
+      "相談なしで自分の1文字だけ。パスもあり",
     ],
     videos: [],
     path: 'games/gameroom/hitomoji.html',
     ownRoom: true,
     odai: true,
-    odaiAns: '答え（あれば。この文字数で答える）',
+    box: [
+      { k: 'sub', label: 'ジャンル', ph: '例）理系', max: 10, need: true, half: true, pick: true },
+      { k: 'theme', label: '問題', ph: '例）現在、店舗数がいちばん多いコンビニは？', max: 80, need: true },
+      { k: 'ans', label: '答え', ph: '例）セブンイレブン', max: 30, need: true },
+    ],
   },
   {
     id: 'kishou',
@@ -926,17 +942,18 @@ window.GAMES = [
     players: [2, 10],
     modes: ['near', 'online'],
     status: 'open',
-    origin: "4人で書く、つぎはぎの物語",
-    summary: "テーマだけ見て{k1}{k2}{k3}{k4}を別々の人が書いて、1場面ずつめくる",
+    origin: "えらんだ4枚で4コマ",
+    summary: "番号をえらんで配られたイラスト4枚で{k1}{k2}{k3}{k4}の4コマを作って、いちばんおもしろいのに投票",
     rules: [
-      "自分の場面しか見られない",
-      "文でも絵でもいい",
-      "みんな書けたら1場面ずつめくる",
+      "イラストは案箱のイラスト箱から（足りないとできない）",
+      "4枚を並べてお話を書く",
+      "自分以外に投票",
     ],
     videos: [],
     path: 'games/gameroom/kishou.html',
     ownRoom: true,
     odai: true,
+    box: 'illust',
   },
   {
     id: 'nukiuchi',
@@ -948,19 +965,22 @@ window.GAMES = [
     players: [2, 10],
     modes: ['near', 'online'],
     status: 'open',
-    origin: "先生が丸つけするテスト",
-    summary: "お題箱の問題でテスト。先生が丸つけして100点満点",
+    origin: "先生が作るテスト",
+    summary: "先生役がテストを作って、生徒が答える。先生が丸つけして、下の順位から発表",
     rules: [
-      "教科と問題数をえらぶ",
-      "先生以外が答案用紙に書く",
-      "先生が ○ △ × で丸つけ",
+      "先生役を選ぶかランダムで決める",
+      "問題は先生がその場で作るか、案箱から選ぶ",
+      "ビリには1位が決めた罰ゲーム",
     ],
     videos: [],
     path: 'games/gameroom/nukiuchi.html',
     ownRoom: true,
     odai: true,
-    odaiAns: '正解（なくてもいい）',
-    odaiSubs: ['国語', '社会', '算数', '理科', '英語', '保健', '家庭科', 'そのほか'],
+    box: [
+      { k: 'sub', label: '教科', ph: '例）国語', max: 8, half: true, pick: ['国語', '社会', '算数', '理科', '英語', '保健', '家庭科'] },
+      { k: 'theme', label: '問題', ph: '例）「人間万事塞翁が馬」の意味を答えよ', max: 80, need: true },
+      { k: 'ans', label: '模範解答（なくてもいい）', max: 40 },
+    ],
   },
   {
     id: 'hoshinoko',

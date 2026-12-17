@@ -8,9 +8,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ゲーム部屋">
 <title>ゲーム部屋</title>
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="kit.css">
-<link rel="stylesheet" href="party.css">
+<link rel="stylesheet" href="style.css?v=46">
+<link rel="stylesheet" href="kit.css?v=46">
+<link rel="stylesheet" href="party.css?v=46">
 <style>
   :root, :root:not([data-theme="light"]) { --felt: #2f5d73; --felt2: #21414f; --gold: #ffd27a; }
   body { background: radial-gradient(circle at 30% 0%, #4c8aa6, #1d3a48 75%); }
@@ -20,22 +20,22 @@
 </style>
 </head>
 <body>
-<script src="../../js/kh-bridge.js"></script>
-<script src="../../js/data/odai.js"></script>
-<script src="online.js"></script>
-<script src="kit.js"></script>
-<script src="../../js/names.js"></script>
-<script src="party.js"></script>
+<script src="../../js/kh-bridge.js?v=46"></script>
+<script src="../../js/data/odai.js?v=46"></script>
+<script src="online.js?v=46"></script>
+<script src="kit.js?v=46"></script>
+<script src="../../js/names.js?v=46"></script>
+<script src="party.js?v=46"></script>
 <script>
 const N = Names.game('kokoro');
 document.title = N.title;
 Party.use('kokoro');
 const E = Kit.esc;
-const left = S => Kit.range(S.n).filter(p => !S.ans[p]);
+const left = S => Party.players(S).filter(p => !S.ans[p]);
 // 同じ答えの人どうしをまとめる（絵の答えは1人ずつ）
 function groups(S) {
   const g = new Map();
-  Kit.range(S.n).forEach(p => {
+  Party.players(S).forEach(p => {
     const x = S.ans[p][0], k = x.txt && !x.img ? 't:' + Party.norm(x.txt) : 'p:' + p;
     if (!g.has(k)) g.set(k, []);
     g.get(k).push(p);
@@ -44,67 +44,75 @@ function groups(S) {
 }
 function next(S) {
   const q = Party.draw(S);
-  if (!q) { S.phase = 'box'; Kit.log(S, 'お題箱がからっぽ。お題を入れてね'); return; }
-  S.q = q; S.phase = 'ans'; S.ans = Array(S.n).fill(null); S.judge = null; S.re = [0, 0, 0, 0]; S.round++;
+  if (!q) { S.ph = 'draw'; Kit.log(S, '案箱のお題がなくなった'); return; }
+  S.q = q; S.ph = 'ans'; S.ans = Array(S.n).fill(null); S.judge = null; S.re = [0, 0, 0, 0]; S.round++;
 }
+const mcName = S => (S.mc === null ? '' : `${E(Kit.name(S.mc))}`);
 
 Kit.start({
   id: 'kokoro', title: N.title, min: 2, max: 10, start: 3, hidden: true, free: true,
-  setup: n => ({ phase: 'box', box: Party.newBox('kokoro'), base: true, q: null, ans: Array(n).fill(null), judge: null, ok: 0, tries: 0, best: 0, round: 0, re: [0, 0, 0, 0], log: [] }),
-  viewer: S => (S.phase === 'ans' ? left(S)[0] ?? null : null),
-  actor: S => (S.phase === 'ans' ? left(S) : Kit.range(S.n)),
+  setup: n => Party.base(n, { q: null, ans: Array(n).fill(null), judge: null, ok: 0, tries: 0, round: 0 }),
+  viewer: S => (S.ph === 'ans' ? left(S)[0] ?? null : null),
+  actor: S => Kit.range(S.n),
   move(S, p, a) {
-    if (Party.boxMove(S, p, a)) return;
-    if (a.t === 'draw' && (S.phase === 'box' || S.phase === 'show')) { next(S); return; }
-    if (a.t === 'skip' && S.phase === 'ans' && S.ans.every(x => !x)) { next(S); return; }
-    if (a.t === 'ans' && S.phase === 'ans' && !S.ans[p]) {
+    if (Party.boxMove(S, p, a) || Party.lobbyMove(S, p, a)) return;
+    if (a.t === 'go' && S.ph === 'lobby' && Party.boss(p) && S.mc !== null && Party.players(S).length >= 2 && Party.left(S)) { S.ph = 'draw'; return; }
+    if (a.t === 'lobby' && Party.boss(p)) { S.ph = 'lobby'; return; }
+    if (!Party.isMc(S, p) && a.t !== 'ans') return;
+    if (a.t === 'draw' && (S.ph === 'draw' || S.ph === 'show')) { next(S); return; }
+    if (a.t === 'skip' && S.ph === 'ans' && S.ans.every(x => !x)) { if (S.q) S.round--; next(S); return; }
+    if (a.t === 'ans' && S.ph === 'ans' && left(S).includes(p)) {
       const x = Party.clean(a.x, 1, 30);
       if (!x) return;
       S.ans[p] = x;
       if (!left(S).length) {
-        S.phase = 'show';
-        const g = groups(S);
-        if (g[0].length === S.n) { S.judge = 'ok'; S.ok++; }
-        S.tries++;
-        S.best = Math.max(S.best, g[0].length);
+        S.ph = 'show'; S.tries++;
+        if (groups(S)[0].length === Party.players(S).length) { S.judge = 'ok'; S.ok++; }
       }
       return;
     }
-    if (a.t === 'judge' && S.phase === 'show') {
+    if (a.t === 'judge' && S.ph === 'show') {
       if (S.judge === 'ok') S.ok--;
       S.judge = a.v === 1 ? 'ok' : 'ng';
       if (S.judge === 'ok') S.ok++;
     }
   },
   view(S, me) {
-    const score = `<div class="pkscore"><span>そろった <b>${S.ok}</b> / ${S.tries} 回</span></div>`;
-    if (S.phase === 'box') return `${Party.boxInfo(S)}${score}
-      <div class="pkacts"><button class="btn on big" data-a="draw"${Party.left(S) ? '' : ' disabled'}>お題をひく</button></div>
-      <ul class="klog">${(S.log || []).slice(-3).map(t => `<li>${E(t)}</li>`).join('')}</ul>`;
-    const q = `<div class="pkq"><small>${S.round}問目のお題</small><b>${E(S.q.t)}</b>${S.q.by ? `<span class="by">${E(S.q.by)} のお題</span>` : ''}</div>`;
-    if (S.phase === 'ans') return `${q}<p class="say">みんなが同じ答えになるように書いてね</p>
-      ${Party.chips(S, p => !!S.ans[p])}
-      ${S.ans.every(x => !x) ? '<div class="pkacts"><button class="btn" data-a="skip">お題をかえる</button></div>' : ''}`;
+    if (S.ph === 'lobby') {
+      const need = Party.boxNeed(S, null, N.title) || (Party.players(S).length < 2 && S.mc !== null ? '答える人が2人以上いないとできないよ' : '');
+      return Party.lobby(S, { need, info: Party.boxInfo(S) });
+    }
+    const mcHere = Party.isMc(S, Kit.me() ?? S.mc);
+    const score = `<div class="pkscore"><span>司会 ${Party.face(S.mc, 18)} <b>${mcName(S)}</b></span><span>そろった <b>${S.ok}</b> / ${S.tries} 回</span></div>`;
+    if (S.ph === 'draw') return `${Party.boxInfo(S)}${score}
+      ${mcHere ? `<div class="pkacts"><button class="btn on big" data-a="draw"${Party.left(S) ? '' : ' disabled'}>お題をひく</button></div>` : `<p class="say">${mcName(S)}がお題をひくのを待ってね</p>`}`;
+    const q = `<div class="pkq"><small>${S.round}問目のお題</small><b>${E(S.q.t)}</b>${S.q.by ? `<span class="by">${E(S.q.by)} の案</span>` : ''}</div>`;
+    if (S.ph === 'ans') return `${q}<p class="say">司会に向けて、みんなと同じになりそうな答えをこっそり書こう</p>
+      ${Party.chips(S, p => !!S.ans[p], Party.players(S))}
+      ${mcHere && S.ans.every(x => !x) ? '<div class="pkacts"><button class="btn" data-a="skip">お題をひきなおす</button></div>' : ''}${score}`;
     const g = groups(S);
     return `${q}
       ${S.judge === 'ok' ? `<div class="pkres ok">こころがそろった！</div>` : S.judge === 'ng' ? `<div class="pkres ng">そろわなかった…</div>` : `<div class="pkres">${g[0].length > 1 ? `${g[0].length}人そろった` : 'みんなバラバラ'}</div>`}
       ${g.map((list, i) => `<div class="mgroup${i === 0 && list.length > 1 ? ' best' : ''}">${list.length > 1 ? `<h3>${list.length}人おなじ</h3>` : ''}
         <div class="pkgrid">${list.map(p => `<div class="pkcard"><div class="who">${Party.face(p, 22)}${E(Kit.name(p))}</div>${Party.ans(S.ans[p][0], 'big')}</div>`).join('')}</div></div>`).join('')}
-      <div class="pkacts"><button class="btn${S.judge === 'ok' ? ' on' : ''}" data-a="judge:1">そろったことにする</button><button class="btn${S.judge === 'ng' ? ' on' : ''}" data-a="judge:0">そろってない</button></div>
+      ${mcHere ? `<div class="pkacts"><button class="btn${S.judge === 'ok' ? ' on' : ''}" data-a="judge:1">そろったことにする</button><button class="btn${S.judge === 'ng' ? ' on' : ''}" data-a="judge:0">そろってない</button></div>` : ''}
       ${Party.reacts(S)}${score}
-      <div class="pkacts"><button class="btn on big" data-a="draw">つぎのお題</button></div>`;
+      ${mcHere ? `<div class="pkacts"><button class="btn on big" data-a="draw"${Party.left(S) ? '' : ' disabled'}>つぎのお題</button>${Party.left(S) ? '' : '<button class="btn" data-a="refill">出たお題をもう一度使う</button>'}</div>` : ''}
+      ${Party.boss(Kit.me() ?? 0) ? '<div class="pkacts"><button class="btn" data-a="lobby">司会を決めなおす</button></div>' : ''}`;
   },
-  status: S => S.phase === 'box' ? 'お題を入れて、ひいてね' : S.phase === 'ans' ? `のこり ${left(S).length}人` : 'みんなの答え',
+  status: S => S.ph === 'lobby' ? '司会を決めてはじめよう' : S.ph === 'draw' ? '司会がお題をひく' : S.ph === 'ans' ? `のこり ${left(S).length}人` : 'みんなの答え',
   after(S) {
+    Party.sendMine(S);
     const me = Kit.me();
-    if (S.phase === 'ans' && me !== null && !S.ans[me]) Party.show(Party.answer({ key: S.round + ':' + me, title: `${E(Kit.name(me))}の答え`, fields: [{ max: 30, pad: [320, 240] }], note: 'ほかの人と同じになりそうな答えを書こう' }));
-    else Party.show(Party.addForm({ id: 'kokoro', open: S.phase === 'box', ph: '例）赤いものといえば？' }));
+    if (S.ph === 'ans' && me !== null && left(S).includes(me)) Party.show(Party.answer({ key: S.gid + S.round + ':' + me, title: `${E(Kit.name(me))}の答え`, fields: [{ max: 30, pad: [320, 240] }], note: '正解はないよ。みんなと同じになったら成功' }));
+    else Party.show(null);
   },
   rules: [
-    'お題箱にお題を入れて、ランダムにひく。いちど出たお題はもう出ない',
-    'お題を見て、みんなが同じ答えになるように、自分の答えを書く（絵でもいい）',
-    'みんなの答えがそろったら成功。ひらがな・カタカナのちがいは同じとみなす',
-    '書き方がちがうだけ、などのときは「そろったことにする」で成功にできる',
+    'はじめる前に、司会を選ぶかランダムで決める。司会も答えることにもできる',
+    '司会がホームの「案箱」に入れたお題からランダムにひく（かぶらない）。オンラインなら、みんなの案箱から出る',
+    'お題を見て、みんなと同じになりそうな答えをこっそり書く（絵でもいい）',
+    '正解はない。みんなの答えがそろったら成功。ひらがな・カタカナのちがいは同じとみなす',
+    '書き方がちがうだけ、などのときは司会が「そろったことにする」で成功にできる',
     '近くで遊ぶときは1台を回して、1人ずつ答える',
   ],
 });

@@ -183,6 +183,7 @@ const Kit = (() => {
       onAction: (a, p) => apply(a, p),
       onConnect: () => { if (Online.me === 0 && S && !S._m) newGame(Math.max(G.min, Online.count())); },
       onPeople: () => render(),
+      onBlob: () => { clearTimeout(K._bt); K._bt = setTimeout(render, 60); },
     });
     const khN = +sp.get('khn');
     newGame(khN >= g.min && khN <= g.max ? khN : g.start || g.min);

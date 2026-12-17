@@ -11,6 +11,8 @@ const Online = (() => {
   let cfg, peer, conn, last = '', code = '', status = '', applying = false;
   let seats = [];      // 部屋を作った人だけが使う：seats[n] = n 番の人との接続
   let watchers = [];   // 席がいっぱいのときに入ってきた人（見てるだけ）
+  // 絵など大きいもの。盤面とは別に1回だけ送り、盤面にはキーだけ入れる
+  const blobs = {};
   const api = { active: false, me: null, people: [null, null] };
   const max = () => cfg.max || 2;
   const openConns = () => seats.concat(watchers).filter(c => c && c.open);
@@ -77,6 +79,7 @@ const Online = (() => {
       n = seatFor(c);
       if (n === null) watchers.push(c); else seats[n] = c;
       c.send({ t: 'seat', n });
+      Object.keys(blobs).forEach(k => c.send({ t: 'blob', k, d: blobs[k] }));
       api.active = true;
       if (cfg.onConnect) cfg.onConnect(n);
       set(max() === 2 ? `つながった。あなたは「${cfg.names[0]}」` : `${api.count()}人そろった。あなたは「${cfg.names[0]}」`);
@@ -134,6 +137,11 @@ const Online = (() => {
         api.people[0] = cleanPerson(d.p);
         if (cfg.onPeople) cfg.onPeople(api.people);
         refresh();
+        return;
+      }
+      if (d.t === 'blob') {
+        const v = okImg(d.d, 80000);
+        if (v && typeof d.k === 'string' && d.k.length < 40) { blobs[d.k] = v; if (cfg.onBlob) cfg.onBlob(d.k); }
         return;
       }
       if (d.t === 'state' && applyState(d.s)) refresh();
@@ -265,6 +273,14 @@ const Online = (() => {
   // 操作だけを部屋を作った人に送る（kit.js のゲーム用。盤面は部屋を作った人が決めて配る）
   api.act = a => { if (api.active && api.me !== 0 && api.me !== null && conn && conn.open) { conn.send({ t: 'act', a }); return true; } return false; };
   api.isHost = () => !api.active || api.me === 0;
+  // 部屋を作った人が、絵をみんなに1回だけ配る。blobOf(キー) で取り出す
+  api.blob = (k, d) => {
+    if (api.me !== null && api.me !== 0 && api.active) return;
+    if (blobs[k] === d) return;
+    blobs[k] = d;
+    openConns().forEach(c => c.send({ t: 'blob', k, d }));
+  };
+  api.blobOf = k => blobs[k] || null;
   api.watching = () => watching;
   return api;
 })();

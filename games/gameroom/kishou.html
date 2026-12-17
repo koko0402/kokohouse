@@ -8,106 +8,204 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ゲーム部屋">
 <title>ゲーム部屋</title>
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="kit.css">
-<link rel="stylesheet" href="party.css">
+<link rel="stylesheet" href="style.css?v=46">
+<link rel="stylesheet" href="kit.css?v=46">
+<link rel="stylesheet" href="party.css?v=46">
 <style>
   :root, :root:not([data-theme="light"]) { --felt: #3d5a3a; --felt2: #2a4028; --gold: #ffd77a; }
   body { background: radial-gradient(circle at 50% 0%, #5f8a59, #1f301d 75%); }
-  .story { display: grid; gap: 8px; margin: 10px 0; }
-  .koma { display: grid; grid-template-columns: 54px 1fr; gap: 8px; align-items: stretch; }
-  .koma .k { background: var(--gold); color: #3a2a00; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 24px; line-height: 1.1; }
-  .koma .k small { font-size: 10px; font-weight: 700; }
-  .koma .body { display: flex; flex-direction: column; gap: 4px; }
-  .koma .who { font-size: 12px; display: flex; align-items: center; gap: 5px; }
-  .koma.closed .pkans { background: repeating-linear-gradient(45deg, rgba(255,255,255,.1) 0 6px, rgba(255,255,255,.04) 6px 12px); color: var(--sub); }
-  .koma .pkans { align-items: flex-start; text-align: left; }
-  .koma .pkans span { font-size: 17px; font-weight: 700; }
+  .nums { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; margin: 8px 0; }
+  .nums button { aspect-ratio: 1; border-radius: 10px; border: 2px solid rgba(255,255,255,.3); background: rgba(0,0,0,.18); color: inherit; font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 2px; }
+  .nums button.mine { border-color: var(--gold); background: rgba(226,181,74,.25); }
+  .nums button:disabled { cursor: default; opacity: .55; }
+  .nums button .kface { width: 18px !important; height: 18px !important; }
+  .koma4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 8px 0; }
+  @media (min-width: 760px) { .koma4 { grid-template-columns: repeat(4, 1fr); } }
+  .km { background: rgba(0,0,0,.18); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 5px; }
+  .km .k { font-weight: 800; color: var(--gold); font-size: 14px; display: flex; align-items: center; gap: 6px; }
+  .km .k small { color: var(--sub); font-weight: 700; font-size: 11px; }
+  .km .t { background: var(--paper); color: var(--paperink); border-radius: 8px; padding: 6px 8px; font-weight: 700; min-height: 2.4em; white-space: pre-wrap; word-break: break-word; }
+  .km.closed .pkill, .km.closed .t { visibility: hidden; }
+  .km.closed { background: repeating-linear-gradient(45deg, rgba(255,255,255,.08) 0 8px, rgba(255,255,255,.03) 8px 16px); }
+  .km .mv { display: flex; gap: 4px; justify-content: center; }
+  .km .mv button { padding: 0 10px; }
+  .km textarea { font: inherit; font-size: 15px; width: 100%; min-height: 3.2em; border-radius: 8px; border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: inherit; padding: 4px 6px; resize: vertical; }
+  .sttl { text-align: center; font-size: 20px; font-weight: 800; margin: 6px 0 0; }
+  .votes { display: grid; gap: 6px; margin: 8px 0; }
+  .vt { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,.18); border-radius: 12px; padding: 6px 10px; }
+  .vt.win { box-shadow: 0 0 0 2px var(--gold) inset; }
+  .vt b.c { margin-left: auto; font-size: 18px; }
 </style>
 </head>
 <body>
-<script src="../../js/kh-bridge.js"></script>
-<script src="../../js/data/odai.js"></script>
-<script src="online.js"></script>
-<script src="kit.js"></script>
-<script src="../../js/names.js"></script>
-<script src="party.js"></script>
+<script src="../../js/kh-bridge.js?v=46"></script>
+<script src="../../js/data/odai.js?v=46"></script>
+<script src="online.js?v=46"></script>
+<script src="kit.js?v=46"></script>
+<script src="../../js/names.js?v=46"></script>
+<script src="party.js?v=46"></script>
 <script>
 const N = Names.game('kishou');
 document.title = N.title;
-Party.use('kishou');
+Party.use('kishou', { ill: true });
 const E = Kit.esc;
-const PARTS = () => [1, 2, 3, 4].map(i => ({ k: N.term('k' + i), d: N.term('d' + i) }));
-// 4つの場面をだれが書くか。4人より多いときは毎回交代、少ないときは1人で何場面か書く
-function deal(S) {
-  const start = (S.round - 1) % S.n;
-  S.who = [0, 1, 2, 3].map(i => (start + i) % S.n);
-  S.ans = Array(S.n).fill(null); S.open = 0;
-}
-const slotsOf = (S, p) => S.who.map((q, i) => (q === p ? i : -1)).filter(i => i >= 0);
-const writers = S => Kit.range(S.n).filter(p => slotsOf(S, p).length);
-const left = S => writers(S).filter(p => !S.ans[p]);
-const part = (S, i) => { const p = S.who[i]; return S.ans[p] && S.ans[p][slotsOf(S, p).indexOf(i)]; };
-function next(S) {
-  const q = Party.draw(S);
-  if (!q) { S.phase = 'box'; Kit.log(S, 'お題箱がからっぽ。お題を入れてね'); return; }
-  S.round++; S.q = q; S.phase = 'ans'; S.re = [0, 0, 0, 0];
-  deal(S);
-}
+const K = [1, 2, 3, 4].map(i => ({ k: N.term('k' + i), d: N.term('d' + i) }));
+const need = S => 4 * Party.players(S).length;
+const writers = S => Party.players(S);
+const notDone = S => writers(S).filter(p => !S.st[p]);
+const voters = S => Kit.range(S.n).filter(p => writers(S).some(w => w !== p));
+const notVoted = S => voters(S).filter(p => S.vote[p] === undefined);
+const taken = (S, i) => Kit.range(S.n).find(p => (S.pick[p] || []).includes(i));
 
 Kit.start({
-  id: 'kishou', title: N.title, min: 2, max: 10, start: 4, hidden: true, free: true,
-  setup: n => ({ phase: 'box', box: Party.newBox('kishou'), base: true, q: null, who: [], ans: Array(n).fill(null), open: 0, round: 0, re: [0, 0, 0, 0], log: [] }),
-  viewer: S => (S.phase === 'ans' ? left(S)[0] ?? null : null),
-  actor: S => (S.phase === 'ans' ? left(S) : Kit.range(S.n)),
+  id: 'kishou', title: N.title, min: 2, max: 10, start: 3, hidden: true, free: true,
+  setup: n => Party.base(n, { nums: [], pick: {}, st: {}, porder: [], pi: 0, pk: 0, vote: {}, round: 0 }),
+  viewer: S => (S.ph === 'make' ? notDone(S)[0] ?? null : S.ph === 'vote' ? notVoted(S)[0] ?? null : null),
+  actor: S => Kit.range(S.n),
   move(S, p, a) {
-    if (Party.boxMove(S, p, a)) return;
-    if (a.t === 'draw' && (S.phase === 'box' || (S.phase === 'show' && S.open >= 4))) { next(S); return; }
-    if (a.t === 'skip' && S.phase === 'ans' && S.ans.every(x => !x)) { S.round--; next(S); return; }
-    if (a.t === 'ans' && S.phase === 'ans' && !S.ans[p] && slotsOf(S, p).length) {
-      const x = Party.clean(a.x, slotsOf(S, p).length, 120);
-      if (!x) return;
-      S.ans[p] = x;
-      if (!left(S).length) S.phase = 'show';
+    if (Party.boxMove(S, p, a) || Party.lobbyMove(S, p, a)) return;
+    if (a.t === 'go' && S.ph === 'lobby' && Party.boss(p) && S.mc !== null && writers(S).length >= 1 && Party.ills(S) >= need(S) && Kit.host()) {
+      S.nums = Kit.shuffle(Party.illList().map(x => x.k));
+      if (S.nums.length < need(S)) return;
+      S.pick = {}; S.st = {}; S.vote = {}; S.pi = 0; S.pk = 0; S.round++; S.ph = 'make';
       return;
     }
-    if (a.t === 'open' && S.phase === 'show' && S.open < 4) S.open++;
-    if (a.t === 'all' && S.phase === 'show') S.open = 4;
+    if (a.t === 'lobby' && Party.boss(p)) { S.ph = 'lobby'; return; }
+    // 番号を4つえらぶと、その番号のイラストが配られる
+    if (a.t === 'num' && S.ph === 'make' && writers(S).includes(p) && !S.st[p]) {
+      const mine = S.pick[p] = S.pick[p] || [];
+      if (mine.length >= 4 || a.v < 0 || a.v >= S.nums.length || taken(S, a.v) !== undefined) return;
+      mine.push(a.v);
+      Party.giveImg(S.nums[a.v]);
+      return;
+    }
+    if (a.t === 'story' && S.ph === 'make' && writers(S).includes(p) && !S.st[p] && (S.pick[p] || []).length === 4) {
+      const o = a.o, x = a.x || {};
+      if (!Array.isArray(o) || o.length !== 4 || [...o].sort().join() !== '0,1,2,3') return;
+      const txt = Array.isArray(x.txt) ? x.txt.slice(0, 4).map(t => String(t || '').trim().slice(0, 80)) : [];
+      if (txt.length !== 4) return;
+      S.st[p] = { keys: o.map(i => S.nums[S.pick[p][i]]), txt, title: String(x.title || '').trim().slice(0, 30) };
+      if (!notDone(S).length) { S.ph = 'present'; S.porder = Kit.shuffle(writers(S).slice()); S.pi = 0; S.pk = 0; S.re = [0, 0, 0, 0]; }
+      return;
+    }
+    if (a.t === 'vote' && S.ph === 'vote' && voters(S).includes(p) && S.vote[p] === undefined && writers(S).includes(a.v) && a.v !== p) {
+      S.vote[p] = a.v;
+      if (!notVoted(S).length) S.ph = 'result';
+      return;
+    }
+    if (!Party.isMc(S, p)) return;
+    if (a.t === 'koma' && S.ph === 'present' && S.pk < 4) { S.pk++; return; }
+    if (a.t === 'nexts' && S.ph === 'present' && S.pk >= 4) {
+      if (S.pi + 1 < S.porder.length) { S.pi++; S.pk = 0; S.re = [0, 0, 0, 0]; }
+      else S.ph = voters(S).length ? 'vote' : 'result';
+      return;
+    }
+    if (a.t === 'again' && S.ph === 'result') { S.ph = 'lobby'; }
   },
   view(S, me) {
-    if (S.phase === 'box') return `${Party.boxInfo(S)}
-      <p class="say">お題（物語のテーマ）をひくと、${PARTS().map(x => E(x.k)).join('・')}の4場面を、別々の人がこっそり書くよ</p>
-      <div class="pkacts"><button class="btn on big" data-a="draw"${Party.left(S) ? '' : ' disabled'}>お題をひく</button></div>
-      <ul class="klog">${(S.log || []).slice(-3).map(t => `<li>${E(t)}</li>`).join('')}</ul>`;
-    const P = PARTS();
-    const q = `<div class="pkq"><small>${S.round}話目のテーマ</small><b>${E(S.q.t)}</b>${S.q.by ? `<span class="by">${E(S.q.by)} のお題</span>` : ''}</div>`;
-    if (S.phase === 'ans') return `${q}
-      <div class="story">${P.map((x, i) => `<div class="koma closed"><div class="k">${E(x.k)}<small>${E(x.d)}</small></div><div class="body"><div class="who">${Kit.face(S.who[i], 16)}${E(Kit.name(S.who[i]))}</div>${Party.ans(S.ans[S.who[i]] ? { txt: '書けた' } : null)}</div></div>`).join('')}</div>
-      <p class="sub">ほかの場面になにが書かれるかはわからない。テーマだけを見て、自分の場面を書こう</p>
-      ${S.ans.every(x => !x) ? '<div class="pkacts"><button class="btn" data-a="skip">お題をかえる</button></div>' : ''}`;
-    return `${q}
-      <div class="story">${P.map((x, i) => `<div class="koma${i < S.open ? '' : ' closed'}"><div class="k">${E(x.k)}<small>${E(x.d)}</small></div><div class="body">
-        <div class="who">${Party.face(S.who[i], 16)}${E(Kit.name(S.who[i]))}</div>${i < S.open ? Party.ans(part(S, i)) : '<div class="pkans">？</div>'}</div></div>`).join('')}</div>
-      ${S.open < 4 ? `<div class="pkacts"><button class="btn on big" data-a="open">「${E(P[S.open].k)}」をめくる</button><button class="btn" data-a="all">ぜんぶめくる</button></div>`
-        : `${Party.reacts(S)}<div class="pkacts"><button class="btn on big" data-a="draw">つぎのお題</button></div>`}`;
+    if (S.ph === 'lobby') {
+      const have = Party.ills(S), want = need(S);
+      const lack = S.mc !== null && have < want;
+      const why = !have ? 'イラスト箱にイラストがないよ。ホームの「案箱」→「' + E(N.title) + '」で入れてね'
+        : lack ? `イラストが足りないよ（${have}枚。${want}枚いる）。イラストが少ないときはできない` : '';
+      const info = `<div class="pkbox"><div><b>イラスト箱</b>　<b class="pknum">${have}</b> 枚 <span class="sub">（書く人1人に4枚ずつ。${Online.active ? 'オンラインのみんなのイラスト箱から集める' : 'このアカウントのイラスト箱から'}）</span></div></div>`;
+      return Party.lobby(S, { need: why, info });
+    }
+    const mcHere = Party.isMc(S, me ?? S.mc);
+    const mc = `<div class="pkscore"><span>司会 ${Party.face(S.mc, 18)} <b>${E(Kit.name(S.mc))}</b></span></div>`;
+    if (S.ph === 'make') {
+      const mine = me !== null ? S.pick[me] || [] : [];
+      const can = me !== null && writers(S).includes(me) && !S.st[me] && mine.length < 4;
+      const grid = `<div class="nums">${S.nums.map((k, i) => { const t = taken(S, i); return `<button data-a="num:${i}"${t !== undefined || !can ? ' disabled' : ''} class="${t === me && me !== null ? 'mine' : ''}">${t !== undefined ? Kit.face(t, 18) : ''}${i + 1}</button>`; }).join('')}</div>`;
+      return `${me !== null && writers(S).includes(me) && !S.st[me]
+          ? (mine.length < 4 ? `<p class="say">好きな番号を <b>${4 - mine.length}</b> つえらんでね。その番号のイラストが配られる</p>${grid}` : '<p class="say">イラストを並べかえて、4コマのお話を書こう（下のらん）</p>')
+          : `<p class="say">みんながお話を書いてるよ</p>`}
+        ${Party.chips(S, p => !!S.st[p], writers(S))}${mc}`;
+    }
+    const koma = (st, open) => `<div class="koma4">${K.map((x, i) => `<div class="km${i < open ? '' : ' closed'}"><div class="k">${E(x.k)}<small>${E(x.d)}</small></div>${Party.imgTag(st.keys[i])}<div class="t">${E(st.txt[i])}</div></div>`).join('')}</div>`;
+    if (S.ph === 'present') {
+      const w = S.porder[S.pi], st = S.st[w];
+      return `<p class="say">${S.pi + 1} / ${S.porder.length} 作目　${Party.face(w, 24)} <b>${E(Kit.name(w))}</b> の4コマ</p>
+        ${st.title ? `<p class="sttl">「${E(st.title)}」</p>` : ''}${koma(st, S.pk)}
+        ${mcHere ? `<div class="pkacts">${S.pk < 4 ? `<button class="btn on big" data-a="koma">${E(K[S.pk].k)}をめくる</button>` : `<button class="btn on big" data-a="nexts">${S.pi + 1 < S.porder.length ? 'つぎの人' : '投票へ'}</button>`}</div>` : '<p class="say">司会がめくるよ</p>'}
+        ${Party.reacts(S)}${mc}`;
+    }
+    const all = S.porder.map(w => `<div class="zone"><p class="say">${Party.face(w, 22)} <b>${E(Kit.name(w))}</b>${S.st[w].title ? `「${E(S.st[w].title)}」` : ''}</p>${koma(S.st[w], 4)}</div>`).join('');
+    if (S.ph === 'vote') {
+      const canVote = me !== null && voters(S).includes(me) && S.vote[me] === undefined;
+      return `${canVote ? `<div class="zone"><h2 class="ohead">いちばんおもしろかった4コマに投票（自分以外）</h2><div class="pkpick">${S.porder.filter(w => w !== me).map(w => `<button class="pkwho" data-a="vote:${w}">${Party.face(w, 30)}<span>${E(Kit.name(w))}</span></button>`).join('')}</div></div>` : ''}
+        ${Party.chips(S, p => S.vote[p] !== undefined, voters(S))}${all}`;
+    }
+    const cnt = w => Object.values(S.vote).filter(v => v === w).length;
+    const top = Math.max(0, ...S.porder.map(cnt));
+    const rank = S.porder.slice().sort((a, b) => cnt(b) - cnt(a));
+    return `<div class="pkres ok">${top ? rank.filter(w => cnt(w) === top).map(w => E(Kit.name(w))).join('・') + ' がいちばん！' : '投票なし'}</div>
+      <div class="votes">${rank.map(w => `<div class="vt${top && cnt(w) === top ? ' win' : ''}">${Party.face(w, 24)}<b>${E(Kit.name(w))}</b><b class="c">${cnt(w)}票</b></div>`).join('')}</div>
+      ${mcHere ? '<div class="pkacts"><button class="btn on big" data-a="again">もう一回</button></div>' : ''}${all}`;
   },
-  status: S => S.phase === 'box' ? 'お題を入れて、ひいてね' : S.phase === 'ans' ? `書いてる人 のこり ${left(S).length}人` : S.open < 4 ? '1場面ずつめくろう' : 'できあがり',
+  status: S => S.ph === 'lobby' ? '司会を決めてはじめよう' : S.ph === 'make' ? `のこり ${notDone(S).length}人` : S.ph === 'present' ? '発表' : S.ph === 'vote' ? `投票 のこり ${notVoted(S).length}人` : '結果',
   after(S) {
+    Party.sendMine(S);
     const me = Kit.me();
-    if (S.phase === 'ans' && me !== null && !S.ans[me] && slotsOf(S, me).length) {
-      const P = PARTS(), mine = slotsOf(S, me);
-      Party.show(Party.answer({ key: S.round + ':' + me, title: `${E(Kit.name(me))}が書くのは「${mine.map(i => E(P[i].k)).join('」「')}」`,
-        fields: mine.map(i => ({ label: `${E(P[i].k)}（${E(P[i].d)}）`, max: 120, pad: [360, 270], ph: '文でも、絵（コマ）でも' })), send: '書けた' }));
-    } else Party.show(Party.addForm({ id: 'kishou', open: S.phase === 'box', ph: '例）〇〇がはじめてのおつかいに行く' }));
+    if (S.ph === 'make' && me !== null && writers(S).includes(me) && !S.st[me] && (S.pick[me] || []).length === 4) Party.show(maker(S, me));
+    else Party.show(null);
+    // あとから届いたイラストを入れる
+    document.querySelectorAll('#pk img[data-ik]:not([src])').forEach(i => { const u = Party.img(i.dataset.ik); if (u) i.src = u; });
   },
   rules: [
-    'お題箱に物語のテーマを入れて、ランダムにひく。いちど出たお題はもう出ない',
-    '{1}・{2}・{3}・{4}の4場面を、別々の人がこっそり書く（4人より少ないときは、1人で何場面か書く）'.replace(/\{(\d)\}/g, (m, i) => E(N.term('k' + i))),
-    'ほかの場面は見られない。テーマだけを見て書くので、話がどうつながるかはお楽しみ',
-    '文で書いても、絵で描いてもいい。絵なら4コマまんがになる',
-    'みんな書けたら、1場面ずつめくって読む',
+    'はじめる前に、司会を選ぶかランダムで決める。司会も書くことにもできる',
+    'イラストは、遊ぶ人がホームの「案箱」の中のイラスト箱に入れておく。オンラインなら、みんなのイラスト箱から集める',
+    '書く人1人に4枚いる。イラストが足りないときはできない',
+    '書く人は番号を4つえらぶ。えらんだ番号のイラストが配られる（ほかの人とかぶらない）',
+    `4枚を好きな順に並べて、${K.map(x => x.k).join('・')}の4コマのお話を書く`,
+    '司会が1人ずつ、1コマずつめくって発表する',
+    '最後に、いちばんおもしろかった4コマに投票する（自分以外。司会も投票する）',
   ],
 });
+
+// 4コマを作るらん（並べかえと文）
+function maker(S, me) {
+  const keys = S.pick[me].map(i => S.nums[i]);
+  return {
+    key: 'mk:' + S.gid + S.round + ':' + me,
+    build(el) {
+      let ord = [0, 1, 2, 3];
+      const txt = ['', '', '', ''];
+      el.innerHTML = `<div class="zone pkform"><h2>${E(Kit.name(me))}の4コマ</h2>
+        <input class="pkin" data-title maxlength="30" placeholder="タイトル（なくてもいい）">
+        <div class="koma4" data-k></div>
+        <div class="row"><button class="btn on" data-send>これで出す</button></div>
+        <p class="sub">← → でイラストの順番を入れかえられる</p></div>`;
+      const box = el.querySelector('[data-k]');
+      const paint = () => {
+        box.querySelectorAll('textarea').forEach((t, i) => { txt[i] = t.value; });
+        box.innerHTML = K.map((x, i) => `<div class="km"><div class="k">${E(x.k)}<small>${E(x.d)}</small></div>
+          <img class="pkill" data-ik="${E(keys[ord[i]])}" alt="">
+          <div class="mv"><button class="btn" data-mv="${i}:-1"${i ? '' : ' disabled'}>←</button><button class="btn" data-mv="${i}:1"${i < 3 ? '' : ' disabled'}>→</button></div>
+          <textarea maxlength="80" data-i="${i}" placeholder="${E(x.k)}のセリフや説明">${E(txt[i])}</textarea></div>`).join('');
+        box.querySelectorAll('img[data-ik]').forEach(i => { const u = Party.img(i.dataset.ik); if (u) i.src = u; });
+      };
+      paint();
+      el.addEventListener('click', e => {
+        const m = e.target.closest('[data-mv]');
+        if (m) {
+          const [i, d] = m.dataset.mv.split(':').map(Number);
+          box.querySelectorAll('textarea').forEach((t, j) => { txt[j] = t.value; });
+          [ord[i], ord[i + d]] = [ord[i + d], ord[i]];
+          paint();
+          return;
+        }
+        const b = e.target.closest('[data-send]');
+        if (!b) return;
+        box.querySelectorAll('textarea').forEach((t, j) => { txt[j] = t.value.trim(); });
+        const miss = txt.findIndex(t => !t);
+        if (miss >= 0) { box.querySelectorAll('textarea')[miss].focus(); Party.flash(el, 'まだ書いてないコマがあるよ'); return; }
+        b.disabled = true; b.textContent = '送ったよ';
+        Kit.act({ t: 'story', o: ord.slice(), x: { txt: txt.slice(), title: el.querySelector('[data-title]').value } });
+      });
+    },
+  };
+}
 </script>
 </body>
 </html>

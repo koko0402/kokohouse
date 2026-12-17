@@ -1,6 +1,5 @@
 /* お題でワイワイするゲームの共通の見た目（party.js といっしょに使う） */
 .pkbox { display: flex; gap: 12px; align-items: center; background: var(--board); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
-.pkbig { font-size: 40px; line-height: 1; }
 .pknum { font-size: 24px; }
 .pkq { background: var(--paper); color: var(--paperink); border-radius: 14px; padding: 16px 16px 14px; margin: 0 0 10px; box-shadow: 0 4px 0 rgba(0,0,0,.25); text-align: center; }
 .pkq small { display: block; color: #8a8478; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
@@ -54,3 +53,15 @@ select.pkin option { color: #222; }
 .pkscore { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; font-size: 14px; margin: 6px 0; }
 .pkscore span { display: inline-flex; align-items: center; gap: 5px; }
 .pkacts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0; }
+
+.pklobby h2 { font-size: 16px; margin: 0 0 8px; }
+.pkpick { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.pkwho { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 76px; padding: 8px 6px; border-radius: 12px; border: 2px solid rgba(255,255,255,.25); background: rgba(0,0,0,.15); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.pkwho.on { border-color: var(--gold); background: rgba(226,181,74,.18); }
+.pkwho i { font-style: normal; font-size: 11px; font-weight: 800; color: var(--gold); }
+.pkwho:disabled { cursor: default; }
+.pkneed { text-align: center; color: #ffcf9a; font-weight: 700; margin: 8px 0; }
+.pkill { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: #fff; }
+.pkill.wait { display: grid; place-items: center; color: #999; }
+.pkmc { display: inline-block; font-size: 11px; font-weight: 800; color: var(--gold); border: 1px solid currentColor; border-radius: 6px; padding: 0 5px; margin-left: 4px; }
+.pkq .ret { display: block; margin-top: 8px; font-size: 14px; color: #6d675c; }
