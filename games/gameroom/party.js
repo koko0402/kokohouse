@@ -8,15 +8,17 @@
 //   イラスト Party.ills(S) / Party.img(キー)   案箱のイラスト箱の絵を、みんなのぶん集める
 //   答える欄 Party.answer({...}) を Party.show() にわたす
 //            #game の外に置くので、ほかの人が操作して画面が書きかわっても、書きかけが消えない。
+//   罰ゲーム Party.rlMove(S, p, a, できるか) / Party.rlView(S, {...}) / Party.rlAfter(S)
+//            ホームの案箱の「罰ゲームルーレット」に入れた罰ゲームから、ルーレットで1つ決める。
 //   見た目   Party.face(p) アバター（なければアイコン） / Party.ans(x) 答え / Party.reacts(S)
 const Party = (() => {
   const P = {};
   const esc = t => Kit.esc(t);
   const IMG = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/;
   const MAXIMG = 90000;
-  let game = { id: '', ill: false };
-  // id: ゲームのid、ill: イラスト箱を使うか
-  P.use = (id, o = {}) => { game = { id, ill: !!o.ill }; };
+  let game = { id: '', ill: false, batsu: false };
+  // id: ゲームのid、ill: イラスト箱を使うか、batsu: 罰ゲームルーレットを使うか
+  P.use = (id, o = {}) => { game = { id, ill: !!o.ill, batsu: !!o.batsu || id === 'batsu' }; };
 
   /* ---------- だれが何をしていいか ---------- */
   // 部屋を作った人（1台なら誰でも）
@@ -101,6 +103,7 @@ const Party = (() => {
   P.base = (n, extra) => {
     const S = Object.assign({ ph: 'lobby', mc: null, mcAns: false, box: P.newBox(game.id), got: {}, ic: {}, gid: Math.random().toString(36).slice(2, 9), re: [0, 0, 0, 0], log: [] }, extra);
     if (game.ill && Kit.host()) { pool[0] = P.illsMine(); S.ic = { 0: pool[0].length }; }
+    if (game.batsu) S.rl = P.rlNew();
     return S;
   };
   // 入った人は、自分の案箱とイラストを部屋に送る（ゲームごとに1回）
@@ -111,6 +114,7 @@ const Party = (() => {
     const mine = P.mine(game.id);
     if (mine.length) Kit.act({ t: 'mine', x: mine.map(o => ({ t: o.theme, a: o.ans || '', s: o.sub || '', r: o.ret || '' })) });
     if (game.ill) Kit.act({ t: 'ills', x: P.illsMine() });
+    if (game.batsu) { const b = P.mine('batsu'); if (b.length) Kit.act({ t: 'bmine', x: b.map(o => ({ t: o.theme })) }); }
   };
 
   /* ---------- 司会決め ---------- */
@@ -129,7 +133,7 @@ const Party = (() => {
       <div class="pkpick">${Kit.range(S.n).map(p => `<button class="pkwho${S.mc === p ? ' on' : ''}" data-a="mc:${p}"${dis}>${P.face(p, 34)}<span>${esc(Kit.name(p))}</span>${S.mc === p ? `<i>${esc(role)}</i>` : ''}</button>`).join('')}</div>
       <div class="row"><button class="btn" data-a="mcr"${dis}>ランダムで決める</button>
         ${o.canAns !== false ? `<button class="choice${S.mcAns ? ' on' : ''}" data-a="mca"${dis}>${esc(role)}も答える</button>` : ''}</div>
-      ${boss ? '' : `<p class="sub">${esc(role)}は部屋を作った人が決めるよ</p>`}</div>
+      ${boss ? '' : `<p class="sub">部屋を作った人が決める</p>`}</div>
       ${o.info || ''}
       ${o.need ? `<p class="pkneed">${o.need}</p>` : ''}
       <div class="pkacts"><button class="btn on big" data-a="go"${S.mc === null || o.need || !boss ? ' disabled' : ''}>はじめる</button></div>`;
@@ -144,6 +148,123 @@ const Party = (() => {
     return `<div class="pkbox"><div><b>案箱</b>　のこり <b class="pknum">${left}</b> ${unit} <span class="sub">（ぜんぶで ${all}${unit}${Online.active ? `・${who + 1}人ぶん` : ''}）</span>
       ${!left && all ? '<div class="row" style="margin-top:4px"><button class="btn" data-a="refill">出た案をもう一度使う</button></div>' : ''}</div></div>`;
   };
+
+  /* ---------- 罰ゲームルーレット ---------- */
+  const RLMAX = 40; // ルーレットに一度にのせる数
+  const RLCOL = ['#e4572e', '#f3a712', '#2e9e6a', '#2f6fde', '#8e5bd6', '#e05fa0', '#16a3b5', '#c2410c'];
+  const rlItem = (o, by) => { const t = String((o && (o.theme ?? o.t)) || '').trim().slice(0, 60); return t ? { t, by: String(by || '').slice(0, 12), u: false } : null; };
+  function rlPut(R, list) {
+    let n = 0;
+    for (const x of list) { if (!x || R.items.length >= 300 || R.items.some(y => y.t === x.t)) continue; R.items.push(x); n++; }
+    return n;
+  }
+  P.rlNew = () => { const R = { items: [], spin: null, norep: true, who: null, seq: 0 }; rlPut(R, P.mine('batsu').map(o => rlItem(o, myName()))); return R; };
+  P.rlAvail = R => R.items.filter(x => !R.norep || !x.u);
+  // can: p がルーレットを回したり中身を変えたりしていいか
+  P.rlMove = (S, p, a, can = true) => {
+    const R = S.rl;
+    if (!R) return false;
+    if (a.t === 'bmine') { rlPut(R, (Array.isArray(a.x) ? a.x.slice(0, 300) : []).map(o => rlItem(o, byName(p)))); return true; }
+    if (!['rlspin', 'rladd', 'rlrm', 'rlnorep', 'rlreset', 'rlwho'].includes(a.t)) return false;
+    if (!can) return true;
+    if (a.t === 'rladd') { rlPut(R, [rlItem({ t: a.x }, byName(p))]); return true; }
+    if (a.t === 'rlrm') { if (a.v >= 0 && a.v < R.items.length) R.items.splice(a.v, 1); return true; }
+    if (a.t === 'rlnorep') { R.norep = !R.norep; return true; }
+    if (a.t === 'rlreset') { R.items.forEach(x => { x.u = false; }); return true; }
+    if (a.t === 'rlwho') { R.who = a.v >= 0 && a.v < S.n && R.who !== a.v ? a.v : null; return true; }
+    if (a.t === 'rlspin') {
+      const av = P.rlAvail(R);
+      if (!av.length) return true;
+      const x = av[Kit.rnd(av.length)];
+      x.u = true;
+      // のせきれないときは、当たりをふくめて RLMAX こだけのせる
+      const list = av.length <= RLMAX ? av.slice() : Kit.shuffle(av.filter(y => y !== x)).slice(0, RLMAX - 1).concat([x]);
+      if (av.length > RLMAX) Kit.shuffle(list);
+      R.seq++;
+      R.spin = { id: `${S.gid}-${R.seq}`, list: list.map(y => y.t), i: list.indexOf(x), text: P.fill(x.t, S), who: R.who, j: Math.random(), turns: 5 + Kit.rnd(3), at: Date.now() };
+      return true;
+    }
+    return true;
+  };
+  // ルーレットの角度（上の三角が当たりのまん中あたりをさす）
+  const SPIN_MS = 4500;
+  const rlFinal = sp => { const seg = 360 / sp.list.length; return 360 * sp.turns - (sp.i + 0.15 + sp.j * 0.7) * seg; };
+  const seen = {}, running = {};
+  // はじめて見たまわしは、いまからまわす（ずっと前のまわしは止まった形で見せる）
+  const track = sp => { if (seen[sp.id] === undefined) seen[sp.id] = Date.now() - (sp.at || 0) > SPIN_MS + 3000 ? 'done' : performance.now(); };
+  const rlProg = sp => { track(sp); const st = seen[sp.id]; if (st === 'done') return 1; return Math.min(1, (performance.now() - st) / SPIN_MS); };
+  const rlAngle = sp => { const t = rlProg(sp); return rlFinal(sp) * (1 - Math.pow(1 - t, 3)); };
+  function wheel(list, sp) {
+    const n = Math.max(1, list.length), seg = 360 / n;
+    const pt = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return `${(Math.cos(a) * r).toFixed(2)} ${(Math.sin(a) * r).toFixed(2)}`; };
+    const label = n <= 16;
+    const fs = n <= 6 ? 10 : n <= 10 ? 8.5 : 7;
+    const cut = t => { const c = Array.from(t); return c.length > 7 ? c.slice(0, 6).join('') + '…' : t; };
+    const segs = list.length ? list.map((t, i) => {
+      const a0 = i * seg, a1 = (i + 1) * seg, col = RLCOL[i % RLCOL.length];
+      const path = n === 1 ? '<circle r="96" fill="' + col + '"/>' : `<path d="M0 0 L${pt(a0, 96)} A96 96 0 ${seg > 180 ? 1 : 0} 1 ${pt(a1, 96)} Z" fill="${i === n - 1 && n % RLCOL.length === 1 ? RLCOL[2] : col}"/>`;
+      const mid = a0 + seg / 2;
+      const txt = label ? `<text transform="rotate(${mid.toFixed(2)}) translate(0 -${n <= 2 ? 52 : 60}) rotate(${(mid % 360) < 180 ? -90 : 90})" font-size="${fs}" text-anchor="middle" dominant-baseline="middle">${esc(cut(t))}</text>` : '';
+      return path + txt;
+    }).join('') : '<circle r="96" fill="#888"/>';
+    return `<svg class="rlwheel" viewBox="-100 -100 200 200" data-rl="${sp ? esc(sp.id) : ''}" style="transform:rotate(${sp ? rlAngle(sp).toFixed(2) : 0}deg)">
+      <circle r="99" fill="#fff"/>${segs}<circle r="14" fill="#fff"/><circle r="9" fill="#2b2b3a"/></svg>`;
+  }
+  // o = { can: 回していいか, who: だれの罰ゲームか選べるようにするか, note: 回せないときのことば }
+  P.rlView = (S, o = {}) => {
+    const R = S.rl;
+    if (!R) return '';
+    const sp = R.spin, av = P.rlAvail(R), spinning = sp && rlProg(sp) < 1;
+    const list = sp ? sp.list : av.length ? av.slice(0, RLMAX).map(x => x.t) : ['1', '2', '3'];
+    const res = sp ? `<p class="rlres${spinning ? '' : ' show'}" data-rlres="${esc(sp.id)}">${sp.who !== null && sp.who !== undefined ? `${esc(Kit.name(sp.who))}の罰ゲーム` : '罰ゲーム'}<b>${esc(sp.text)}</b></p>` : '';
+    const dis = o.can ? '' : ' disabled';
+    return `<div class="zone rl"><h2 class="rlh">罰ゲームルーレット</h2>
+      ${o.who ? `<div class="pkchips rlwho">${Kit.range(S.n).map(p => `<button class="choice${R.who === p ? ' on' : ''}" data-a="rlwho:${p}"${dis}>${esc(Kit.name(p))}</button>`).join('')}</div>` : ''}
+      <div class="rlwrap"><div class="rlptr"></div>${wheel(list, sp)}</div>${res}
+      <div class="pkacts">${o.can ? `<button class="btn on big" data-a="rlspin"${av.length ? '' : ' disabled'} data-rlbtn>${sp ? 'もう一回まわす' : 'まわす'}</button>` : `<p class="sub">${o.note || ''}</p>`}</div>
+      <div class="row rlopt"><span class="sub">のこり ${av.length} / ${R.items.length}こ</span>
+        <button class="choice${R.norep ? ' on' : ''}" data-a="rlnorep"${dis}>一度出たのは出さない</button>
+        ${R.norep && !av.length && R.items.length ? `<button class="btn" data-a="rlreset"${dis}>出たのをもどす</button>` : ''}</div>
+      ${!R.items.length ? '<p class="pkneed">罰ゲームがまだない</p>' : ''}</div>`;
+  };
+  // ルーレットを回す（どの画面でも、まわりはじめを見た人だけ動く）
+  P.rlAfter = S => {
+    const sp = S.rl && S.rl.spin;
+    if (!sp) return;
+    const btns = d => document.querySelectorAll('[data-rlbtn]').forEach(b => { b.disabled = d || !P.rlAvail(Kit.state().rl).length; });
+    if (rlProg(sp) >= 1) return;
+    btns(true);
+    if (running[sp.id]) return;
+    running[sp.id] = true;
+    const step = () => {
+      const el = document.querySelector(`.rlwheel[data-rl="${CSS.escape(sp.id)}"]`);
+      if (el) el.style.transform = `rotate(${rlAngle(sp).toFixed(2)}deg)`;
+      if (rlProg(sp) < 1) { requestAnimationFrame(step); return; }
+      if (!running[sp.id]) return;
+      running[sp.id] = false; seen[sp.id] = 'done';
+      document.querySelectorAll(`[data-rlres="${CSS.escape(sp.id)}"]`).forEach(x => x.classList.add('show'));
+      btns(false);
+    };
+    requestAnimationFrame(step);
+    // 画面が裏にいて動かないときも、時間がたったら止める
+    setTimeout(step, SPIN_MS + 50);
+  };
+  P.rlDone = S => { const sp = S.rl && S.rl.spin; return !!sp && rlProg(sp) >= 1; };
+  // その場で罰ゲームを足すらん
+  P.rlForm = (key, can = true) => ({
+    key: 'rl:' + key + (can ? 1 : 0),
+    build(el) {
+      if (!can) return;
+      el.innerHTML = `<div class="zone pkform"><h2>罰ゲームを足す</h2>
+        <div class="row"><input class="pkin" data-rl maxlength="60" style="flex:1;margin:0"><button class="btn" data-rlmaru>〇〇</button><button class="btn on" data-rladd>足す</button></div>
+        <p class="sub">この部屋だけ。ずっと使うなら案箱へ</p></div>`;
+      const i = el.querySelector('[data-rl]');
+      const add = () => { const v = i.value.trim(); if (!v) { i.focus(); return; } Kit.act({ t: 'rladd', x: v }); i.value = ''; flash(el, '足したよ'); };
+      el.querySelector('[data-rladd]').onclick = add;
+      el.querySelector('[data-rlmaru]').onclick = () => { const at = i.selectionStart ?? i.value.length; i.value = (i.value.slice(0, at) + '〇〇' + i.value.slice(i.selectionEnd ?? at)).slice(0, 60); i.focus(); };
+      i.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) add(); });
+    },
+  });
 
   function flash(el, t) {
     let n = el.querySelector('.pkflash');

@@ -8,9 +8,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ゲーム部屋">
 <title>ゲーム部屋</title>
-<link rel="stylesheet" href="style.css?v=46">
-<link rel="stylesheet" href="kit.css?v=46">
-<link rel="stylesheet" href="party.css?v=46">
+<link rel="stylesheet" href="style.css?v=50">
+<link rel="stylesheet" href="kit.css?v=50">
+<link rel="stylesheet" href="party.css?v=50">
 <style>
   :root, :root:not([data-theme="light"]) { --felt: #2f4a3f; --felt2: #20352c; --gold: #f2d16b; }
   body { background: #24382f; background-image: radial-gradient(circle at 50% 0%, rgba(255,255,255,.08), transparent 60%); }
@@ -49,16 +49,16 @@
 </style>
 </head>
 <body>
-<script src="../../js/kh-bridge.js?v=46"></script>
-<script src="../../js/data/odai.js?v=46"></script>
-<script src="online.js?v=46"></script>
-<script src="kit.js?v=46"></script>
-<script src="../../js/names.js?v=46"></script>
-<script src="party.js?v=46"></script>
+<script src="../../js/kh-bridge.js?v=50"></script>
+<script src="../../js/data/odai.js?v=50"></script>
+<script src="online.js?v=50"></script>
+<script src="kit.js?v=50"></script>
+<script src="../../js/names.js?v=50"></script>
+<script src="party.js?v=50"></script>
 <script>
 const N = Names.game('nukiuchi');
 document.title = N.title;
-Party.use('nukiuchi');
+Party.use('nukiuchi', { batsu: true });
 const E = Kit.esc;
 const PTS = [0, 10, 20, 30, 50, 100];
 const PER = 20; // 1問の点（ふつうの正解）
@@ -78,6 +78,9 @@ Kit.start({
   actor: S => Kit.range(S.n),
   move(S, p, a) {
     if (Party.boxMove(S, p, a) || Party.lobbyMove(S, p, a)) return;
+    // ルーレットは、結果発表のあと1位の人（1台なら誰でも）が回せる
+    const rlOk = S.ph === 'rank' && S.rk >= kids(S).length && kids(S).length > 1 && (tops(S).includes(p) || !Online.active);
+    if (Party.rlMove(S, p, a, rlOk)) return;
     if (a.t === 'go' && S.ph === 'lobby' && Party.boss(p) && S.mc !== null && kids(S).length) { S.ph = 'make'; return; }
     if (a.t === 'lobby' && Party.boss(p)) { S.ph = 'lobby'; return; }
     if (a.t === 'ans' && S.ph === 'test' && kids(S).includes(p) && !S.ans[p]) {
@@ -114,13 +117,13 @@ Kit.start({
     }
     if (a.t === 'gback' && S.ph === 'grade' && S.gq > 0) { S.gq--; return; }
     if (a.t === 'rnext' && S.ph === 'rank' && S.rk < kids(S).length) { S.rk++; return; }
-    if (a.t === 'again' && S.ph === 'rank') { S.ph = 'make'; }
+    if (a.t === 'again' && S.ph === 'rank') { S.ph = 'make'; S.rl.spin = null; S.rl.who = null; }
   },
   view(S, me) {
     const teacher = `<div class="pkscore"><span>先生 ${Party.face(S.mc ?? 0, 18)} <b>${S.mc === null ? '' : E(Kit.name(S.mc))}</b></span>${S.round > 1 || S.ph === 'rank' ? kids(S).map(p => `<span>${E(Kit.name(p))} 合計 <b>${S.sum[p] || 0}</b></span>`).join('') : ''}</div>`;
     if (S.ph === 'lobby') {
       const need = S.mc !== null && !kids(S).length ? '生徒がいないよ' : '';
-      return Party.lobby(S, { role: '先生', canAns: false, need, info: `${Party.boxInfo(S, null, '問')}<p class="sub" style="text-align:center">問題は先生がその場で作る。案箱に入っている問題からえらんでもいい</p>` });
+      return Party.lobby(S, { role: '先生', canAns: false, need, info: `${Party.boxInfo(S, null, '問')}` });
     }
     const mcHere = Party.isMc(S, me ?? S.mc);
     if (S.ph === 'make') return `${mcHere ? '<p class="say">下のらんでテストを作ってね</p>' : `<p class="say">${E(Kit.name(S.mc))}先生がテストを作ってるよ…</p>`}${teacher}
@@ -139,7 +142,7 @@ Kit.start({
             ${mcHere ? `<div class="mk">${PTS.map(n => `<button class="${v === n ? 'on' : ''}" data-a="pt:${p}:${n}">${n}</button>`).join('')}</div>` : `<span class="mark">${v === undefined ? '' : v}</span>`}</div>`; }).join('')}
         </div>
         ${Party.reacts(S)}
-        ${mcHere ? `<p class="sub" style="text-align:center">ふつうの正解は ${PER}点。おもしろい答えには、もっとあげてもいい</p><div class="pkacts">${S.gq ? '<button class="btn" data-a="gback">前の問題</button>' : ''}<button class="btn on big" data-a="gnext">${S.gq + 1 < T.qs.length ? 'つぎの問題' : '結果発表'}</button></div>` : '<p class="say">先生が丸つけしてるよ</p>'}${teacher}`;
+        ${mcHere ? `<div class="pkacts">${S.gq ? '<button class="btn" data-a="gback">前の問題</button>' : ''}<button class="btn on big" data-a="gnext">${S.gq + 1 < T.qs.length ? 'つぎの問題' : '結果発表'}</button></div>` : '<p class="say">先生が丸つけしてるよ</p>'}${teacher}`;
     }
     // 結果発表：下の順位から
     const r = ranked(S), shown = r.slice(0, S.rk), all = S.rk >= r.length;
@@ -148,7 +151,8 @@ Kit.start({
       <div class="rank">${r.slice().reverse().map(p => { const vis = shown.includes(p); return `<div class="rk${vis && all && tops(S).includes(p) ? ' top' : ''}${vis && lows(S).includes(p) && all && r.length > 1 ? ' last' : ''}${vis ? '' : ' hide'}">
         <span class="pl">${vis ? place(S, p) + '位' : '？'}</span>${vis ? `${Party.face(p, 24)}<b>${E(Kit.name(p))}</b>` : ''}<span class="sc">${vis ? score(S, p) + '<span class="sm"> / ' + full + '点</span>' : ''}</span></div>`; }).join('')}</div>
       ${!all ? (mcHere ? `<div class="pkacts"><button class="btn on big" data-a="rnext">${r.length - S.rk}位を発表</button></div>` : '<p class="say">先生が下の順位から発表するよ</p>')
-        : `${r.length > 1 ? `<div class="batsu">ビリは ${lows(S).map(p => E(Kit.name(p))).join('・')}　罰ゲーム${S.batsu ? `<b>${E(S.batsu)}</b>` : `<p class="sub">1位の ${tops(S).map(p => E(Kit.name(p))).join('・')} が決めてね（下のらん）</p>`}</div>` : ''}
+        : `${r.length > 1 ? `<div class="batsu">ビリは ${lows(S).map(p => E(Kit.name(p))).join('・')}　罰ゲーム${S.batsu ? `<b>${E(S.batsu)}</b>` : S.rl.spin ? '' : `<p class="sub">1位の ${tops(S).map(p => E(Kit.name(p))).join('・')} が決める</p>`}</div>
+          ${S.batsu ? '' : Party.rlView(S, { can: Party.boss(me ?? 0) && !Online.active || tops(S).includes(me), note: '1位がまわす' })}` : ''}
           ${mcHere ? '<div class="pkacts"><button class="btn on big" data-a="again">つぎのテストを作る</button></div>' : ''}
           ${Party.boss(me ?? 0) ? '<div class="pkacts"><button class="btn" data-a="lobby">先生を決めなおす</button></div>' : ''}`}
       ${Party.reacts(S)}${teacher}`;
@@ -164,7 +168,8 @@ Kit.start({
       return;
     }
     const r = S.ph === 'rank' && S.rk >= kids(S).length && kids(S).length > 1;
-    if (r && !S.batsu && (local || tops(S).includes(me))) { Party.show(batsuForm(S)); return; }
+    Party.rlAfter(S);
+    if (r && !S.batsu && !S.rl.spin && (local || tops(S).includes(me))) { Party.show(batsuForm(S)); return; }
     Party.show(null);
   },
   rules: [
@@ -172,7 +177,8 @@ Kit.start({
     '先生がテストを作る。問題はその場で書くか、みんなが「案箱」に入れた問題から選ぶ',
     `生徒は答案用紙に書いて提出する（絵でもいい）。1問 ${PER}点`,
     '先生が1問ずつ模範解答を見せて丸つけ。おもしろい答えには点を多めにあげていいし、だめなら0点',
-    '結果は下の順位から発表。ビリには、1位の人が決めた罰ゲーム',
+    '結果は下の順位から発表。ビリには、1位の人が決めた罰ゲーム（書いて決めるか、罰ゲームルーレットで決める）',
+    'ルーレットの中身は、ホームの「案箱」→「罰ゲームルーレット」に入れておく',
   ],
 });
 
@@ -189,7 +195,7 @@ function maker(S) {
         <div class="row"><input class="pkin" data-nq maxlength="80" placeholder="問題を書く" style="flex:2;margin:0"><input class="pkin" data-na maxlength="40" placeholder="模範解答（なくてもいい）" style="flex:1;margin:0"><button class="btn" data-add>足す</button></div>
         <details style="margin-top:10px"><summary class="ohead" style="cursor:pointer;font-weight:800">案箱の問題を見る</summary><div class="chipsr" data-ch></div><div class="bank" data-bank></div></details>
         <div class="row" style="margin-top:10px"><button class="btn on" data-start>テストをはじめる</button></div>
-        <p class="sub">ふつうは5問。生徒にはテストがはじまるまで見えないよ</p></div>`;
+</div>`;
       const q$ = s => el.querySelector(s);
       const paint = () => {
         q$('[data-qs]').innerHTML = qs.map((q, i) => `<div class="tq"><span class="n">${i + 1}</span><div>${E(q.t)}${q.a ? `<div class="x">模範解答：${E(q.a)}</div>` : ''}</div><button class="btn" data-rm="${i}">消す</button></div>`).join('') || '<p class="sub">まだ問題がないよ</p>';
@@ -232,7 +238,7 @@ function batsuForm(S) {
     key: 'bt:' + S.gid + S.round,
     build(el) {
       el.innerHTML = `<div class="zone pkform"><h2>罰ゲームを決める</h2>
-        <div class="row"><input class="pkin" data-b maxlength="60" placeholder="例）語尾を「にゃん」にする" style="flex:1;margin:0"><button class="btn on" data-go>決める</button></div></div>`;
+        <div class="row"><input class="pkin" data-b maxlength="60" style="flex:1;margin:0"><button class="btn on" data-go>決める</button></div></div>`;
       const go = () => { const v = el.querySelector('[data-b]').value.trim(); if (v) Kit.act({ t: 'batsu', x: v }); };
       el.querySelector('[data-go]').onclick = go;
       el.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) go(); });

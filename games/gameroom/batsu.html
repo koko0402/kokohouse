@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5a2a4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>ゲーム部屋</title>
+<link rel="stylesheet" href="style.css?v=50">
+<link rel="stylesheet" href="kit.css?v=50">
+<link rel="stylesheet" href="party.css?v=50">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #5a2a4a; --felt2: #3d1c33; --gold: #ffd24a; }
+  body { background: radial-gradient(circle at 50% 0%, #8a3f6d, #2a1222 75%); }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js?v=50"></script>
+<script src="online.js?v=50"></script>
+<script src="kit.js?v=50"></script>
+<script src="../../js/names.js?v=50"></script>
+<script src="party.js?v=50"></script>
+<script>
+const N = Names.game('batsu');
+document.title = N.title;
+Party.use('batsu');
+const E = Kit.esc;
+
+Kit.start({
+  id: 'batsu', title: N.title, min: 1, max: 10, start: 2, free: true,
+  setup: n => Object.assign(Party.base(n), { ph: 'rl' }),
+  actor: S => Kit.range(S.n),
+  move(S, p, a) {
+    if (Party.boxMove(S, p, a)) return;
+    Party.rlMove(S, p, a, true);
+  },
+  view(S, me) {
+    const R = S.rl;
+    return `${Party.rlView(S, { can: true, who: S.n > 1 })}
+      ${R.items.length ? `<details class="zone"><summary class="rlh" style="cursor:pointer;font-weight:800">入っている罰ゲーム（${R.items.length}こ）</summary>
+        <ul class="rllist">${R.items.map((x, i) => `<li class="${x.u && R.norep ? 'u' : ''}"><span>${E(x.t)}${x.by ? ` <small>${E(x.by)}</small>` : ''}</span><button class="btn" data-a="rlrm:${i}">はずす</button></li>`).join('')}</ul>
+</details>` : ''}`;
+  },
+  status: S => S.rl.spin && Party.rlDone(S) ? '決まった！' : 'だれの罰ゲームか選んで、まわそう',
+  after(S) {
+    Party.sendMine(S);
+    Party.show(Party.rlForm(S.gid, true));
+    Party.rlAfter(S);
+  },
+  rules: [
+    '罰ゲームは、遊ぶ人がホームの「案箱」→「罰ゲームルーレット」に自分で入れる。その場で足すこともできる',
+    'オンラインなら、入った人みんなの案箱の罰ゲームがのる',
+    '〇〇 と書いた罰ゲームは、ここにいるだれかの名前になる',
+    '「一度出たのは出さない」を入れておくと、同じ罰ゲームが続けて出ない',
+    'ほかのゲームの負けた人を決めたあとに使ってね',
+  ],
+});
+</script>
+</body>
+</html>

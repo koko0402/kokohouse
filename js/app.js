@@ -1047,8 +1047,7 @@
   const boxFields = (g) => (Array.isArray(g.box) ? g.box : [{ k: 'theme', label: 'お題', maru: true, need: true }]);
 
   Screens.odai = () => ({
-    html: `${head('案箱', 'お題や問題の案を入れておく場所。遊ぶとき、みんなの案箱からかぶらずに出るよ')}
-      <p class="hint">どのゲームの案かえらんでね。</p>
+    html: `${head('案箱', '')}
       <div class="game-grid">
         ${ODAI_GAMES().map((g) => `
           <button class="card game-card" data-go="${g.box === 'illust' ? 'illustBox' : 'odaiGame'}" data-params='${esc(JSON.stringify({ gameId: g.id }))}'>
@@ -1086,18 +1085,18 @@
           <li class="odai-item mine${editing === t.id ? ' editing' : ''}"><span class="odai-text">${odaiFill(t.theme, names)}</span>${meta(t)}
             <span class="odai-btns"><button class="btn small ghost" data-edit="${esc(t.id)}">直す</button><button class="btn small ghost" data-del="${esc(t.id)}">消す</button></span></li>`).join('')
         + base.filter(ok).map((t) => `<li class="odai-item"><span class="odai-text">${odaiFill(t.theme, names)}</span>${meta(t)}<span class="muted small">はじめから</span></li>`).join('');
-      $('[data-list]', el).innerHTML = list || '<li class="empty">まだないよ。上から入れてね。</li>';
+      $('[data-list]', el).innerHTML = list || '<li class="empty">まだない</li>';
     };
     const formHtml = fields.map((f) => `
       <label class="field${f.half ? ' half' : ''}"><span>${esc(f.label)}${f.need ? '' : ''}</span>
         <input class="input" maxlength="${f.max || 80}" data-f="${f.k}" placeholder="${esc(f.ph || '')}"${f.pick ? ' list="odai-subs"' : ''}></label>`).join('');
     return {
-      html: `${head(`案箱：${esc(g.title)}`, '書いて提出すると、遊ぶときにここからランダムに出るよ')}
+      html: `${head(`案箱：${esc(g.title)}`, '')}
         <section class="panel">
           <h3 class="section-title" data-form-title>案を書く</h3>
           <div class="odai-form">${formHtml}</div>
           <datalist id="odai-subs"></datalist>
-          ${fields.some((f) => f.maru) ? '<p class="hint">〇〇 と書くと、遊ぶ人のだれかの名前になる。</p>' : ''}
+          ${fields.some((f) => f.maru) ? '<p class="hint">〇〇 は遊ぶ人の名前になる</p>' : ''}
           <div class="row end">${fields.some((f) => f.maru) ? '<button class="btn small" data-maru>〇〇 を入れる</button>' : ''}
             <button class="btn small ghost" data-cancel hidden>やめる</button><button class="btn primary" data-add>提出</button></div>
         </section>
@@ -1175,15 +1174,15 @@
       const list = Store.myIllust();
       $('[data-count]', el).textContent = `${list.length} 枚`;
       $('[data-list]', el).innerHTML = list.map((x) => `<div class="ill-item"><img src="${esc(x.img)}" alt="" loading="lazy">
-          <button class="btn small ghost" data-del="${esc(x.id)}">消す</button></div>`).join('') || '<p class="empty">まだないよ。描くか、画像を入れてね。</p>';
+          <button class="btn small ghost" data-del="${esc(x.id)}">消す</button></div>`).join('') || '<p class="empty">まだない</p>';
     };
     const save = (img) => { try { Store.addIllust(img); return true; } catch (e) { toast(e.message, 'ng'); return false; } };
     return {
-      html: `${head(`案箱：イラスト箱${g ? `（${esc(g.title)}）` : ''}`, `${g ? esc(g.title) : '4コマのゲーム'}で使う絵。番号をえらんだ人に配られるよ`)}
+      html: `${head(`案箱：イラスト箱${g ? `（${esc(g.title)}）` : ''}`, '')}
         <section class="panel">
           <h3 class="section-title">イラストを入れる</h3>
           <div class="row"><label class="btn">画像から入れる<input type="file" accept="image/*" multiple hidden data-file></label></div>
-          <p class="hint">画像は、まんなかを横長（4:3）に切りぬいて入れるよ。</p>
+          
           <details class="ill-draw"><summary class="btn">✎ その場で描く</summary><div data-pad></div></details>
         </section>
         <section class="panel">

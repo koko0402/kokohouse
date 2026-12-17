@@ -47,7 +47,7 @@ window.GAMES = [
     ownRoom: true,
     odai: true,
     box: [
-      { k: 'theme', label: 'お題', ph: '例）〇〇が告白するときに言いそうなこと', maru: true, need: true },
+      { k: 'theme', label: 'お題', maru: true, need: true },
       { k: 'low', label: '1 は…', ph: '言わなそう', max: 12, half: true },
       { k: 'high', label: '100 は…', ph: '言いそう', max: 12, half: true },
     ],
@@ -857,6 +857,29 @@ window.GAMES = [
     ownRoom: true,
   },
   {
+    id: 'batsu',
+    roomKind: 'peerN',
+    title: "{title}",
+    mark: "罰",
+    color: '#5a2a4a',
+    cat: 'party',
+    players: [1, 10],
+    modes: ['near', 'online'],
+    status: 'open',
+    origin: "罰ゲームを決めるルーレット",
+    summary: "案箱に入れた罰ゲームから、ルーレットで1つ決める。中身は自由に入れられる",
+    rules: [
+      "罰ゲームはホームの案箱で自由に入れる",
+      "だれの罰ゲームか選んでまわす",
+      "一度出たのは出さないこともできる",
+    ],
+    videos: [],
+    path: 'games/gameroom/batsu.html',
+    ownRoom: true,
+    odai: true,
+    box: [{ k: 'theme', label: '罰ゲーム', maru: true, need: true, max: 60 }],
+  },
+  {
     id: 'kokoro',
     roomKind: 'peerN',
     title: "{title}",
@@ -877,7 +900,7 @@ window.GAMES = [
     path: 'games/gameroom/kokoro.html',
     ownRoom: true,
     odai: true,
-    box: [{ k: 'theme', label: 'お題', ph: '例）雨の中で捨て猫を見つけた〇〇が言いそうなこと', maru: true, need: true }],
+    box: [{ k: 'theme', label: 'お題', maru: true, need: true }],
   },
   {
     id: 'oogiri',
@@ -901,8 +924,8 @@ window.GAMES = [
     ownRoom: true,
     odai: true,
     box: [
-      { k: 'theme', label: 'お題', ph: '例）レベル100の〇〇はマジで最強', maru: true, need: true },
-      { k: 'ret', label: '司会の返し（なくてもいい）', ph: '例）言うほどかな', max: 30 },
+      { k: 'theme', label: 'お題', maru: true, need: true },
+      { k: 'ret', label: '司会の返し（なくてもいい）', max: 30 },
     ],
   },
   {
@@ -927,9 +950,9 @@ window.GAMES = [
     ownRoom: true,
     odai: true,
     box: [
-      { k: 'sub', label: 'ジャンル', ph: '例）理系', max: 10, need: true, half: true, pick: true },
-      { k: 'theme', label: '問題', ph: '例）現在、店舗数がいちばん多いコンビニは？', max: 80, need: true },
-      { k: 'ans', label: '答え', ph: '例）セブンイレブン', max: 30, need: true },
+      { k: 'sub', label: 'ジャンル', max: 10, need: true, half: true, pick: true },
+      { k: 'theme', label: '問題', max: 80, need: true },
+      { k: 'ans', label: '答え', max: 30, need: true },
     ],
   },
   {
@@ -977,8 +1000,8 @@ window.GAMES = [
     ownRoom: true,
     odai: true,
     box: [
-      { k: 'sub', label: '教科', ph: '例）国語', max: 8, half: true, pick: ['国語', '社会', '算数', '理科', '英語', '保健', '家庭科'] },
-      { k: 'theme', label: '問題', ph: '例）「人間万事塞翁が馬」の意味を答えよ', max: 80, need: true },
+      { k: 'sub', label: '教科', max: 8, half: true, pick: ['国語', '社会', '算数', '理科', '英語', '保健', '家庭科'] },
+      { k: 'theme', label: '問題', max: 80, need: true },
       { k: 'ans', label: '模範解答（なくてもいい）', max: 40 },
     ],
   },
