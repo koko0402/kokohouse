@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3a3f6b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>ゲーム部屋</title>
+<link rel="stylesheet" href="style.css?v=51">
+<link rel="stylesheet" href="kit.css?v=51">
+<link rel="stylesheet" href="party.css?v=51">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #3a3f6b; --felt2: #282c4f; --gold: #ffd166; }
+  body { background: radial-gradient(circle at 50% 0%, #565da0, #1c1f3a 75%); }
+  .oc { background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.12); border-radius: 14px; padding: 10px 12px; margin: 0 0 10px; }
+  .oc.turn { border-color: var(--gold); }
+  .oc.win { border-color: #7fdc8a; background: rgba(127,220,138,.12); }
+  .oc h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 16px; }
+  .oc h3 .by { margin-left: auto; font-size: 12px; font-weight: 400; opacity: .7; }
+  .otheme { display: inline-block; background: var(--paper); color: var(--paperink); border-radius: 8px; padding: 3px 10px; font-weight: 800; margin: 0 0 6px; }
+  .otheme.hid { background: rgba(255,255,255,.15); color: inherit; }
+  .ql { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+  .ql li { line-height: 1.45; word-break: break-word; }
+  .ql .q::before { content: 'Q '; font-weight: 800; color: var(--gold); }
+  .ql .g::before { content: '答 '; font-weight: 800; color: #ff9b8f; }
+  .ql .a { display: block; padding-left: 1.4em; opacity: .85; }
+  .ql .a::before { content: '→ '; }
+  .ql .wait { opacity: .6; }
+  .sets { display: grid; gap: 6px; margin: 8px 0; }
+  .sets div { display: flex; align-items: center; gap: 6px; }
+  .sets .ok { margin-left: auto; color: #7fdc8a; font-weight: 800; }
+  .odpick { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; max-height: 160px; overflow: auto; }
+  .pkform textarea { font: inherit; font-size: 16px; width: 100%; min-height: 3.5em; border-radius: 10px; border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: inherit; padding: 8px 10px; margin: 0 0 8px; }
+  .asked { background: var(--paper); color: var(--paperink); border-radius: 10px; padding: 8px 12px; margin: 0 0 8px; font-weight: 800; white-space: pre-wrap; word-break: break-word; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js?v=52"></script>
+<script src="online.js?v=52"></script>
+<script src="kit.js?v=52"></script>
+<script src="../../js/names.js?v=52"></script>
+<script src="party.js?v=52"></script>
+<script>
+const N = Names.game('odaiate');
+document.title = N.title;
+Party.use('odaiate');
+const E = Kit.esc;
+const cut = (t, n) => String(t || '').trim().slice(0, n);
+// 1つ前の席の人が、その人のお題を決める
+const by = (S, t) => (t - 1 + S.n) % S.n;
+const forOf = (S, p) => (p + 1) % S.n;
+const nextTurn = S => { S.turn = (S.turn + 1) % S.n; };
+
+// 自分が決めたお題は、自分の画面にだけ置いておく（終わったら出す）
+const SK = 'kh-odaiate';
+let sec = {};
+try { sec = JSON.parse(sessionStorage.getItem(SK) || '{}'); } catch (e) { sec = {}; }
+const keep = (gid, t, x) => { sec[gid + ':' + t] = x; try { sessionStorage.setItem(SK, JSON.stringify(sec)); } catch (e) {} };
+const secOf = (S, t) => sec[S.gid + ':' + t];
+const newGid = () => Math.random().toString(36).slice(2, 9);
+
+Kit.start({
+  id: 'odaiate', title: N.title, min: 2, max: 10, start: 3, hidden: true, free: true,
+  setup: n => Object.assign(Party.base(n), { ready: {}, turn: 0, wait: null, qa: {}, win: null, rev: {}, round: 0 }),
+  viewer: S => {
+    if (S.ph !== 'set') return null;
+    const p = Kit.range(S.n).find(p => !S.ready[forOf(S, p)]);
+    return p === undefined ? null : p;
+  },
+  actor: S => S.ph === 'play' ? [S.wait ? by(S, S.turn) : S.turn] : Kit.range(S.n),
+  move(S, p, a) {
+    const boss = Party.boss(p);
+    if ((a.t === 'go' && S.ph === 'lobby' || a.t === 'again' && S.ph === 'end') && boss) {
+      Object.assign(S, { ph: 'set', gid: newGid(), ready: {}, wait: null, qa: {}, win: null, rev: {}, round: S.round + 1 });
+      return;
+    }
+    if (a.t === 'lobby' && boss) { S.ph = 'lobby'; return; }
+    if (a.t === 'ready' && S.ph === 'set') {
+      S.ready[forOf(S, p)] = true;
+      if (Kit.range(S.n).every(t => S.ready[t])) { S.ph = 'play'; S.turn = Kit.rnd(S.n); }
+      return;
+    }
+    if (S.ph === 'play') {
+      if (a.t === 'ask' && p === S.turn && !S.wait) {
+        const x = cut(a.x, 60);
+        if (x) S.wait = { k: a.k === 'g' ? 'g' : 'q', x };
+        return;
+      }
+      if (!S.wait || p !== by(S, S.turn)) return;
+      const list = S.qa[S.turn] || (S.qa[S.turn] = []);
+      if (a.t === 'ans' && S.wait.k === 'q') {
+        const x = cut(a.x, 60);
+        if (!x) return;
+        list.push({ k: 'q', x: S.wait.x, a: x }); S.wait = null; nextTurn(S);
+        return;
+      }
+      if (a.t === 'judge' && S.wait.k === 'g') {
+        list.push({ k: 'g', x: S.wait.x, a: a.v ? '○ 正解' : '× ちがう' });
+        S.wait = null;
+        if (a.v) { S.win = S.turn; S.ph = 'end'; } else nextTurn(S);
+      }
+      return;
+    }
+    if (a.t === 'rev' && S.ph === 'end') S.rev[forOf(S, p)] = cut(a.x, 40);
+  },
+  view(S, me) {
+    if (S.ph === 'lobby') {
+      const boss = Party.boss(me ?? 0);
+      return `<div class="zone"><h2 class="rlh" style="text-align:left">お題を決める人</h2>
+        <div class="sets">${Kit.range(S.n).map(t => `<div>${Party.face(t, 26)}${E(Kit.name(t))}のお題 → ${E(Kit.name(by(S, t)))}が決める</div>`).join('')}</div></div>
+        <div class="pkacts"><button class="btn on big" data-a="go"${boss ? '' : ' disabled'}>はじめる</button></div>`;
+    }
+    if (S.ph === 'set') {
+      return `<p class="say">お題を決めてる</p><div class="zone"><div class="sets">${Kit.range(S.n).map(t => `<div>${Party.face(t, 26)}${E(Kit.name(t))}のお題（${E(Kit.name(by(S, t)))}）${S.ready[t] ? '<span class="ok">できた</span>' : ''}</div>`).join('')}</div></div>${bossBtn(me)}`;
+    }
+    const end = S.ph === 'end';
+    const card = t => {
+      const mineSet = Online.active && me === by(S, t);
+      const th = end ? (S.rev[t] !== undefined ? S.rev[t] : '…') : mineSet ? secOf(S, t) : null;
+      const list = S.qa[t] || [];
+      const w = !end && S.turn === t && S.wait;
+      return `<div class="oc${!end && S.turn === t ? ' turn' : ''}${S.win === t ? ' win' : ''}">
+        <h3>${Party.face(t, 24)}${E(Kit.name(t))}${S.win === t ? ' 🏆' : ''}<span class="by">決めた人 ${E(Kit.name(by(S, t)))}</span></h3>
+        <span class="otheme${th ? '' : ' hid'}">${th ? E(th) : '？？？'}</span>
+        <ul class="ql">${list.map(e => `<li class="${e.k}">${E(e.x)}<span class="a">${E(e.a)}</span></li>`).join('')}
+          ${w ? `<li class="${w.k} wait">${E(w.x)}<span class="a">…</span></li>` : ''}</ul></div>`;
+    };
+    const order = Kit.range(S.n).map(i => (S.turn + i) % S.n);
+    const top = end ? `<div class="pkres ok">${E(Kit.name(S.win))} の勝ち！</div>`
+      : `<p class="say">${E(Kit.name(S.turn))}の番${S.wait ? `　${E(Kit.name(by(S, S.turn)))}が${S.wait.k === 'g' ? '判定する' : '答える'}` : ''}</p>`;
+    return `${top}${(end ? Kit.range(S.n) : order).map(card).join('')}
+      ${end ? `${Party.reacts(S)}${Party.boss(me ?? 0) ? '<div class="pkacts"><button class="btn on big" data-a="again">もう一回</button></div>' : ''}` : ''}${bossBtn(me)}`;
+  },
+  status: S => S.ph === 'lobby' ? '席のとなりの人がお題を決める' : S.ph === 'set' ? 'お題を決める' : S.ph === 'play' ? `${Kit.name(S.turn)}の番` : `${Kit.name(S.win)}の勝ち`,
+  after(S) {
+    const me = Kit.me(), local = !Online.active;
+    if (S.ph === 'end') { reveal(S, me, local); Party.show(null); return; }
+    if (S.ph === 'set') {
+      if (me !== null && me !== undefined && !S.ready[forOf(S, me)]) { Party.show(setForm(S, me)); return; }
+      Party.show(null); return;
+    }
+    if (S.ph === 'play') {
+      const q = by(S, S.turn);
+      if (S.wait && (local || me === q)) { Party.show(ansForm(S, q, local)); return; }
+      if (!S.wait && (local || me === S.turn)) { Party.show(askForm(S)); return; }
+    }
+    Party.show(null);
+  },
+  rules: [
+    '自分のお題は、席が1つ前の人が決める。自分にはわからない',
+    '順番に1人1つずつ、自分のお題について質問するか、答えを言う',
+    '質問には、お題を決めた人が自由に書いて答える',
+    '答えを言ったら、お題を決めた人が○か×を決める',
+    '先に自分のお題を当てた人の勝ち',
+  ],
+});
+
+function bossBtn(me) { return Party.boss(me ?? 0) ? '<div class="pkacts"><button class="btn" data-a="lobby">はじめにもどる</button></div>' : ''; }
+function reveal(S, me, local) {
+  const mine = local ? Kit.range(S.n).map(p => [p, forOf(S, p)]) : me === null || me === undefined ? [] : [[me, forOf(S, me)]];
+  for (const [p, t] of mine) if (S.rev[t] === undefined && secOf(S, t)) Kit.act({ t: 'rev', p, x: secOf(S, t) });
+}
+
+// 1つ先の人のお題を決める
+function setForm(S, me) {
+  const t = forOf(S, me);
+  return {
+    key: 'set:' + S.gid + ':' + me,
+    build(el) {
+      const box = Party.mine('odaiate');
+      el.innerHTML = `<div class="zone pkform"><h2>${E(Kit.name(t))}のお題</h2>
+        ${box.length ? `<div class="odpick">${box.map((o, i) => `<button class="choice" data-o="${i}">${E(o.theme)}</button>`).join('')}</div>` : ''}
+        <div class="row"><input class="pkin" data-x maxlength="40" style="flex:1;margin:0"><button class="btn" data-r${box.length ? '' : ' hidden'}>ランダム</button><button class="btn on" data-go>決める</button></div></div>`;
+      const i = el.querySelector('[data-x]');
+      const go = () => {
+        const v = cut(i.value, 40);
+        if (!v) { Party.flash(el, 'お題を書いてね'); return; }
+        keep(S.gid, t, v);
+        Kit.act({ t: 'ready', p: me });
+      };
+      el.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (b.dataset.o !== undefined) i.value = box[+b.dataset.o].theme;
+        if (b.dataset.r !== undefined) i.value = box[Kit.rnd(box.length)].theme;
+        if (b.dataset.go !== undefined) go();
+      });
+      i.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) go(); });
+    },
+  };
+}
+
+// 番の人：質問するか、答えを言う
+function askForm(S) {
+  return {
+    key: 'ask:' + S.gid + ':' + S.turn + ':' + (S.qa[S.turn] || []).length,
+    build(el) {
+      el.innerHTML = `<div class="zone pkform"><h2>${E(Kit.name(S.turn))}の番</h2>
+        <input class="pkin" data-x maxlength="60">
+        <div class="row"><button class="btn on" data-k="q">質問する</button><button class="btn" data-k="g">答えを言う</button></div></div>`;
+      const i = el.querySelector('[data-x]');
+      el.addEventListener('click', e => {
+        const b = e.target.closest('[data-k]');
+        if (!b) return;
+        const v = cut(i.value, 60);
+        if (!v) { Party.flash(el, '書いてね'); return; }
+        Kit.act({ t: 'ask', k: b.dataset.k, x: v, p: S.turn });
+      });
+    },
+  };
+}
+
+// お題を決めた人：答える・判定する
+function ansForm(S, q, local) {
+  const w = S.wait;
+  return {
+    key: 'ans:' + S.gid + ':' + S.turn + ':' + (S.qa[S.turn] || []).length,
+    build(el) {
+      const th = !local && secOf(S, S.turn);
+      el.innerHTML = `<div class="zone pkform"><h2>${E(Kit.name(q))}が${w.k === 'g' ? '判定' : '答える'}</h2>
+        ${th ? `<p class="sub">${E(Kit.name(S.turn))}のお題：<b>${E(th)}</b></p>` : ''}
+        <div class="asked">${w.k === 'g' ? '答え：' : ''}${E(w.x)}</div>
+        ${w.k === 'g' ? `<div class="row"><button class="btn on" data-j="1">○ 正解</button><button class="btn" data-j="0">× ちがう</button></div>`
+          : `<div class="row"><input class="pkin" data-x maxlength="60" style="flex:1;margin:0"><button class="btn on" data-go>答える</button></div>`}</div>`;
+      el.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (b.dataset.j !== undefined) Kit.act({ t: 'judge', v: b.dataset.j === '1', p: q });
+        if (b.dataset.go !== undefined) {
+          const v = cut(el.querySelector('[data-x]').value, 60);
+          if (!v) { Party.flash(el, '書いてね'); return; }
+          Kit.act({ t: 'ans', x: v, p: q });
+        }
+      });
+      const i = el.querySelector('[data-x]');
+      if (i) i.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) el.querySelector('[data-go]').click(); });
+    },
+  };
+}
+</script>
+</body>
+</html>
