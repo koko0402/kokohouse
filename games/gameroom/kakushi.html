@@ -79,7 +79,7 @@
       <li>2人用。2人とも 0〜9 の10枚を持つ。</li>
       <li>はじめに2枚をえらんで隠す（左と右）。のこりの8枚が手札。先攻・後攻はランダム。</li>
       <li>自分の番は「手札を1枚使う」→「相手の隠し札の数字を当てる」の順。使った札は場に出るので、相手にも見える。</li>
-      <li>当たったら、その隠し札は表になってなくなる。相手の隠し札を2枚とも当てたら勝ち。</li>
+      <li>当たったら、相手はその隠し札を見せて自分の手札にもどす。相手の隠し札を2枚とも当てたら勝ち。</li>
       <li>自分の番のはじめに手札がなかったら負け。</li>
     </ul>
     <ul class="rulecards" id="rulecards"></ul>
@@ -99,7 +99,7 @@ const CARDS = [
   ['のぞき', '相手の手札を2枚ランダムに見る'],
   ['すりかえ', '自分の隠し札1枚と、手札1枚をこっそり入れかえる（手札があれば必ず）'],
   ['かわし', '相手が次に使う札の効果が出ない'],
-  ['ふっかつ', '隠し札が1枚だけのとき、手札を1枚えらんで空いた所に隠せる（使わなくてもいい）'],
+  ['ふっかつ', '隠し札が1枚だけのとき、相手の場に出ていない数字を手札から1枚えらんで、空いた所に隠せる（使わなくてもいい）'],
 ];
 const NAME = ['赤', '青'];
 const SIDE = ['左', '右'];
@@ -121,6 +121,7 @@ function reset() {
   draw();
 }
 const opp = p => 1 - p;
+const onField = (p, n) => S.field[p].some(c => c.n === n);
 const hiddenCount = p => S.hidden[p].filter(x => x !== null).length;
 const say = t => { S.log.push(t); if (S.log.length > 30) S.log.shift(); };
 const who = p => personName(p);
@@ -188,7 +189,7 @@ function useCard(p, n, a = {}) {
       say(`${who(p)}が隠し札を1枚すりかえた`);
     }
     if (n === 8) S.noEffect[o] = true;
-    if (n === 9 && a.card !== undefined && hiddenCount(p) === 1 && S.hand[p].includes(a.card)) {
+    if (n === 9 && a.card !== undefined && hiddenCount(p) === 1 && S.hand[p].includes(a.card) && !onField(o, a.card)) {
       const slot = S.hidden[p][0] === null ? 0 : 1;
       S.hidden[p][slot] = a.card;
       S.hand[p] = S.hand[p].filter(x => x !== a.card);
@@ -205,6 +206,7 @@ function guess(p, slot, num) {
   if (S.hidden[o][slot] === null) return;
   if (S.hidden[o][slot] === num) {
     S.hits[o].push(num); S.hidden[o][slot] = null;
+    S.hand[o].push(num); S.hand[o].sort((x, y) => x - y); // 当てられた札は持ち主の手札にもどる
     say(`${who(p)}「${SIDE[slot]}は ${num}」→ 当たり！`);
     if (!hiddenCount(o)) { S.winner = p; S.phase = 'end'; return; }
   } else say(`${who(p)}「${SIDE[slot]}は ${num}」→ はずれ`);
@@ -314,8 +316,9 @@ function cardPanel(p) {
         <div class="opts">${rest.map(x => `<button class="opt${ui.with === x ? ' on' : ''}" data-with="${x}">手札の ${x} と</button>`).join('')}</div>`;
       ready = ui.slot !== undefined && ui.with !== undefined;
     }
-    if (n === 9 && hiddenCount(p) === 1 && rest.length) {
-      h += `<div class="opts">${rest.map(x => `<button class="opt${ui.with === x ? ' on' : ''}" data-with="${x}">${x} を隠す</button>`).join('')}<button class="opt${ui.with === 'none' ? ' on' : ''}" data-with="none">隠さない</button></div>`;
+    const egg = rest.filter(x => !onField(o, x));
+    if (n === 9 && hiddenCount(p) === 1 && egg.length) {
+      h += `<div class="opts">${egg.map(x => `<button class="opt${ui.with === x ? ' on' : ''}" data-with="${x}">${x} を隠す</button>`).join('')}<button class="opt${ui.with === 'none' ? ' on' : ''}" data-with="none">隠さない</button></div>`;
       ready = ui.with !== undefined;
     }
   }
