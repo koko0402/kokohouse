@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f4f5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>ゲーム部屋</title>
+<link rel="stylesheet" href="style.css?v=51">
+<link rel="stylesheet" href="kit.css?v=51">
+<link rel="stylesheet" href="party.css?v=51">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #1f4f5f; --felt2: #153842; --gold: #ffd166; }
+  body { background: radial-gradient(circle at 50% 0%, #2f7a8f, #0f2830 75%); }
+  .lyr { background: var(--paper); color: var(--paperink); border-radius: 14px; padding: 14px 16px; margin: 0 0 10px; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+  .lyr small { display: block; color: #8a8478; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+  .lyr p { margin: 0 0 6px; font-size: 20px; font-weight: 800; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .lyr p.new { animation: kyin .3s ease-out; }
+  .lyr .more { color: #8a8478; font-size: 13px; }
+  @keyframes kyin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .buzz { display: block; width: min(260px, 70vw); aspect-ratio: 1; margin: 10px auto; border-radius: 50%; border: 0; background: radial-gradient(circle at 40% 35%, #ff7a6b, #d63a2a 70%); box-shadow: 0 8px 0 #8f2116, 0 12px 20px rgba(0,0,0,.35); color: #fff; font: inherit; font-size: 34px; font-weight: 900; cursor: pointer; }
+  .buzz:active { transform: translateY(5px); box-shadow: 0 3px 0 #8f2116; }
+  .buzz:disabled { filter: grayscale(.8); opacity: .5; cursor: default; }
+  .bzgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin: 10px 0; }
+  .bzgrid button { padding: 14px 6px; border-radius: 14px; border: 0; background: #d63a2a; box-shadow: 0 5px 0 #8f2116; color: #fff; font: inherit; font-weight: 800; font-size: 16px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .bzgrid button:disabled { filter: grayscale(.8); opacity: .45; cursor: default; }
+  .who-b { text-align: center; margin: 10px 0; }
+  .who-b b { display: block; font-size: 26px; }
+  .who-b .said { display: inline-block; margin-top: 6px; background: var(--paper); color: var(--paperink); border-radius: 10px; padding: 6px 14px; font-size: 20px; font-weight: 800; }
+  .ansbig { text-align: center; margin: 8px 0; }
+  .ansbig b { display: block; font-size: 28px; }
+  .ansbig span { color: var(--sub); }
+  .score { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; margin: 8px 0; font-size: 14px; }
+  .score span { display: inline-flex; align-items: center; gap: 5px; }
+  .score .qm { color: var(--gold); }
+  .modes { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .songs { display: grid; gap: 6px; margin: 6px 0; max-height: 300px; overflow: auto; }
+  .songs button { text-align: left; }
+  .songs button small { display: block; opacity: .7; font-weight: 400; }
+  .pkform textarea { font: inherit; font-size: 16px; width: 100%; min-height: 6em; border-radius: 10px; border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: inherit; padding: 8px 10px; margin: 0 0 8px; }
+  .qmnext { font-size: 14px; opacity: .8; margin: 4px 0; white-space: pre-wrap; }
+  .lockd { opacity: .5; text-decoration: line-through; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js?v=51"></script>
+<script src="online.js?v=51"></script>
+<script src="kit.js?v=51"></script>
+<script src="../../js/names.js?v=51"></script>
+<script src="party.js?v=51"></script>
+<script>
+const N = Names.game('kyoku');
+document.title = N.title;
+Party.use('kyoku');
+const E = Kit.esc;
+const MODES = ['ずっと同じ人', '当てた人が次', '順番に交代'];
+const cut = (t, n) => String(t || '').trim().slice(0, n);
+const lines = t => String(t || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean).slice(0, 30).map(x => x.slice(0, 80));
+const players = S => Kit.range(S.n).filter(p => p !== S.qm);
+const canBuzz = (S, p) => S.ph === 'play' && S.buzz === null && p !== S.qm && !S.locked.includes(p);
+const isQm = (S, p) => !Online.active || p === S.qm;
+// 出題者の手もとだけにある曲（ほかの人には出したぶんしか送らない）
+let cur = null;
+const used = new Set();
+
+Kit.start({
+  id: 'kyoku', title: N.title, min: 2, max: 10, start: 3, hidden: true, free: true,
+  setup: n => Object.assign(Party.base(n), { box: [], mode: 0, lock: true, qm: null, hints: [], left: 0, buzz: null, said: '', locked: [], score: {}, song: null, win: null, round: 0 }),
+  viewer: S => (S.ph === 'pick' ? S.qm : null),
+  actor: S => Kit.range(S.n),
+  move(S, p, a) {
+    if (Party.boxMove(S, p, a)) return;
+    if (S.ph === 'lobby') {
+      if (Party.lobbyMove(S, p, a)) return;
+      if (!Party.boss(p)) return;
+      if (a.t === 'mode' && a.v >= 0 && a.v < MODES.length) S.mode = a.v;
+      if (a.t === 'lock') S.lock = !S.lock;
+      if (a.t === 'go' && S.mc !== null) { S.qm = S.mc; S.ph = 'pick'; S.score = {}; }
+      return;
+    }
+    if (a.t === 'lobby' && Party.boss(p)) { S.ph = 'lobby'; return; }
+    // 早押し
+    if (a.t === 'buzz' && canBuzz(S, p)) { S.buzz = p; S.said = ''; return; }
+    if (a.t === 'say' && S.ph === 'play' && S.buzz === p) { S.said = cut(a.x, 40); return; }
+    if (!isQm(S, p)) {
+      if (a.t === 'next' && S.ph === 'result' && Party.boss(p)) next(S);
+      return;
+    }
+    if (a.t === 'set' && S.ph === 'pick') {
+      const x = a.x || {}, n = Math.max(1, Math.min(30, +x.n || 1)), first = cut(x.first, 80);
+      if (!first) return;
+      S.hints = [first]; S.left = n - 1; S.buzz = null; S.said = ''; S.locked = []; S.song = null; S.win = null; S.round++; S.ph = 'play';
+      return;
+    }
+    if (a.t === 'hint' && S.ph === 'play' && S.left > 0 && S.buzz === null) {
+      const t = cut(a.x, 80);
+      if (t) { S.hints.push(t); S.left--; }
+      return;
+    }
+    if (a.t === 'judge' && S.ph === 'play' && S.buzz !== null) {
+      if (a.v === 1) { S.win = S.buzz; S.score[S.buzz] = (S.score[S.buzz] || 0) + 1; open(S, a.x); return; }
+      if (S.lock) S.locked.push(S.buzz);
+      S.buzz = null; S.said = '';
+      return;
+    }
+    if (a.t === 'open' && S.ph === 'play') { S.win = null; open(S, a.x); return; }
+    if (a.t === 'next' && S.ph === 'result') next(S);
+  },
+  view(S, me) {
+    const score = `<div class="score">${Kit.range(S.n).map(p => `<span class="${p === S.qm ? 'qm' : ''}">${Party.face(p, 18)}${E(Kit.name(p))}${p === S.qm ? '（出題者）' : ''} <b>${S.score[p] || 0}</b></span>`).join('')}</div>`;
+    if (S.ph === 'lobby') {
+      const boss = Party.boss(me ?? 0), dis = boss ? '' : ' disabled';
+      const info = `<div class="zone"><h2 class="rlh" style="text-align:left">出題者の交代</h2>
+        <div class="modes">${MODES.map((m, i) => `<button class="choice${S.mode === i ? ' on' : ''}" data-a="mode:${i}"${dis}>${m}</button>`).join('')}</div>
+        <div class="modes"><button class="choice${S.lock ? ' on' : ''}" data-a="lock"${dis}>まちがえたらその曲はもう押せない</button></div></div>`;
+      return Party.lobby(S, { role: S.mode === 0 ? '出題者' : '最初の出題者', canAns: false, info });
+    }
+    const qmName = E(Kit.name(S.qm));
+    if (S.ph === 'pick') return `<p class="say">${qmName}が曲をえらんでるよ</p>${score}${bossBtn(me)}`;
+    const lyr = `<div class="lyr"><small>${S.round}曲目　出題者 ${qmName}</small>${S.hints.map((t, i) => `<p class="${i === S.hints.length - 1 ? 'new' : ''}">${E(t)}</p>`).join('')}
+      ${S.ph === 'play' && S.left ? `<span class="more">あと${S.left}行</span>` : ''}</div>`;
+    if (S.ph === 'result') {
+      const so = S.song || {};
+      return `<div class="pkres ${S.win !== null ? 'ok' : ''}">${S.win !== null ? `${E(Kit.name(S.win))} 正解！` : '正解は'}</div>
+        <div class="ansbig"><b>${E(so.t || '？')}</b>${so.sub ? `<span>${E(so.sub)}</span>` : ''}</div>
+        <div class="lyr">${(so.rest && so.rest.length ? so.rest : S.hints).map(t => `<p>${E(t)}</p>`).join('')}</div>
+        ${Party.reacts(S)}${score}
+        ${isQm(S, me ?? S.qm) || Party.boss(me ?? 0) ? `<div class="pkacts"><button class="btn on big" data-a="next">つぎの曲</button></div>` : ''}${bossBtn(me)}`;
+    }
+    // 早押し
+    let mid;
+    if (S.buzz !== null) mid = `<div class="who-b">${Party.face(S.buzz, 44)}<b>${E(Kit.name(S.buzz))}</b>${S.said ? `<span class="said">${E(S.said)}</span>` : ''}</div>`;
+    else if (!Online.active) mid = `<div class="bzgrid">${players(S).map(p => `<button data-a="buzz" data-p="${p}"${S.locked.includes(p) ? ' disabled' : ''}>${Party.face(p, 28)}${E(Kit.name(p))}</button>`).join('')}</div>`;
+    else if (me !== null && me !== S.qm) mid = `<button class="buzz" data-a="buzz"${canBuzz(S, me) ? '' : ' disabled'}>${S.locked.includes(me) ? 'もう押せない' : '押す'}</button>`;
+    else mid = '';
+    const lk = S.locked.length ? `<p class="say">押せない：${S.locked.map(p => `<span class="lockd">${E(Kit.name(p))}</span>`).join(' ')}</p>` : '';
+    return `${lyr}${mid}${lk}${score}${bossBtn(me)}`;
+  },
+  status: S => S.ph === 'lobby' ? '出題者と交代のしかたを決めよう' : S.ph === 'pick' ? '出題者が曲をえらぶ' : S.ph === 'play' ? (S.buzz !== null ? `${Kit.name(S.buzz)}が押した` : 'わかったら押す') : '正解',
+  after(S) {
+    const me = Kit.me(), local = !Online.active;
+    if (S.ph === 'pick' && (local ? me === S.qm || me === null : me === S.qm)) { Party.show(picker(S)); return; }
+    if (S.ph === 'play' && (local || me === S.qm)) { Party.show(qmPanel(S, local)); return; }
+    if (S.ph === 'play' && S.buzz !== null && me === S.buzz && !local) { Party.show(sayForm(S)); return; }
+    Party.show(null);
+  },
+  rules: [
+    'プレイ前に、出題者と交代のしかたを決める（ずっと同じ人／当てた人が次／順番に交代）',
+    '曲は出題者がホームの「案箱」→「曲あて」に入れておく。その場で入れてもいい',
+    '出題者が歌詞などを1行ずつ出していく',
+    'わかったら早押し。押した人が答えて、合ってるかは出題者が決める',
+    '当たったら1点',
+  ],
+});
+
+function bossBtn(me) { return Party.boss(me ?? 0) ? '<div class="pkacts"><button class="btn" data-a="lobby">設定にもどる</button></div>' : ''; }
+function open(S, x) {
+  x = x || {};
+  S.song = { t: cut(x.t, 80), sub: cut(x.sub, 30), rest: Array.isArray(x.rest) ? x.rest.slice(0, 30).map(t => cut(t, 80)).filter(Boolean) : [] };
+  S.buzz = null; S.said = ''; S.ph = 'result';
+}
+function next(S) {
+  const before = S.qm;
+  if (S.mode === 1 && S.win !== null) S.qm = S.win;
+  if (S.mode === 2) S.qm = (S.qm + 1) % S.n;
+  S.ph = 'pick'; S.hints = []; S.left = 0; S.song = null; S.win = null; S.locked = [];
+  if (S.qm !== before) cur = null;
+}
+const songData = () => cur ? { t: cur.t, sub: cur.sub, rest: cur.lines } : {};
+
+// 出題者が曲をえらぶらん（案箱から、またはその場で）
+function picker(S) {
+  return {
+    key: 'pick:' + S.gid + ':' + S.round + ':' + S.qm,
+    build(el) {
+      const mine = (window.KH && KH.odaiMine ? KH.odaiMine('kyoku') : []).filter(o => lines(o.hint).length && !used.has(o.id));
+      el.innerHTML = `<div class="zone pkform"><h2>${E(Kit.name(S.qm))}の曲</h2>
+        ${mine.length ? `<div class="songs">${mine.map((o, i) => `<button class="btn" data-song="${i}">${E(o.theme)}${o.sub ? `<small>${E(o.sub)}</small>` : ''}</button>`).join('')}</div>
+          <div class="row"><button class="btn" data-rand>ランダム</button></div>` : '<p class="sub">案箱に曲がない</p>'}
+        <details${mine.length ? '' : ' open'}><summary style="cursor:pointer;font-weight:800;margin:8px 0">その場で入れる</summary>
+          <input class="pkin" data-t maxlength="80" placeholder="曲名">
+          <input class="pkin" data-s maxlength="30" placeholder="歌手・作品">
+          <textarea data-h maxlength="800" placeholder="歌詞など（1行ずつ出る）"></textarea>
+          <div class="row"><button class="btn on" data-here>これで出す</button></div></details></div>`;
+      const start = song => {
+        cur = song;
+        Kit.act({ t: 'set', x: { n: cur.lines.length, first: cur.lines[0] } });
+      };
+      const fromBox = o => { used.add(o.id); start({ t: o.theme, sub: o.sub || '', lines: lines(o.hint) }); };
+      el.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (b.dataset.song !== undefined) fromBox(mine[+b.dataset.song]);
+        if (b.dataset.rand !== undefined) fromBox(mine[Kit.rnd(mine.length)]);
+        if (b.dataset.here !== undefined) {
+          const t = el.querySelector('[data-t]').value.trim(), ls = lines(el.querySelector('[data-h]').value);
+          if (!t || !ls.length) { Party.flash(el, '曲名と歌詞を書いてね'); return; }
+          start({ t, sub: el.querySelector('[data-s]').value.trim(), lines: ls });
+        }
+      });
+    },
+  };
+}
+
+// 出題者のらん：次の行を出す・正解か決める
+function qmPanel(S, local) {
+  return {
+    key: `qm:${S.gid}:${S.round}:${S.buzz}:${S.left}:${S.said}`,
+    build(el) {
+      const nextLine = cur && cur.lines[S.hints.length];
+      el.innerHTML = `<div class="zone pkform"><h2>出題者</h2>
+        ${!local && cur ? `<p class="qmnext">答え：<b>${E(cur.t)}</b>${cur.sub ? `（${E(cur.sub)}）` : ''}</p>${nextLine ? `<p class="qmnext">次：${E(nextLine)}</p>` : ''}` : ''}
+        ${!cur ? '<p class="sub">曲のデータがこの画面にない（読みこみなおした？）</p>' : ''}
+        ${S.buzz !== null ? `<p><b>${E(Kit.name(S.buzz))}</b> が押した${S.said ? `：「${E(S.said)}」` : ''}</p>
+          <div class="row"><button class="btn on" data-j="1">○ 正解</button><button class="btn" data-j="0">× ちがう</button></div>`
+          : `<div class="row">${S.left && cur ? `<button class="btn on" data-more>次の行を出す（あと${S.left}）</button>` : ''}<button class="btn" data-open>正解を見せる</button></div>`}</div>`;
+      el.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (b.dataset.more !== undefined && nextLine) Kit.act({ t: 'hint', x: nextLine });
+        if (b.dataset.j !== undefined) Kit.act({ t: 'judge', v: +b.dataset.j, x: songData() });
+        if (b.dataset.open !== undefined) Kit.act({ t: 'open', x: songData() });
+      });
+    },
+  };
+}
+
+// 押した人が答えを書くらん（声で言ってもいい）
+function sayForm(S) {
+  return {
+    key: 'say:' + S.gid + ':' + S.round + ':' + S.hints.length,
+    build(el) {
+      el.innerHTML = `<div class="zone pkform"><h2>答える</h2>
+        <div class="row"><input class="pkin" data-x maxlength="40" style="flex:1;margin:0"><button class="btn on" data-go>送る</button></div></div>`;
+      const i = el.querySelector('[data-x]');
+      const go = () => { const v = i.value.trim(); if (v) { Kit.act({ t: 'say', x: v }); i.disabled = true; } };
+      el.querySelector('[data-go]').onclick = go;
+      i.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) go(); });
+      if (!matchMedia('(pointer: coarse)').matches) i.focus({ preventScroll: true });
+    },
+  };
+}
+</script>
+</body>
+</html>

@@ -27,7 +27,7 @@
   const emit = () => listeners.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
 
   // 案箱の1つの案に入れていい欄
-  const ODAI_KEYS = { theme: 80, sub: 10, ans: 40, ret: 30, low: 12, high: 12 };
+  const ODAI_KEYS = { theme: 80, sub: 30, ans: 40, ret: 30, low: 12, high: 12, hint: 800 };
   const odaiFields = (item) => {
     const o = {};
     Object.keys(ODAI_KEYS).forEach((k) => { const v = String((item && item[k]) || '').trim().slice(0, ODAI_KEYS[k]); if (v) o[k] = v; });

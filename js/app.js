@@ -1067,6 +1067,7 @@
       if (t.sub) bits.push(`<span class="pill">${esc(t.sub)}</span>`);
       if (t.low || t.high) bits.push(`<span class="odai-scale">1 ${esc(t.low || '…')} 〜 100 ${esc(t.high || '…')}</span>`);
       if (t.ret) bits.push(`<span class="odai-scale">司会「${esc(t.ret)}」</span>`);
+      if (t.hint) bits.push(`<span class="odai-scale">${t.hint.split('\n').filter(Boolean).length}行</span>`);
       if (t.ans) bits.push(`<span class="odai-scale">${esc(lab('ans').replace(/（.*）/, '') || '答え')}：${esc(t.ans)}</span>`);
       return bits.join('');
     };
@@ -1088,8 +1089,9 @@
       $('[data-list]', el).innerHTML = list || '<li class="empty">まだない</li>';
     };
     const formHtml = fields.map((f) => `
-      <label class="field${f.half ? ' half' : ''}"><span>${esc(f.label)}${f.need ? '' : ''}</span>
-        <input class="input" maxlength="${f.max || 80}" data-f="${f.k}" placeholder="${esc(f.ph || '')}"${f.pick ? ' list="odai-subs"' : ''}></label>`).join('');
+      <label class="field${f.half ? ' half' : ''}"><span>${esc(f.label)}</span>
+        ${f.lines ? `<textarea class="input" rows="5" maxlength="${f.max || 800}" data-f="${f.k}"></textarea>`
+          : `<input class="input" maxlength="${f.max || 80}" data-f="${f.k}" placeholder="${esc(f.ph || '')}"${f.pick ? ' list="odai-subs"' : ''}>`}</label>`).join('');
     return {
       html: `${head(`案箱：${esc(g.title)}`, '')}
         <section class="panel">
@@ -1135,7 +1137,7 @@
         $('[data-add]', el).onclick = add;
         $('[data-cancel]', el).onclick = () => { reset(); paint(el); };
         el.addEventListener('keydown', (e) => {
-          if (e.key !== 'Enter' || e.isComposing || !e.target.matches('[data-f]')) return;
+          if (e.key !== 'Enter' || e.isComposing || !e.target.matches('input[data-f]')) return;
           const all = fields.map((f) => inp(f.k)), i = all.indexOf(e.target);
           if (all[i + 1]) all[i + 1].focus(); else add();
         });
