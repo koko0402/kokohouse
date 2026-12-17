@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#6b2430">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>バースト</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #6b2430; --felt2: #4a1820; --gold: #ffd166; }
+  .nc { width: 52px; height: 74px; border-radius: 10px; border: 3px solid #fff; background: #f3f1ea; color: #2a2a2a; font: 900 24px/1 'M PLUS Rounded 1c', sans-serif; display: inline-flex; align-items: center; justify-content: center; position: relative; box-shadow: 0 3px 0 rgba(0,0,0,.35); padding: 0; flex: none; }
+  .nc small { position: absolute; right: 5px; bottom: 4px; font-size: 11px; color: #b0303c; }
+  .nc.back { background: repeating-linear-gradient(45deg, #8a2f3c 0 6px, #6b2430 6px 12px); color: transparent; }
+  .nc.can { box-shadow: 0 0 0 4px var(--gold), 0 3px 0 rgba(0,0,0,.35); cursor: pointer; }
+  .nc.no { opacity: .45; }
+  button.nc:disabled { cursor: default; }
+  .hand { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0; }
+  .hand.small .nc { width: 38px; height: 54px; font-size: 16px; }
+  .table { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 16px 0; }
+  .table .nc.big { width: 96px; height: 134px; font-size: 42px; }
+  .table .nc.big small { font-size: 14px; }
+  .deck { text-align: center; font-size: 13px; color: var(--sub); }
+  .need { text-align: center; font-size: 14px; margin: 4px 0; }
+  .need b { color: var(--gold); }
+  .trail { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin: 4px 0 10px; font-size: 13px; opacity: .75; }
+  .trail span::after { content: ' →'; } .trail span:last-child::after { content: ''; }
+  .boom { text-align: center; font-size: 34px; font-weight: 900; color: #ffb3a8; letter-spacing: .1em; margin: 6px 0 0; animation: boom .5s ease-out; }
+  @keyframes boom { from { transform: scale(1.6); opacity: 0; } to { transform: none; opacity: 1; } }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js?v=53"></script>
+<script src="online.js?v=53"></script>
+<script src="kit.js?v=53"></script>
+<script src="../../js/names.js?v=53"></script>
+<script>
+const N = Names.game('burst');
+document.title = N.title;
+const E = Kit.esc;
+const HAND = 5;
+// 場のカードより大きいか、1の位が同じなら出せる
+const can = (c, f) => f === null || c > f || c % 10 === f % 10;
+const canAny = (S, p) => S.hand[p].some(c => can(c, S.field));
+function check(S) {
+  const p = S.turn;
+  if (!S.hand[p].length) return;
+  if (!canAny(S, p)) { S.burst = p; S.win = 1 - p; }
+}
+const card = (c, o = {}) => c === null || c === undefined ? '<span class="nc back"></span>'
+  : `<${o.a ? 'button' : 'span'} class="nc${o.cls ? ' ' + o.cls : ''}"${o.a ? ` data-a="${o.a}"${o.p !== undefined ? ` data-p="${o.p}"` : ''}` : ''}${o.dis ? ' disabled' : ''}>${c}<small>${c % 10}</small></${o.a ? 'button' : 'span'}>`;
+
+Kit.start({
+  id: 'burst', title: N.title, min: 2, max: 2, hidden: true, free: true,
+  setup() {
+    const deck = Kit.shuffle(Kit.range(100).map(i => i + 1));
+    return { deck, hand: [deck.splice(-HAND).sort((a, b) => a - b), deck.splice(-HAND).sort((a, b) => a - b)], field: null, trail: [], turn: Kit.rnd(2), win: null, burst: null };
+  },
+  viewer: S => (S.win === null ? S.turn : null),
+  actor: S => (S.win === null ? [S.turn] : null),
+  move(S, p, a) {
+    if (S.win !== null || p !== S.turn || a.t !== 'play') return;
+    const i = S.hand[p].indexOf(+a.v);
+    if (i < 0 || !can(S.hand[p][i], S.field)) return;
+    S.field = S.hand[p].splice(i, 1)[0];
+    S.trail.push(S.field); if (S.trail.length > 8) S.trail.shift();
+    if (S.deck.length) { S.hand[p].push(S.deck.pop()); S.hand[p].sort((a, b) => a - b); }
+    // 山がなくなって手札も出しきったら勝ち
+    if (!S.hand[p].length) { S.win = p; return; }
+    S.turn = 1 - p;
+    check(S);
+  },
+  view(S, me) {
+    const end = S.win !== null;
+    const meSeat = Online.active ? Online.me : me;
+    const bottom = meSeat === 1 ? 1 : 0, top = 1 - bottom;
+    const f = S.field;
+    const side = (p, mine) => {
+      const show = end || mine;
+      const act = !end && mine && S.turn === p;
+      const cards = show ? S.hand[p].map(c => {
+        const ok = can(c, f);
+        return card(c, { a: act && ok ? `play:${c}` : '', p: !Online.active ? p : undefined, cls: act ? (ok ? 'can' : 'no') : '' });
+      }).join('') : S.hand[p].map(() => card(null)).join('');
+      return `<div class="zone${!end && S.turn === p ? ' now' : ''}"><h2>${Kit.who(p)}<small> ${S.hand[p].length}枚${S.burst === p ? '　バースト' : S.win === p ? '　勝ち' : ''}</small></h2>
+        <div class="hand${show ? '' : ' small'}">${cards}</div></div>`;
+    };
+    const need = f === null ? '<p class="need">はじめの1枚は何でも出せる</p>'
+      : `<p class="need"><b>${f + 1}</b> 以上か、1の位が <b>${f % 10}</b></p>`;
+    const mid = `<div class="table">${f === null ? '<span class="nc back" style="width:96px;height:134px;opacity:.3"></span>' : card(f, { cls: 'big' })}
+      <div class="deck"><span class="nc back"></span><br>山 ${S.deck.length}</div></div>
+      ${S.trail.length > 1 ? `<div class="trail">${S.trail.map(c => `<span>${c}</span>`).join('')}</div>` : ''}${end ? '' : need}`;
+    const msg = end ? `${S.burst !== null ? '<p class="boom">バースト！</p>' : ''}<p class="say" style="text-align:center">${E(Kit.name(S.win))}の勝ち！</p>
+      <div class="choices" style="justify-content:center"><button class="choice on" data-a="__new">もう一回</button></div>` : '';
+    const myView = s => Online.active ? s === Online.me : s === me;
+    return `${side(top, myView(top))}${mid}${msg}${side(bottom, myView(bottom))}`;
+  },
+  status: S => (S.win !== null ? `${Kit.who(S.win)}の勝ち` : `${Kit.who(S.turn)}の番`),
+  rules: [
+    '2人用。カードは1〜100が1枚ずつ。手札は5枚',
+    '交代で1枚ずつ出す。出せるのは、場のカードより大きい数字か、1の位が同じ数字',
+    '例：場が65なら、66以上か、5・15・25・35・45・55',
+    '出したら山から1枚ひく',
+    '自分の番に出せるカードがなかったらバーストで負け',
+    '山がなくなってから手札を出しきったら勝ち',
+  ],
+});
+</script>
+</body>
+</html>
