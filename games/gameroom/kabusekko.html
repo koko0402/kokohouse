@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ゲーム部屋">
-<title>かぶせっこ</title>
+<title>ゲーム部屋</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="kit.css">
 <style>
@@ -29,7 +29,10 @@
 <script src="../../js/kh-bridge.js"></script>
 <script src="online.js"></script>
 <script src="kit.js"></script>
+<script src="../../js/names.js"></script>
 <script>
+const N = Names.game('kabusekko');
+document.title = N.title;
 const COL = ['#e8523f', '#3d7dd8'], DARK = ['#a8301f', '#22549e'], NAME = ['赤', '青'], SZ = [22, 33, 44];
 const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const topOf = (S, i) => S.cells[i].at(-1); // { o, z }
@@ -42,7 +45,7 @@ const piece = (o, z, x, y, k = 1) => {
     <ellipse cx="${-r * .3}" cy="${-r * .3}" rx="${r * .18}" ry="${r * .12}" fill="rgba(255,255,255,.35)"/><circle cx="${-r * .28}" cy="${r * .02}" r="${r * .09}" fill="#2a1a0c"/><circle cx="${r * .28}" cy="${r * .02}" r="${r * .09}" fill="#2a1a0c"/></g>`;
 };
 Kit.start({
-  id: 'kabusekko', title: 'かぶせっこ', min: 2, max: 2,
+  id: 'kabusekko', title: N.title, min: 2, max: 2,
   names: () => NAME, colors: COL,
   setup: () => ({ cells: Kit.range(9).map(() => []), hand: [[2, 2, 2], [2, 2, 2]], p: 0, sel: null, win: null, line: null }),
   actor: S => (S.win !== null ? null : S.p),

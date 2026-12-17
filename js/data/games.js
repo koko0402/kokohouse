@@ -114,7 +114,7 @@ window.GAMES = [
   {
     id: 'wakka',
     roomKind: 'peerN',
-    title: 'わっかならべ',
+    title: '{title}',
     mark: '輪',
     color: '#3a9d5d',
     cat: 'board',
@@ -137,7 +137,7 @@ window.GAMES = [
   {
     id: 'kakushi',
     roomKind: 'peer2',
-    title: 'かくし札',
+    title: '{title}',
     mark: '札',
     color: '#5b4a8a',
     cat: 'card',
@@ -621,7 +621,7 @@ window.GAMES = [
   {
     id: 'lastone',
     roomKind: 'peerN',
-    title: "ラストワン",
+    title: "{title}",
     mark: "1",
     color: '#e2483d',
     cat: 'card',
@@ -629,10 +629,10 @@ window.GAMES = [
     modes: ['near', 'online'],
     status: 'open',
     origin: "色と数字をあわせるカード",
-    summary: "同じ色か同じ数字を出していく。残り1枚で「ラストワン！」",
+    summary: "同じ色か同じ数字を出していく。残り1枚で「{call}！」",
     rules: [
       "同じ色か同じ数字・マークを1枚出す",
-      "とばし・はんてん・+2・色かえで相手をじゃまできる",
+      "{s}・{r}・{d}・{w}で相手をじゃまできる",
       "手札がなくなったら、ほかの人の手札の点数をもらう。500点で優勝",
     ],
     videos: [],
@@ -663,7 +663,7 @@ window.GAMES = [
   {
     id: 'koibumi',
     roomKind: 'peerN',
-    title: "こいぶみ",
+    title: "{title}",
     mark: "💌",
     color: '#c4513f',
     cat: 'card',
@@ -675,7 +675,7 @@ window.GAMES = [
     rules: [
       "2枚のうち1枚を出して効果を使う",
       "最後のひとりか、いちばん大きい札で勝ち",
-      "♥を集めたら優勝",
+      "{token}を集めたら優勝",
     ],
     videos: [],
     path: 'games/gameroom/koibumi.html',
@@ -726,7 +726,7 @@ window.GAMES = [
   {
     id: 'kabusekko',
     roomKind: 'peer2',
-    title: "かぶせっこ",
+    title: "{title}",
     mark: "◓",
     color: '#d9a86a',
     cat: 'board',
@@ -852,7 +852,7 @@ window.GAMES = [
   {
     id: 'hoshinoko',
     roomKind: 'peerN',
-    title: "ほしのこ",
+    title: "{title}",
     mark: "🌟",
     color: '#2a1f3d',
     cat: 'card',
@@ -860,10 +860,10 @@ window.GAMES = [
     modes: ['near', 'online'],
     status: 'open',
     origin: "18枚で読みあう、王国の札",
-    summary: "手札は1枚。ひいて出して、ほしのこ（10）を探しあう",
+    summary: "手札は1枚。ひいて出して、{10}（10）を探しあう",
     rules: [
       "2枚のうち1枚を出して効果を使う",
-      "ほしのこは出せない。おうさま以外で捨てさせられたらうまれかわる",
+      "{10}は出せない。{9}以外で捨てさせられたらうまれかわる",
       "最後のひとりか、いちばん大きい札で勝ち",
     ],
     videos: [],
@@ -894,3 +894,10 @@ window.GAMES = [
     ownRoom: true,
   },
 ];
+
+// 名前は config.json から読む（js/names.js）。{title} や {10} などをおきかえる
+if (window.Names) for (const g of window.GAMES) {
+  if (!(g.id in Names.all)) continue;
+  const N = Names.game(g.id), f = t => (typeof t === 'string' ? N.fmt(t) : t);
+  g.title = N.title; g.summary = f(g.summary); g.origin = f(g.origin); g.rules = (g.rules || []).map(f);
+}

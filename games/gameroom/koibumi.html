@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ゲーム部屋">
-<title>こいぶみ</title>
+<title>ゲーム部屋</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="kit.css">
 <style>
@@ -44,22 +44,28 @@
 <script src="../../js/kh-bridge.js"></script>
 <script src="online.js"></script>
 <script src="kit.js"></script>
+<script src="../../js/names.js"></script>
 <script>
+// 名前と絵文字は config.json（Names）から。ここには数字・枚数・効果だけ
+const N = Names.game('koibumi');
+document.title = N.title;
+const TOK = () => N.term('token'), TOK0 = () => N.term('tokenEmpty');
 // 数字, 名前, 絵, 枚数, 効果
 const KINDS = [null,
-  [1, 'たんてい', '🔍', 5, 'ほかの人を1人えらんで、その人の札を予想する（1 以外）。当たったらその人は脱落'],
-  [2, 'のぞきあな', '🕳️', 2, 'ほかの人を1人えらんで、その人の札をこっそり見る'],
-  [3, 'うでずもう', '💪', 2, 'ほかの人を1人えらんで、札の数字をこっそり比べる。小さいほうが脱落'],
-  [4, 'おまもり', '🧿', 2, '次の自分の番まで、ほかの人の札の効果を受けない'],
-  [5, 'つむじかぜ', '🌀', 2, 'だれか1人（自分でもいい）の札を捨てさせて、山から1枚ひかせる'],
-  [6, 'いれかえ', '🔁', 1, 'ほかの人を1人えらんで、札を交換する'],
-  [7, 'ねこ', '🐈', 1, '効果はない。でも 5 か 6 と一緒に持ったら、ねこを出さないといけない'],
-  [8, 'こいぶみ', '💌', 1, 'これを捨てたら（捨てさせられても）脱落'],
-];
+  [1, N.name(1), N.emoji(1), 5, 'ほかの人を1人えらんで、その人の札を予想する（1 以外）。当たったらその人は脱落'],
+  [2, N.name(2), N.emoji(2), 2, 'ほかの人を1人えらんで、その人の札をこっそり見る'],
+  [3, N.name(3), N.emoji(3), 2, 'ほかの人を1人えらんで、札の数字をこっそり比べる。小さいほうが脱落'],
+  [4, N.name(4), N.emoji(4), 2, '次の自分の番まで、ほかの人の札の効果を受けない'],
+  [5, N.name(5), N.emoji(5), 2, 'だれか1人（自分でもいい）の札を捨てさせて、山から1枚ひかせる'],
+  [6, N.name(6), N.emoji(6), 1, 'ほかの人を1人えらんで、札を交換する'],
+  [7, N.name(7), N.emoji(7), 1, '効果はない。でも 5 か 6 と一緒に持ったら、{7}を出さないといけない'],
+  [8, N.name(8), N.emoji(8), 1, 'これを捨てたら（捨てさせられても）脱落'],
+].map(k => k && [k[0], k[1], k[2], k[3], N.fmt(k[4])]);
+const NM = v => KINDS[v][1];
 const GOAL = { 2: 7, 3: 5, 4: 4 };
 const kc = (v, o = {}) => {
   const tag = o.a ? 'button' : 'div', cls = ['kc', o.sm && 'sm', o.on && 'on', !v && 'back'].filter(Boolean).join(' ');
-  return `<${tag} class="${cls}"${o.a ? ` data-a="${o.a}"` : ''}${o.dis ? ' disabled' : ''}>${v ? `<span class="n">${v}</span><span class="e">${KINDS[v][2]}</span><span class="t">${KINDS[v][1]}</span>` : ''}</${tag}>`;
+  return `<${tag} class="${cls}"${o.a ? ` data-a="${o.a}"` : ''}${o.dis ? ' disabled' : ''}>${v ? `<span class="n">${v}</span><span class="e">${Kit.esc(KINDS[v][2])}</span><span class="t">${Kit.esc(KINDS[v][1])}</span>` : ''}</${tag}>`;
 };
 const live = S => Kit.range(S.n).filter(p => !S.out[p]);
 const targets = (S, p, self) => live(S).filter(q => (self || q !== p) && !(q !== p && S.guard[q]));
@@ -93,7 +99,7 @@ function nextTurn(S) {
   S.p = q; S.guard[q] = false; S.hand[q].push(S.deck.pop());
 }
 Kit.start({
-  id: 'koibumi', title: 'こいぶみ', min: 2, max: 4, hidden: true,
+  id: 'koibumi', title: N.title, min: 2, max: 4, hidden: true,
   setup: n => { const S = { n, tok: Array(n).fill(0), lastWin: 0, log: [] }; round(S); return S; },
   actor: S => (S.phase === 'play' ? S.p : null),
   move(S, p, a) {
@@ -104,7 +110,7 @@ Kit.start({
     if (a.t === 'tgt') { S.tgt = a.v; return; }
     if (a.t !== 'go' || S.sel === null) return;
     const v = S.sel;
-    if (v !== 7 && h.includes(7) && (h.includes(5) || h.includes(6))) return; // ねこを出さないといけない
+    if (v !== 7 && h.includes(7) && (h.includes(5) || h.includes(6))) return; // 7 を出さないといけない
     const needT = [1, 2, 3, 5, 6].includes(v), T = targets(S, p, v === 5);
     if (needT && T.length && (S.tgt === null || !T.includes(S.tgt))) return;
     if (v === 1 && T.length && !(a.v >= 2 && a.v <= 8)) return;
@@ -112,31 +118,31 @@ Kit.start({
     const q = needT && T.length ? S.tgt : null, me = Kit.name(p), them = q !== null ? Kit.name(q) : '';
     S.memo[p] = [];
     if (needT && q === null) Kit.log(S, `${me}が ${KINDS[v][1]}（えらべる相手がいないので効果なし）`);
-    else if (v === 1) { Kit.log(S, `${me}が たんてい：${them}は「${a.v}」？`); if (S.hand[q][0] === a.v) knock(S, q, '当てられた'); else Kit.log(S, 'はずれ'); }
-    else if (v === 2) { Kit.log(S, `${me}が のぞきあな：${them}の札を見た`); S.memo[p].push(`${them}の札は ${S.hand[q][0]}（${KINDS[S.hand[q][0]][1]}）`); }
+    else if (v === 1) { Kit.log(S, `${me}が ${NM(1)}：${them}は「${a.v}」？`); if (S.hand[q][0] === a.v) knock(S, q, '当てられた'); else Kit.log(S, 'はずれ'); }
+    else if (v === 2) { Kit.log(S, `${me}が ${NM(2)}：${them}の札を見た`); S.memo[p].push(`${them}の札は ${S.hand[q][0]}（${KINDS[S.hand[q][0]][1]}）`); }
     else if (v === 3) {
-      Kit.log(S, `${me}が うでずもう：${them}と比べた`);
+      Kit.log(S, `${me}が ${NM(3)}：${them}と比べた`);
       const x = S.hand[p][0], y = S.hand[q][0];
-      S.memo[p].push(`${them}の札は ${y}`); S.memo[q].push(`${me}とうでずもう。${me}の札は ${x}`);
-      if (x !== y) knock(S, x < y ? p : q, 'うでずもうで負けた'); else Kit.log(S, '引き分け');
+      S.memo[p].push(`${them}の札は ${y}`); S.memo[q].push(`${me}と${NM(3)}。${me}の札は ${x}`);
+      if (x !== y) knock(S, x < y ? p : q, `${NM(3)}で負けた`); else Kit.log(S, '引き分け');
     }
-    else if (v === 4) { S.guard[p] = true; Kit.log(S, `${me}が おまもり`); }
+    else if (v === 4) { S.guard[p] = true; Kit.log(S, `${me}が ${NM(4)}`); }
     else if (v === 5) {
       const c = S.hand[q].pop(); S.used[q].push(c);
-      Kit.log(S, `${me}が つむじかぜ：${them}が ${c}（${KINDS[c][1]}）を捨てた`);
-      if (c === 8) knock(S, q, 'こいぶみを捨てた');
+      Kit.log(S, `${me}が ${NM(5)}：${them}が ${c}（${KINDS[c][1]}）を捨てた`);
+      if (c === 8) knock(S, q, `${NM(8)}を捨てた`);
       else S.hand[q].push(S.deck.length ? S.deck.pop() : S.aside);
     }
-    else if (v === 6) { [S.hand[p], S.hand[q]] = [S.hand[q], S.hand[p]]; Kit.log(S, `${me}が いれかえ：${them}と札を交換`); S.memo[q].push(`${me}と札を交換した`); }
-    else if (v === 7) Kit.log(S, `${me}が ねこ`);
-    else if (v === 8) { Kit.log(S, `${me}が こいぶみ を捨てた`); knock(S, p, 'こいぶみを捨てた'); }
+    else if (v === 6) { [S.hand[p], S.hand[q]] = [S.hand[q], S.hand[p]]; Kit.log(S, `${me}が ${NM(6)}：${them}と札を交換`); S.memo[q].push(`${me}と札を交換した`); }
+    else if (v === 7) Kit.log(S, `${me}が ${NM(7)}`);
+    else if (v === 8) { Kit.log(S, `${me}が ${NM(8)} を捨てた`); knock(S, p, `${NM(8)}を捨てた`); }
     S.sel = null; S.tgt = null;
     nextTurn(S);
   },
   view(S, me) {
     const goal = GOAL[S.n], reveal = S.phase !== 'play';
-    const seats = Kit.range(S.n).map(p => `<div class="seat${S.phase === 'play' && S.p === p ? ' now' : ''}${S.out[p] ? ' out' : ''}">${Kit.who(p)}${S.guard[p] ? ' 🧿' : ''}
-      <div class="hearts">${'♥'.repeat(S.tok[p])}${'♡'.repeat(Math.max(0, goal - S.tok[p]))}</div>
+    const seats = Kit.range(S.n).map(p => `<div class="seat${S.phase === 'play' && S.p === p ? ' now' : ''}${S.out[p] ? ' out' : ''}">${Kit.who(p)}${S.guard[p] ? ' ' + Kit.esc(KINDS[4][2] || '🛡') : ''}
+      <div class="hearts">${Kit.esc(TOK().repeat(S.tok[p]))}${Kit.esc(TOK0().repeat(Math.max(0, goal - S.tok[p])))}</div>
       <div class="row">${S.used[p].map(v => kc(v, { sm: true })).join('')}${S.out[p] ? '<span class="sub">脱落</span>' : reveal && S.hand[p][0] ? kc(S.hand[p][0], { sm: true }) : ''}</div></div>`).join('');
     let mine = '';
     if (me !== null && me !== undefined && S.hand[me]) {
@@ -146,33 +152,33 @@ Kit.start({
       let ctl = '';
       if (my && v) {
         const needT = [1, 2, 3, 5, 6].includes(v);
-        ctl = `<p class="eff">${KINDS[v][1]}：${KINDS[v][4]}</p>`;
+        ctl = `<p class="eff">${Kit.esc(KINDS[v][1])}：${Kit.esc(KINDS[v][4])}</p>`;
         if (needT && T.length) ctl += `<div class="choices">${T.map(q => `<button class="choice${S.tgt === q ? ' on' : ''}" data-a="tgt:${q}">${Kit.esc(q === me ? '自分' : Kit.name(q))}</button>`).join('')}</div>`;
         if (needT && !T.length) ctl += '<p class="eff">えらべる相手がいない（効果なしで出す）</p>';
         const ready = !needT || !T.length || S.tgt !== null;
-        if (v === 1 && T.length) ctl += ready ? `<p class="eff">何だと思う？</p><div class="choices">${[2, 3, 4, 5, 6, 7, 8].map(x => `<button class="choice" data-a="go:${x}">${x} ${KINDS[x][1]}</button>`).join('')}</div>` : '';
+        if (v === 1 && T.length) ctl += ready ? `<p class="eff">何だと思う？</p><div class="choices">${[2, 3, 4, 5, 6, 7, 8].map(x => `<button class="choice" data-a="go:${x}">${x} ${Kit.esc(KINDS[x][1])}</button>`).join('')}</div>` : '';
         else ctl += `<div class="choices"><button class="choice on" data-a="go" ${ready ? '' : 'disabled'}>これを出す</button></div>`;
       }
       mine = `<div class="zone${my ? ' now' : ''}"><h2>${Kit.who(me)}<small>の札${my ? '（1枚えらんで出す）' : ''}</small></h2>
         <div class="row">${h.map(x => kc(x, { a: my ? `sel:${x}` : '', on: my && S.sel === x, dis: my && must7 && x !== 7 })).join('')}</div>
-        ${my && must7 ? '<p class="eff">5 か 6 と一緒なので、ねこを出さないといけない</p>' : ''}${ctl}
+        ${my && must7 ? `<p class="eff">5 か 6 と一緒なので、${Kit.esc(NM(7))}を出さないといけない</p>` : ''}${ctl}
         ${S.memo[me].length ? `<div class="memo">${S.memo[me].map(Kit.esc).join('<br>')}</div>` : ''}</div>`;
     }
     const open = S.open.length ? `<p class="sub">はじめに表で外した札：${S.open.join('・')}</p>` : '';
     const end = S.phase === 'end' ? `<div class="choices" style="justify-content:center"><button class="choice on" data-a="next">次のラウンド</button></div>` : S.phase === 'over' ? `<div class="choices" style="justify-content:center"><button class="choice on" data-a="__new">もう一回</button></div>` : '';
-    const list = `<details class="rules" style="margin-top:10px"><summary>札の一覧</summary><ul class="list">${KINDS.slice(1).map(k => `<li>${kc(k[0], { sm: true })}<span><b>${k[1]}</b>（${k[3]}枚）${k[4]}</span></li>`).join('')}</ul></details>`;
+    const list = `<details class="rules" style="margin-top:10px"><summary>札の一覧</summary><ul class="list">${KINDS.slice(1).map(k => `<li>${kc(k[0], { sm: true })}<span><b>${Kit.esc(k[1])}</b>（${k[3]}枚）${Kit.esc(k[4])}</span></li>`).join('')}</ul></details>`;
     return `<div class="seats">${seats}</div><p class="sub">山 ${S.deck.length}枚</p>${open}${end}${mine}<ul class="klog">${S.log.slice(-4).map(t => `<li>${Kit.esc(t)}</li>`).join('')}</ul>${list}`;
   },
   status(S) {
-    if (S.phase === 'over') { const w = Kit.range(S.n).find(p => S.tok[p] >= GOAL[S.n]); return `${Kit.who(w)}が♥を${GOAL[S.n]}こ集めて優勝！`; }
+    if (S.phase === 'over') { const w = Kit.range(S.n).find(p => S.tok[p] >= GOAL[S.n]); return `${Kit.who(w)}が${Kit.esc(TOK())}を${GOAL[S.n]}こ集めて優勝！`; }
     if (S.phase === 'end') return `ラウンドおわり<span class="sub">（${Kit.esc(S.why)}）</span>`;
     return `${Kit.who(S.p)}の番`;
   },
   rules: [
     '札は 1〜8 の16枚。1人1枚持って始める。山から1枚ひいて、2枚のうち1枚を出して効果を使う',
     '出した札はみんなに見える。脱落した人は、ラウンドが終わるまでお休み',
-    '最後のひとりになるか、山がなくなったときにいちばん大きい札を持っていたら、そのラウンドの勝ち（♥がもらえる）',
-    '♥を 2人なら7こ・3人なら5こ・4人なら4こ集めたら優勝',
+    Kit.esc(N.fmt('最後のひとりになるか、山がなくなったときにいちばん大きい札を持っていたら、そのラウンドの勝ち（{token}がもらえる）')),
+    Kit.esc(N.fmt('{token}を 2人なら7こ・3人なら5こ・4人なら4こ集めたら優勝')),
     '札の効果は下の「札の一覧」にあるよ。近くで遊ぶときは1台を交代で',
   ],
 });

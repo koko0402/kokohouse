@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ゲーム部屋">
-<title>ラストワン</title>
+<title>ゲーム部屋</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="kit.css">
 <style>
@@ -42,17 +42,23 @@
 <script src="../../js/kh-bridge.js"></script>
 <script src="online.js"></script>
 <script src="kit.js"></script>
+<script src="../../js/names.js"></script>
 <script>
 // カードの表：4色 ×（0 が1枚、1〜9・とばし・はんてん・+2 が2枚ずつ）＋ 色かえ4枚・色かえ+4 が4枚
 const CARDS = [];
 for (let c = 0; c < 4; c++) for (const v of ['0', ...'123456789'.split('').flatMap(x => [x, x]), 's', 's', 'r', 'r', 'd', 'd']) CARDS.push({ c, v });
 for (let k = 0; k < 4; k++) CARDS.push({ c: 4, v: 'w' }, { c: 4, v: 'w4' });
 const COLNAME = ['赤', '青', '緑', '黄'], COLHEX = ['#e2483d', '#2f6fde', '#2aa35a', '#f0b400'];
-const LABEL = { s: '⊘', r: '⇄', d: '+2', w: 'いろ', w4: '+4' };
-const NAMEOF = { s: 'とばし', r: 'はんてん', d: '+2', w: '色かえ', w4: '色かえ+4' };
+// 記号カードの名前と表に書く字、ゲームの名前、かけ声は config.json（Names）から
+const N = Names.game('lastone');
+document.title = N.title;
+const ACT = ['s', 'r', 'd', 'w', 'w4'];
+const LABEL = Object.fromEntries(ACT.map(k => [k, N.emoji(k) || N.name(k)]));
+const NAMEOF = Object.fromEntries(ACT.map(k => [k, N.name(k)]));
+const CALL = () => N.term('call');
 const cardHTML = (i, o = {}) => {
   const k = CARDS[i], tag = o.a ? 'button' : 'div';
-  return `<${tag} class="lc c${k.c}${o.big ? ' big' : ''}"${o.a ? ` data-a="${o.a}"` : ''}${o.dis ? ' disabled' : ''}><small>${LABEL[k.v] || k.v}</small><b>${LABEL[k.v] || k.v}</b></${tag}>`;
+  return `<${tag} class="lc c${k.c}${o.big ? ' big' : ''}"${o.a ? ` data-a="${o.a}"` : ''}${o.dis ? ' disabled' : ''}><small>${Kit.esc(LABEL[k.v] || k.v)}</small><b>${Kit.esc(LABEL[k.v] || k.v)}</b></${tag}>`;
 };
 const cname = i => { const k = CARDS[i]; return (k.c < 4 ? COLNAME[k.c] : '') + (NAMEOF[k.v] || k.v); };
 const ok = (S, i) => { const k = CARDS[i], t = CARDS[S.top]; return k.c === 4 || k.c === S.col || k.v === t.v; };
@@ -79,23 +85,23 @@ function deal(S) {
   Kit.log(S, `${Kit.name(S.dealer)}が配った。めくった札は ${cname(top)}`);
   if (v === 'w') { S.pickCol = S.p; S.startPick = true; }
   else if (v === 's') { Kit.log(S, `${first}はとばされた`); S.p = step(S, S.p, 1); }
-  else if (v === 'r') { S.dir = -1; S.p = S.dealer; Kit.log(S, `はんてん：${Kit.name(S.dealer)}から逆まわり`); }
+  else if (v === 'r') { S.dir = -1; S.p = S.dealer; Kit.log(S, `${NAMEOF.r}：${Kit.name(S.dealer)}から逆まわり`); }
   else if (v === 'd') { draw(S, S.p, 2); sortH(S.hand[S.p]); Kit.log(S, `${first}は2枚ひいて休み`); S.p = step(S, S.p, 1); }
 }
 Kit.start({
-  id: 'lastone', title: 'ラストワン', min: 2, max: 6, start: 3, hidden: true, free: true,
+  id: 'lastone', title: N.title, min: 2, max: 6, start: 3, hidden: true, free: true,
   setup(n) { const S = { n, score: Array(n).fill(0), dealer: n - 1, over: false, log: [] }; deal(S); return S; },
   actor: S => (S.win !== null ? null : S.p),
   move(S, p, a) {
     if (a.t === 'next' && S.win !== null && !S.over) { S.dealer = (S.dealer + 1) % S.n; deal(S); return; }
     if (S.win !== null) return;
-    // ラストワンと言い忘れた人を、次の人が動くまでに指摘できる
+    // かけ声を言い忘れた人を、次の人が動くまでに指摘できる
     if (a.t === 'catch') {
       if (S.miss === null || p === S.miss) return;
       const m = S.miss; S.miss = null; draw(S, m, 2); sortH(S.hand[m]);
-      Kit.log(S, `${Kit.name(p)}「ラストワンって言ってない！」→ ${Kit.name(m)}は2枚ひいた`); return;
+      Kit.log(S, `${Kit.name(p)}「${CALL()}って言ってない！」→ ${Kit.name(m)}は2枚ひいた`); return;
     }
-    if (a.t === 'call' && p === S.miss) { S.miss = null; Kit.log(S, `${Kit.name(p)}「ラストワン！」（ぎりぎりセーフ）`); return; }
+    if (a.t === 'call' && p === S.miss) { S.miss = null; Kit.log(S, `${Kit.name(p)}「${CALL()}！」（ぎりぎりセーフ）`); return; }
     if (p !== S.p) return;
     const h = S.hand[p];
     if (a.t === 'call') { S.called[p] = !S.called[p]; return; }
@@ -133,17 +139,17 @@ Kit.start({
   },
   view(S, me) {
     const who = me !== null && me !== undefined ? me : null;
-    const seats = Kit.range(S.n).map(p => `<span class="seat${S.win === null && S.p === p ? ' now' : ''}">${Kit.who(p)} ${S.hand[p].length}枚${S.hand[p].length === 1 ? ' <span class="one">ラストワン！</span>' : ''} <span class="sub">${S.score[p]}点</span></span>`).join(`<span class="dir">${S.dir > 0 ? '→' : '←'}</span>`);
-    const table = `<div class="table"><div class="lc back big"><b>LAST<br>ONE</b></div>${cardHTML(S.top, { big: true })}<div>${S.col < 4 ? `<span class="now-col" style="background:${COLHEX[S.col]}"></span><div class="sub">${COLNAME[S.col]}</div>` : '<div class="sub">色をえらぶ</div>'}</div></div>`;
-    const catchBtn = S.miss !== null && S.win === null ? `<div class="choices" style="justify-content:center">${who !== S.miss ? `<button class="choice on" data-a="catch">${Kit.esc(Kit.name(S.miss))}、ラストワンって言ってない！</button>` : '<button class="choice on" data-a="call">ラストワン！</button>'}</div>` : '';
+    const seats = Kit.range(S.n).map(p => `<span class="seat${S.win === null && S.p === p ? ' now' : ''}">${Kit.who(p)} ${S.hand[p].length}枚${S.hand[p].length === 1 ? ` <span class="one">${Kit.esc(CALL())}！</span>` : ''} <span class="sub">${S.score[p]}点</span></span>`).join(`<span class="dir">${S.dir > 0 ? '→' : '←'}</span>`);
+    const table = `<div class="table"><div class="lc back big"><b>${Kit.esc(N.term('back'))}</b></div>${cardHTML(S.top, { big: true })}<div>${S.col < 4 ? `<span class="now-col" style="background:${COLHEX[S.col]}"></span><div class="sub">${COLNAME[S.col]}</div>` : '<div class="sub">色をえらぶ</div>'}</div></div>`;
+    const catchBtn = S.miss !== null && S.win === null ? `<div class="choices" style="justify-content:center">${who !== S.miss ? `<button class="choice on" data-a="catch">${Kit.esc(Kit.name(S.miss))}、${Kit.esc(CALL())}って言ってない！</button>` : `<button class="choice on" data-a="call">${Kit.esc(CALL())}！</button>`}</div>` : '';
     let mine = '';
     if (who !== null && S.hand[who]) {
       const my = S.win === null && S.p === who, h = S.hand[who];
       let btns = '';
-      if (my && S.ch) btns = `<p class="say" style="text-align:center">${Kit.esc(Kit.name(S.ch.by))}が 色かえ+4 を出した</p><div class="choices" style="justify-content:center"><button class="choice" data-a="take4">4枚ひく</button><button class="choice" data-a="challenge">チャレンジする</button></div><p class="sub" style="text-align:center">チャレンジ：相手が前の色（${COLNAME[S.ch.was]}）の札を持っていたら相手が4枚。持っていなかったら自分が6枚</p>`;
+      if (my && S.ch) btns = `<p class="say" style="text-align:center">${Kit.esc(Kit.name(S.ch.by))}が ${Kit.esc(NAMEOF.w4)} を出した</p><div class="choices" style="justify-content:center"><button class="choice" data-a="take4">4枚ひく</button><button class="choice" data-a="challenge">チャレンジする</button></div><p class="sub" style="text-align:center">チャレンジ：相手が前の色（${COLNAME[S.ch.was]}）の札を持っていたら相手が4枚。持っていなかったら自分が6枚</p>`;
       else if (my && S.pickCol === null) btns = `<div class="choices" style="justify-content:center">
         ${S.drew === null ? '<button class="choice" data-a="draw">1枚ひく</button>' : '<button class="choice" data-a="keep">出さずに交代</button>'}
-        ${h.length === 2 ? `<button class="choice${S.called[who] ? ' on' : ''}" data-a="call">${S.called[who] ? 'ラストワン！ と言った' : 'ラストワン！ と言う'}</button>` : ''}</div>`;
+        ${h.length === 2 ? `<button class="choice${S.called[who] ? ' on' : ''}" data-a="call">${Kit.esc(CALL())}！ と${S.called[who] ? '言った' : '言う'}</button>` : ''}</div>`;
       const pick = my && S.pickCol !== null ? `<p class="say" style="text-align:center">何色にする？</p><div class="pick">${COLHEX.map((c, k) => `<button style="background:${c}" data-a="col:${k}" aria-label="${COLNAME[k]}"></button>`).join('')}</div>` : '';
       const can = my && S.pickCol === null && !S.ch;
       mine = `<div class="zone${my ? ' now' : ''}"><h2>${Kit.who(who)}<small>の手札${my && S.drew !== null ? '（ひいたカードを出せるよ）' : ''}</small></h2>
@@ -155,15 +161,15 @@ Kit.start({
     return `<div class="seats">${seats}</div>${table}${end}${catchBtn}
       ${mine}<ul class="klog">${S.log.slice(-4).map(t => `<li>${Kit.esc(t)}</li>`).join('')}</ul>`;
   },
-  status: S => (S.win !== null ? `${Kit.who(S.win)}の${S.over ? '優勝' : 'ラウンド勝ち'}！` : S.ch ? `${Kit.who(S.p)}が +4 を受けるかチャレンジするか` : `${Kit.who(S.p)}の番`),
+  status: S => (S.win !== null ? `${Kit.who(S.win)}の${S.over ? '優勝' : 'ラウンド勝ち'}！` : S.ch ? `${Kit.who(S.p)}が ${Kit.esc(NAMEOF.w4)} を受けるかチャレンジするか` : `${Kit.who(S.p)}の番`),
   rules: [
     '1人7枚。まん中のカードと同じ色か、同じ数字・同じマークのカードを1枚出す',
     '出せないときは1枚ひく。ひいたカードが出せるなら、そのまま出してもいい',
-    'とばし⊘：次の人をとばす／はんてん⇄：まわる向きが逆になる（2人のときはとばしと同じ）／+2：次の人は2枚ひいて休み',
-    '色かえ：好きな色にできる／色かえ+4：好きな色にして、次の人は4枚ひいて休み。ただし場の色と同じ色の札を持っていたら出してはいけない。次の人はチャレンジできる',
-    'はじめにめくった札の効果は、最初の人にかかる（色かえなら最初の人が色を決める）',
-    '残り2枚で出すときは「ラストワン！」を押してから出す。言い忘れたら、次の人が動く前にほかの人が指摘すると2枚ひく',
-    '手札がなくなったら、ほかの人の手札の点数をもらう（数字はその数、記号は20点、色かえは50点）。500点で優勝',
+    Kit.esc(N.fmt('{s}：次の人をとばす／{r}：まわる向きが逆になる（2人のときは{s}と同じ）／{d}：次の人は2枚ひいて休み')),
+    Kit.esc(N.fmt('{w}：好きな色にできる／{w4}：好きな色にして、次の人は4枚ひいて休み。ただし場の色と同じ色の札を持っていたら出してはいけない。次の人はチャレンジできる')),
+    Kit.esc(N.fmt('はじめにめくった札の効果は、最初の人にかかる（{w}なら最初の人が色を決める）')),
+    Kit.esc(N.fmt('残り2枚で出すときは「{call}！」を押してから出す。言い忘れたら、次の人が動く前にほかの人が指摘すると2枚ひく')),
+    Kit.esc(N.fmt('手札がなくなったら、ほかの人の手札の点数をもらう（数字はその数、記号は20点、{w}と{w4}は50点）。500点で優勝')),
   ],
 });
 function next(S, p, k) { S.p = step(S, p, k); }
