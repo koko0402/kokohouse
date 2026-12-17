@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2a4f3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>ブースト</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #2a4f3a; --felt2: #1b3527; --gold: #ffd166; }
+  .pl { background: rgba(0,0,0,.18); border: 2px solid transparent; border-radius: 14px; padding: 10px 12px; margin: 0 0 10px; }
+  .pl.now { border-color: var(--gold); }
+  .pl.out { opacity: .55; }
+  .pl.win { border-color: #7fdc8a; background: rgba(127,220,138,.12); }
+  .pl h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 16px; }
+  .pl h3 .sum { margin-left: auto; font-size: 22px; font-weight: 900; }
+  .pl h3 .sum small { font-size: 12px; font-weight: 400; opacity: .7; }
+  .pl h3 .tag { font-size: 13px; color: #ffb3a8; font-weight: 900; }
+  .cells { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .cells span { aspect-ratio: 1; border-radius: 9px; background: rgba(255,255,255,.08); border: 2px dashed rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; }
+  .cells span.f { background: #f3f1ea; color: #2a2a2a; border: 0; }
+  .cells span.t { background: #ffd166; color: #2a2a2a; border: 0; }
+  .bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); margin-top: 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: #7fdc8a; }
+  .bar i.hot { background: #ffb347; }
+  .roll { text-align: center; margin: 14px 0; }
+  .die { width: 84px; height: 84px; border-radius: 16px; background: #f3f1ea; color: #2a2a2a; display: inline-grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 12px; gap: 2px; box-shadow: 0 5px 0 rgba(0,0,0,.35); }
+  .die i { border-radius: 50%; background: transparent; }
+  .die i.on { background: #2a2a2a; }
+  .die.spin { animation: spin .45s ease-out; }
+  @keyframes spin { from { transform: rotate(-200deg) scale(.6); opacity: .3; } to { transform: none; opacity: 1; } }
+  .picks { display: flex; gap: 10px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+  .picks button { min-width: 130px; padding: 12px 10px; font-size: 18px; }
+  .picks button small { display: block; font-size: 12px; font-weight: 400; opacity: .8; }
+  .picks button.over small { color: #ffb3a8; opacity: 1; font-weight: 800; }
+  .rollbtn { font-size: 20px; padding: 14px 34px; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js?v=54"></script>
+<script src="online.js?v=54"></script>
+<script src="kit.js?v=54"></script>
+<script src="../../js/names.js?v=54"></script>
+<script>
+const N = Names.game('boost');
+document.title = N.title;
+const E = Kit.esc;
+const CELLS = 6, GOAL = 100;
+const sum = c => c.reduce((a, b) => a + b, 0);
+const out = (S, p) => sum(S.cells[p]) > GOAL;
+const done = (S, p) => out(S, p) || S.cells[p].length >= CELLS;
+// 次の番の人（ブーストした人と6マスうまった人はとばす）
+function next(S) {
+  for (let k = 1; k <= S.n; k++) {
+    const p = (S.turn + k) % S.n;
+    if (!done(S, p)) { S.turn = p; return; }
+  }
+  finish(S);
+}
+function finish(S) {
+  S.end = true;
+  const alive = Kit.range(S.n).filter(p => !out(S, p));
+  const best = alive.length ? Math.max(...alive.map(p => sum(S.cells[p]))) : null;
+  S.wins = best === null ? [] : alive.filter(p => sum(S.cells[p]) === best);
+}
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const die = (v, spin) => `<span class="die${spin ? ' spin' : ''}">${Kit.range(9).map(i => `<i class="${PIPS[v].includes(i) ? 'on' : ''}"></i>`).join('')}</span>`;
+let lastRoll = null;
+
+Kit.start({
+  id: 'boost', title: N.title, min: 2, max: 6, start: 2, free: true,
+  setup: n => ({ n, cells: Kit.range(n).map(() => []), tens: Kit.range(n).map(() => []), turn: Kit.rnd(n), roll: null, rid: 0, end: false, wins: [] }),
+  actor: S => (S.end ? null : [S.turn]),
+  move(S, p, a) {
+    if (S.end || p !== S.turn) return;
+    if (a.t === 'roll' && S.roll === null) { S.roll = Kit.rnd(6) + 1; S.rid++; return; }
+    if (a.t === 'put' && S.roll !== null) {
+      const ten = a.v === 10;
+      S.cells[p].push(S.roll * (ten ? 10 : 1)); S.tens[p].push(ten);
+      S.roll = null;
+      if (S.cells[p].length >= CELLS && !out(S, p) && Kit.range(S.n).every(q => done(S, q))) { finish(S); return; }
+      next(S);
+    }
+  },
+  view(S, me) {
+    const at = Online.active ? '' : ` data-p="${S.turn}"`;
+    const mine = !Online.active || me === S.turn;
+    const row = p => {
+      const s = sum(S.cells[p]), o = out(S, p), w = S.end && S.wins.includes(p);
+      const cells = Kit.range(CELLS).map(i => S.cells[p][i] === undefined ? '<span></span>' : `<span class="${S.tens[p][i] ? 't' : 'f'}">${S.cells[p][i]}</span>`).join('');
+      return `<div class="pl${!S.end && S.turn === p ? ' now' : ''}${o ? ' out' : ''}${w ? ' win' : ''}">
+        <h3>${Kit.who(p)}${o ? '<span class="tag">ブースト</span>' : w ? '<span class="tag" style="color:#7fdc8a">勝ち</span>' : ''}<span class="sum">${s}<small> / ${GOAL}</small></span></h3>
+        <div class="cells">${cells}</div><div class="bar"><i class="${s > 85 ? 'hot' : ''}" style="width:${Math.min(100, s)}%"></i></div></div>`;
+    };
+    let mid = '';
+    if (!S.end) {
+      const s = sum(S.cells[S.turn]);
+      if (S.roll === null) mid = `<div class="roll"><p class="say">${E(Kit.name(S.turn))}の番（${S.cells[S.turn].length + 1}マス目）</p>
+        ${mine ? `<button class="btn on big rollbtn" data-a="roll"${at}>サイコロをふる</button>` : ''}</div>`;
+      else {
+        const spin = lastRoll !== S.rid; lastRoll = S.rid;
+        const one = s + S.roll, ten = s + S.roll * 10;
+        const pick = (v, add, tot) => `<button class="btn${tot > GOAL ? ' over' : ' on'}" data-a="put:${v}"${at}>+${add}<small>${tot > GOAL ? `${tot}でブースト` : `合計 ${tot}`}</small></button>`;
+        mid = `<div class="roll">${die(S.roll, spin)}
+          ${mine ? `<div class="picks">${pick(1, S.roll, one)}${pick(10, S.roll * 10, ten)}</div>` : `<p class="sub">${E(Kit.name(S.turn))}がえらんでる</p>`}</div>`;
+      }
+    } else {
+      mid = `<p class="say" style="text-align:center">${S.wins.length ? `${S.wins.map(p => E(Kit.name(p))).join('・')}の勝ち！` : '全員ブースト'}</p>
+        <div class="choices" style="justify-content:center"><button class="choice on" data-a="__new">もう一回</button></div>`;
+    }
+    const order = S.end ? Kit.range(S.n) : Kit.range(S.n).map(i => (S.turn + i) % S.n);
+    return `${mid}${order.map(row).join('')}`;
+  },
+  status: S => (S.end ? (S.wins.length ? `${S.wins.map(p => Kit.who(p)).join('・')}の勝ち` : '全員ブースト') : `${Kit.who(S.turn)}の番`),
+  rules: [
+    '1人6マス。順番にサイコロを1回ふる',
+    '出た目をそのまま足すか、10倍にして足すかをえらんで、マスに入れる',
+    '6マスうまったとき、合計が100に近い人の勝ち',
+    '100をこえたらブーストで負け',
+  ],
+});
+</script>
+</body>
+</html>
