@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3b3550">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>ダイス大将</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #3b3550; --felt2: #282338; --gold: #ffd166; }
+  .bd { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; width: min(420px, 94vw); margin: 10px auto; background: #2a2438; padding: 6px; border-radius: 14px; box-shadow: 0 6px 0 rgba(0,0,0,.3); }
+  .sq { aspect-ratio: 1; border-radius: 9px; background: #e9e2cf; border: 0; padding: 0; position: relative; display: flex; align-items: center; justify-content: center; cursor: default; }
+  .sq:nth-child(odd) { background: #ddd4bd; }
+  .sq.go { cursor: pointer; }
+  .sq.go::after { content: ''; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: rgba(60,140,80,.55); }
+  .sq.go.hit::after { width: 86%; height: 86%; background: transparent; border: 4px solid rgba(214,58,42,.8); }
+  .sq.last { box-shadow: inset 0 0 0 3px rgba(255,209,102,.9); }
+  .dp { width: 80%; height: 80%; border-radius: 22%; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 13%; gap: 4%; box-shadow: 0 3px 0 rgba(0,0,0,.35); position: relative; z-index: 1; }
+  .dp.o0 { background: #3d6fb0; } .dp.o1 { background: #b0453d; }
+  .dp i { border-radius: 50%; } .dp i.on { background: #fff; }
+  .dp.k { display: flex; align-items: center; justify-content: center; color: #fff; font: 900 clamp(18px, 6vw, 28px)/1 'M PLUS Rounded 1c', sans-serif; border: 3px solid var(--gold); }
+  .dp.me { cursor: pointer; }
+  .dp.sel { outline: 4px solid var(--gold); outline-offset: 2px; }
+  .dp.roll { animation: roll .5s ease-out; }
+  @keyframes roll { 0% { transform: rotate(-160deg) scale(.5); } 100% { transform: none; } }
+  .key { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(420px, 94vw); margin: 10px auto; font-size: 13px; }
+  .key div { background: rgba(0,0,0,.2); border-radius: 8px; padding: 6px 8px; display: flex; align-items: center; gap: 6px; }
+  .key b { display: inline-flex; width: 22px; height: 22px; border-radius: 6px; background: #f3f1ea; color: #2a2a2a; align-items: center; justify-content: center; flex: none; }
+  .side { display: flex; justify-content: space-between; align-items: center; width: min(420px, 94vw); margin: 0 auto; font-size: 14px; }
+  .side .cap { opacity: .75; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js?v=55"></script>
+<script src="online.js?v=55"></script>
+<script src="kit.js?v=55"></script>
+<script src="../../js/names.js?v=55"></script>
+<script>
+const N = Names.game('daisho');
+document.title = N.title;
+const E = Kit.esc;
+const W = 5;
+const rc = i => [Math.floor(i / W), i % W];
+const at = (r, c) => (r >= 0 && r < W && c >= 0 && c < W ? r * W + c : -1);
+const OR = [[1, 0], [-1, 0], [0, 1], [0, -1]], DI = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+const KN = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
+const MOVE = { 1: 'たてよこ1', 2: 'ななめ1', 3: 'たてよこ2まで', 4: 'ななめ2まで', 5: 'とびこえL字', 6: 'まわり1' };
+// こまが行けるマス
+function moves(b, i) {
+  const pc = b[i]; if (!pc) return [];
+  const [r, c] = rc(i), out = [];
+  const step = dirs => dirs.forEach(([dr, dc]) => { const j = at(r + dr, c + dc); if (j >= 0 && (!b[j] || b[j].o !== pc.o)) out.push(j); });
+  const slide = (dirs, n) => dirs.forEach(([dr, dc]) => {
+    for (let k = 1; k <= n; k++) { const j = at(r + dr * k, c + dc * k); if (j < 0) break; if (b[j]) { if (b[j].o !== pc.o) out.push(j); break; } out.push(j); }
+  });
+  if (pc.k) step(OR);
+  else ({ 1: () => step(OR), 2: () => step(DI), 3: () => slide(OR, 2), 4: () => slide(DI, 2), 5: () => step(KN), 6: () => step([...OR, ...DI]) })[pc.f]();
+  return out;
+}
+const anyMove = (S, p) => S.b.some((pc, i) => pc && pc.o === p && moves(S.b, i).length);
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+let seenRoll = 0;
+
+Kit.start({
+  id: 'daisho', title: N.title, min: 2, max: 2, free: true,
+  setup() {
+    const b = Array(W * W).fill(null);
+    const row = (r, o) => Kit.range(W).forEach(c => { b[at(r, c)] = c === 2 ? { o, k: true } : { o, f: Kit.rnd(6) + 1 }; });
+    row(W - 1, 0); row(0, 1);
+    return { b, turn: Kit.rnd(2), sel: null, last: null, rid: 0, rolled: null, cap: [0, 0], win: null };
+  },
+  actor: S => (S.win === null ? [S.turn] : null),
+  move(S, p, a) {
+    if (S.win !== null || p !== S.turn) return;
+    if (a.t === 'pass') { if (!anyMove(S, p)) { S.turn = 1 - p; S.sel = null; } return; }
+    if (a.t !== 'c') return;
+    const i = +a.v; if (!(i >= 0 && i < W * W)) return;
+    const pc = S.b[i];
+    if (pc && pc.o === p) { S.sel = S.sel === i ? null : i; return; }
+    if (S.sel === null || !moves(S.b, S.sel).includes(i)) return;
+    const mv = S.b[S.sel], got = S.b[i];
+    S.b[i] = mv; S.b[S.sel] = null; S.last = [S.sel, i]; S.sel = null;
+    if (got) { S.cap[p]++; if (got.k) { S.win = p; return; } }
+    // 動いたダイスこまは、ふりなおす
+    if (!mv.k) { mv.f = Kit.rnd(6) + 1; S.rid++; S.rolled = i; }
+    S.turn = 1 - p;
+  },
+  view(S, me) {
+    const near = !Online.active;
+    const flip = !near && me === 1;
+    const canAct = S.win === null && (near || me === S.turn);
+    const targets = S.sel !== null && canAct ? moves(S.b, S.sel) : [];
+    const spin = seenRoll !== S.rid; seenRoll = S.rid;
+    const dp = near ? ` data-p="${S.turn}"` : '';
+    const cells = Kit.range(W * W).map(k => {
+      const i = flip ? W * W - 1 - k : k, pc = S.b[i];
+      const go = targets.includes(i), mine = canAct && pc && pc.o === S.turn;
+      const last = S.last && S.last.includes(i);
+      const inner = !pc ? '' : pc.k ? `<span class="dp k o${pc.o}${S.sel === i ? ' sel' : ''}">将</span>`
+        : `<span class="dp o${pc.o}${S.sel === i ? ' sel' : ''}${spin && S.rolled === i ? ' roll' : ''}">${Kit.range(9).map(n => `<i class="${PIPS[pc.f].includes(n) ? 'on' : ''}"></i>`).join('')}</span>`;
+      const act = go || mine;
+      return `<button class="sq${go ? ' go' : ''}${go && pc ? ' hit' : ''}${last ? ' last' : ''}"${act ? ` data-a="c:${i}"${dp}` : ' disabled'}>${inner}</button>`;
+    }).join('');
+    const top = flip ? 0 : 1, bot = 1 - top;
+    const side = p => `<div class="side">${Kit.who(p)}<span class="cap">取った ${S.cap[p]}</span></div>`;
+    const stuck = canAct && !anyMove(S, S.turn);
+    const msg = S.win !== null ? `<p class="say" style="text-align:center">${E(Kit.name(S.win))}の勝ち！</p><div class="choices" style="justify-content:center"><button class="choice on" data-a="__new">もう一回</button></div>`
+      : `${stuck ? `<div class="choices" style="justify-content:center"><button class="choice on" data-a="pass"${dp}>動かせないのでパス</button></div>` : ''}`;
+    const key = `<div class="key">${Kit.range(6).map(n => `<div><b>${n + 1}</b>${MOVE[n + 1]}</div>`).join('')}</div>`;
+    return `${msg}${side(top)}<div class="bd">${cells}</div>${side(bot)}${key}`;
+  },
+  status: S => (S.win !== null ? `${Kit.who(S.win)}の勝ち` : `${Kit.who(S.turn)}の番`),
+  rules: [
+    '2人用。5×5のマスに、大将1つとダイスこま4つずつ',
+    'ダイスこまは、上の目で動き方がきまる：1 たてよこ1マス、2 ななめ1マス、3 たてよこ2マスまで、4 ななめ2マスまで、5 L字にとびこえる、6 まわり1マス',
+    '3と4は、とちゅうにこまがあると止まる',
+    '大将はたてよこ1マス',
+    '自分の番に1つ動かす。動かしたダイスこまは、そのあとサイコロをふりなおして目がかわる',
+    '相手のこまのマスに入ると取れる。相手の大将を取ったら勝ち',
+  ],
+});
+</script>
+</body>
+</html>
