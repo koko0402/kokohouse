@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5a3e1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>もじ牌</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #5a3e1e; --felt2: #3d2a14; --gold: #ffd166; }
+  .wrap { max-width: 560px; }
+  .kt { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 48px; border-radius: 6px; background: #f7f3e6; border: 0; box-shadow: 0 2px 0 #b9b19a, 0 3px 0 rgba(0,0,0,.25); color: #222; font: 900 22px/1 'M PLUS Rounded 1c', sans-serif; padding: 0; flex: none; }
+  .kt.w { color: #c0261d; }
+  .kt.sm { width: 24px; height: 32px; font-size: 15px; border-radius: 4px; }
+  .kt.back { background: #3d6fb0; box-shadow: 0 2px 0 #24497a; }
+  .kt.took { opacity: .35; }
+  .kt.last { box-shadow: 0 0 0 3px var(--gold), 0 3px 0 rgba(0,0,0,.25); }
+  button.kt { cursor: pointer; }
+  button.kt:disabled { opacity: .35; cursor: default; }
+  .kt.new { margin-left: 10px; }
+  .info { display: flex; gap: 14px; justify-content: center; font-size: 14px; margin: 4px 0 10px; }
+  .seat { background: rgba(0,0,0,.18); border-radius: 12px; padding: 8px 10px; margin: 0 0 8px; }
+  .seat.now { box-shadow: inset 0 0 0 2px var(--gold); }
+  .seat .hd { display: flex; align-items: center; gap: 6px; font-size: 14px; margin: 0 0 5px; }
+  .seat .hd .pt { margin-left: auto; font-weight: 800; }
+  .river { display: flex; flex-wrap: wrap; gap: 3px; min-height: 32px; }
+  .hand { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin: 8px 0; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px 0; }
+  .acts .btn { font-size: 17px; padding: 10px 18px; }
+  .acts .btn.hot { background: #c0261d; color: #fff; border-color: #c0261d; }
+  .words { display: grid; gap: 8px; margin: 8px 0; }
+  .word { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; min-height: 52px; background: rgba(255,255,255,.08); border: 2px dashed rgba(255,255,255,.25); border-radius: 10px; padding: 4px 6px; }
+  .word.cur { border-color: var(--gold); border-style: solid; }
+  .word .n { font-size: 12px; opacity: .7; margin-left: auto; }
+  .word input { width: 40px; height: 48px; font: 900 22px 'M PLUS Rounded 1c', sans-serif; text-align: center; border-radius: 6px; border: 2px solid var(--gold); }
+  .show { background: var(--paper); color: var(--paperink); border-radius: 16px; padding: 14px; margin: 8px 0; text-align: center; }
+  .show .ws { display: grid; gap: 6px; margin: 10px 0; font-size: 26px; font-weight: 900; letter-spacing: .08em; }
+  .show .ws small { font-size: 13px; font-weight: 400; letter-spacing: 0; color: #7a7466; margin-left: 6px; }
+  .votes { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font-size: 14px; }
+  .rank { display: grid; gap: 6px; margin: 10px 0; }
+  .rank div { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,.2); border-radius: 10px; padding: 8px 12px; font-size: 16px; }
+  .rank div b { margin-left: auto; }
+  .ronrow { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js?v=56"></script>
+<script src="online.js?v=56"></script>
+<script src="kit.js?v=56"></script>
+<script src="../../js/names.js?v=56"></script>
+<script>
+const N = Names.game('moji');
+document.title = N.title;
+const E = Kit.esc;
+const HAND = 10, MINLEN = 3, WILD = '＊';
+// 牌の数（よく使う字は多め）。ー が2枚、なんでも牌が2枚
+const SET = 'あ3い4う4え2お3か4き3く3け2こ3さ2し4す3せ2そ2た3ち2つ3て3と3な3に3ぬ1ね1の3は2ひ2ふ2へ1ほ2ま3み2む1め2も2や2ゆ1よ2ら2り3る3れ2ろ2わ2を1ん4ー2＊2';
+const TILES = [];
+SET.replace(/(.)(\d)/g, (_, ch, n) => { for (let i = 0; i < +n; i++) TILES.push(ch); });
+// 1枚の牌で読んでいい字
+const ALT = {};
+const pair = (s, t) => [...s].forEach((c, i) => (ALT[c] = (ALT[c] || [c]).concat(t[i])));
+pair('かきくけこさしすせそたちつてとはひふへほ', 'がぎぐげござじずぜぞだぢづでどばびぶべぼ');
+pair('はひふへほ', 'ぱぴぷぺぽ');
+pair('あいうえおやゆよつわ', 'ぁぃぅぇぉゃゅょっゎ');
+pair('う', 'ゔ');
+const reads = ch => ALT[ch] || [ch];
+const KANA = /^[ぁ-ゖー]$/;
+const okChar = (tileCh, c) => (tileCh === WILD ? KANA.test(c) : reads(tileCh).includes(c));
+const words2str = ws => ws.map(w => w.map(x => x.c).join(''));
+const score = (ws, tsumo) => ws.reduce((a, w) => a + w.length - 2, 0) + (tsumo ? 1 : 0);
+
+function deal(S) {
+  const ids = Kit.shuffle(Kit.range(TILES.length));
+  S.hand = Kit.range(S.n).map(() => ids.splice(0, HAND));
+  S.wall = ids; S.river = Kit.range(S.n).map(() => []);
+  S.turn = S.dealer; S.drawn = null; S.last = null; S.dec = null; S.claim = null; S.votes = {}; S.res = null; S.note = '';
+  S.ph = 'play';
+}
+const sortHand = h => h.sort((a, b) => TILES[a].localeCompare(TILES[b], 'ja') || a - b);
+
+Kit.start({
+  id: 'moji', title: N.title, min: 2, max: 6, start: 2, hidden: true, free: true,
+  setup(n) { const S = { n, round: 0, dealer: Kit.rnd(n), pts: Array(n).fill(0) }; deal(S); return S; },
+  viewer: S => (S.ph === 'declare' ? S.dec.p : S.ph === 'play' ? S.turn : null),
+  actor: S => (S.ph === 'play' ? [S.turn] : null),
+  move(S, p, a) {
+    if (a.t === 'next' && S.ph === 'result' && (!Online.active || p === 0)) {
+      S.round++; S.dealer = (S.dealer + 1) % S.n;
+      if (S.round >= S.n) { S.ph = 'end'; return; }
+      deal(S); return;
+    }
+    if (S.ph === 'judge') {
+      if (a.t !== 'vote' || p === S.claim.p || S.votes[p] !== undefined) return;
+      S.votes[p] = a.v === 1;
+      const n = Object.keys(S.votes).length, yes = Object.values(S.votes).filter(Boolean).length;
+      if (!Online.active || n >= S.n - 1) judge(S, yes >= n - yes);
+      return;
+    }
+    if (S.ph === 'declare') {
+      if (p !== S.dec.p) return;
+      if (a.t === 'cancel') { S.dec = null; S.ph = 'play'; return; }
+      if (a.t === 'claim') claim(S, p, a.x);
+      return;
+    }
+    if (S.ph !== 'play') return;
+    // ロン：だれでも、次の人が引く前なら最後に捨てられた牌で上がれる
+    if (a.t === 'ron' && S.last && S.drawn === null && p !== S.last.p && !(S.ronX || []).includes(p)) { S.dec = { p, tsumo: false, id: S.last.id }; S.ph = 'declare'; S.note = ''; return; }
+    if (p !== S.turn) return;
+    if (a.t === 'draw' && S.drawn === null) {
+      if (!S.wall.length) { S.res = { type: 'draw' }; S.ph = 'result'; return; }
+      S.drawn = S.wall.pop(); S.hand[p].push(S.drawn); S.last = null; S.note = '';
+      return;
+    }
+    if (a.t === 'tsumo' && S.drawn !== null) { S.dec = { p, tsumo: true }; S.ph = 'declare'; S.note = ''; return; }
+    if (a.t === 'd' && S.drawn !== null) {
+      const i = S.hand[p].indexOf(+a.v); if (i < 0) return;
+      S.hand[p].splice(i, 1);
+      S.river[p].push({ id: +a.v });
+      S.last = { p, id: +a.v }; S.drawn = null; S.note = ''; S.ronX = [];
+      S.turn = (p + 1) % S.n;
+    }
+  },
+  view(S, me) {
+    if (S.ph === 'end') {
+      const order = Kit.range(S.n).sort((a, b) => S.pts[b] - S.pts[a] || a - b);
+      return `<p class="say" style="text-align:center">おわり</p><div class="rank">${order.map((p, i) => `<div>${i + 1}位　${Kit.who(p)}<b>${S.pts[p]}点</b></div>`).join('')}</div>
+        <div class="choices" style="justify-content:center"><button class="choice on" data-a="__new">もう一回</button></div>`;
+    }
+    const local = !Online.active;
+    const dp = q => (local ? ` data-p="${q}"` : '');
+    const info = `<div class="info"><b>${S.round + 1}局目 / ${S.n}</b><span>のこり ${S.wall.length}</span></div>`;
+    const lastId = S.last ? S.last.id : null;
+    const seat = p => {
+      const isMe = me === p && S.ph !== 'judge' && S.ph !== 'result';
+      const hand = isMe ? '' : `<div class="river" style="margin-top:4px">${S.hand[p].map(() => kt(null, { sm: true })).join('')}</div>`;
+      return `<div class="seat${S.ph === 'play' && S.turn === p ? ' now' : ''}"><div class="hd">${Kit.who(p)}<span class="pt">${S.pts[p]}点</span></div>
+        <div class="river">${S.river[p].map(r => kt(r.id, { sm: true, took: r.took, cls: r.id === lastId ? 'last' : '' })).join('')}</div>${hand}</div>`;
+    };
+    let mid = '';
+    if (S.ph === 'judge' || (S.ph === 'result' && S.res.type === 'win')) {
+      const c = S.claim;
+      const ws = words2str(c.words);
+      const box = `<div class="show"><b>${E(Kit.name(c.p))}の${c.tsumo ? 'ツモ' : 'ロン'}</b>
+        <div class="ws">${ws.map(w => `<div>${E(w)}<small>${w.length}文字</small></div>`).join('')}</div>`;
+      if (S.ph === 'judge') {
+        const can = local ? true : me !== null && me !== c.p && S.votes[me] === undefined;
+        const voted = Kit.range(S.n).filter(q => q !== c.p).map(q => `<span>${E(Kit.name(q))} ${S.votes[q] === undefined ? '…' : S.votes[q] ? '○' : '×'}</span>`).join('');
+        mid = `${box}<p>ぜんぶ本当にある言葉？</p>${local ? '' : `<div class="votes">${voted}</div>`}</div>
+          ${can ? `<div class="acts"><button class="btn on" data-a="vote:1"${dp(Kit.range(S.n).find(q => q !== c.p))}>○</button><button class="btn" data-a="vote:0"${dp(Kit.range(S.n).find(q => q !== c.p))}>×</button></div>` : ''}`;
+      } else mid = `${box}<p style="font-size:20px;font-weight:900">+${S.res.pts}点</p></div>`;
+    } else if (S.ph === 'result') mid = `<div class="show"><b>流局</b><p>山がなくなった</p></div>`;
+    if (S.ph === 'result' && (local || me === 0)) mid += `<div class="acts"><button class="btn on big" data-a="next"${dp(0)}>${S.round + 1 >= S.n ? '結果を見る' : '次の局'}</button></div>`;
+    if (S.note) mid += `<p class="say" style="text-align:center">${E(S.note)}</p>`;
+    // 自分の手
+    let mine = '';
+    if (me !== null && me !== undefined && S.ph === 'declare' && S.dec.p === me) mine = declareView(S, me);
+    else if (me !== null && me !== undefined && S.ph === 'play') {
+      const myTurn = S.turn === me;
+      const hand = sortHand(S.hand[me].filter(id => id !== S.drawn)).map(id => kt(id, myTurn && S.drawn !== null ? { a: `d:${id}`, p: local ? me : undefined } : {})).join('');
+      const nw = S.drawn !== null && myTurn ? kt(S.drawn, { a: `d:${S.drawn}`, p: local ? me : undefined, cls: 'new' }) : '';
+      const b = [];
+      if (myTurn && S.drawn === null) b.push(`<button class="btn on" data-a="draw"${dp(me)}>山から引く</button>`);
+      if (myTurn && S.drawn !== null) b.push(`<button class="btn hot" data-a="tsumo"${dp(me)}>上がる（ツモ）</button>`);
+      mine = `<div class="seat now"><div class="hd">${Kit.who(me)}の手<span class="pt">${S.pts[me]}点</span></div><div class="river">${S.river[me].map(r => kt(r.id, { sm: true, took: r.took })).join('')}</div><div class="hand">${hand}${nw}</div>
+        ${myTurn && S.drawn !== null ? '<p class="sub" style="text-align:center">1枚えらんで捨てる</p>' : ''}<div class="acts">${b.join('')}</div></div>`;
+    }
+    // ロン（次の人が引く前まで）
+    let ron = '';
+    if (S.ph === 'play' && S.last && S.drawn === null) {
+      const who = Kit.range(S.n).filter(q => q !== S.last.p && !(S.ronX || []).includes(q) && (local || q === me));
+      if (who.length) ron = `<div class="ronrow">${who.map(q => `<button class="btn" data-a="ron"${dp(q)}>${local ? E(Kit.name(q)) + 'が' : ''}ロン ${kt(S.last.id, { sm: true })}</button>`).join('')}</div>`;
+    }
+    const others = Kit.range(S.n).filter(p => p !== me).map(seat).join('');
+    return `${info}${mid}${ron}${mine}${others}`;
+  },
+  status: S => S.ph === 'end' ? 'おわり' : S.ph === 'judge' ? '言葉の判定' : S.ph === 'declare' ? `${E(Kit.name(S.dec.p))}が言葉をならべてる` : S.ph === 'result' ? '局のおわり' : `${E(Kit.name(S.turn))}の番`,
+  rules: [
+    '2〜6人。ひらがなの牌が10枚ずつ配られる',
+    '自分の番に山から1枚引いて、いらない牌を1枚捨てる',
+    '手の牌をぜんぶ使って、3文字以上の言葉に分けられたら上がり',
+    '「か」を「が」、「は」を「ぱ」、「つ」を「っ」のように、濁点・半濁点・小さい字にして使ってもいい。「＊」はなんでもになる',
+    'ほかの人が捨てた牌を使って上がってもいい（ロン）。次の人が山から引くまで',
+    '上がったら、ほかの人が本当にある言葉か○×で決める。×なら上がりはなしで続ける',
+    '点数は、言葉ごとに「文字数−2」点。ツモなら+1点。長い言葉で上がるほど高い',
+    '人数ぶんの局をやって、点数が多い人の勝ち',
+  ],
+});
+
+function kt(id, o = {}) {
+  if (id === null) return `<span class="kt back${o.sm ? ' sm' : ''}"></span>`;
+  const ch = TILES[id], tag = o.a ? 'button' : 'span';
+  const cls = ['kt', o.sm && 'sm', ch === WILD && 'w', o.took && 'took', o.cls].filter(Boolean).join(' ');
+  return `<${tag} class="${cls}"${o.a ? ` data-a="${o.a}"${o.p !== undefined ? ` data-p="${o.p}"` : ''}` : ''}>${E(ch)}</${tag}>`;
+}
+function tilesFor(S, d) { return d.tsumo ? S.hand[d.p].slice() : [...S.hand[d.p], d.id]; }
+function claim(S, p, x) {
+  const d = S.dec, have = tilesFor(S, d);
+  const ws = Array.isArray(x && x.words) ? x.words : [];
+  const used = [];
+  const clean = [];
+  for (const w of ws) {
+    if (!Array.isArray(w) || w.length < MINLEN) return;
+    const cw = [];
+    for (const t of w) {
+      const id = +t.i, c = String(t.c || '');
+      if (!have.includes(id) || used.includes(id) || !okChar(TILES[id], c)) return;
+      used.push(id); cw.push({ i: id, c });
+    }
+    clean.push(cw);
+  }
+  if (used.length !== have.length || !clean.length) return;
+  if (!d.tsumo) { const rv = S.river[S.last.p]; rv[rv.length - 1].took = true; }
+  S.claim = { p, tsumo: d.tsumo, words: clean, id: d.id };
+  S.votes = {}; S.ph = 'judge';
+}
+function judge(S, ok) {
+  const c = S.claim;
+  if (ok) {
+    const pts = score(c.words, c.tsumo);
+    S.pts[c.p] += pts;
+    S.res = { type: 'win', pts };
+    S.ph = 'result';
+    return;
+  }
+  if (!c.tsumo) { const rv = S.river[S.last.p]; rv[rv.length - 1].took = false; S.ronX = (S.ronX || []).concat(c.p); }
+  S.note = `${Kit.name(c.p)}の上がりは×だった`;
+  S.claim = null; S.dec = null; S.votes = {}; S.ph = 'play';
+}
+
+// ---- 言葉をならべる（この画面だけ） ----
+let build = null;
+function declareView(S, me) {
+  const d = S.dec, key = S.round + ':' + (d.tsumo ? 't' : d.id) + ':' + me;
+  if (!build || build.key !== key) build = { key, words: [[]], cur: 0 };
+  const have = tilesFor(S, d), used = build.words.flat().map(x => x.i);
+  const left = sortHand(have.filter(id => !used.includes(id)));
+  const words = build.words.map((w, wi) => `<div class="word${wi === build.cur ? ' cur' : ''}" data-bw="${wi}">${w.map((x, xi) =>
+    TILES[x.i] === WILD ? `<input maxlength="1" value="${E(x.c)}" data-bwild="${wi}:${xi}">`
+      : `<button class="kt" data-bx="${wi}:${xi}">${E(x.c)}</button>`).join('')}<span class="n">${w.length ? w.length + '文字' : ''}</span></div>`).join('');
+  const okAll = !left.length && build.words.every(w => w.length >= MINLEN) && build.words.flat().every(x => okChar(TILES[x.i], x.c));
+  return `<div class="seat now"><div class="hd">${Kit.who(me)}の言葉</div>
+    <div class="words">${words}</div>
+    <div class="hand">${left.map(id => `<button class="kt${TILES[id] === WILD ? ' w' : ''}" data-bt="${id}">${E(TILES[id])}</button>`).join('')}</div>
+    <p class="sub" style="text-align:center">押すと「が」「ぱ」「っ」に　長押しで手にもどす</p>
+    <div class="acts"><button class="btn" data-bnew>次の言葉</button><button class="btn hot" data-bok${okAll ? '' : ' disabled'}>これで上がる</button><button class="btn" data-a="cancel"${!Online.active ? ` data-p="${me}"` : ''}>やめる</button></div></div>`;
+}
+function bclick(e) {
+  if (!build) return;
+  const t = e.target.closest('[data-bt],[data-bx],[data-bnew],[data-bok],[data-bw]');
+  if (!t) return;
+  const S = Kit.state();
+  if (t.dataset.bt !== undefined) {
+    const id = +t.dataset.bt;
+    build.words[build.cur].push({ i: id, c: TILES[id] === WILD ? '' : TILES[id] });
+  } else if (t.dataset.bx !== undefined) {
+    const [wi, xi] = t.dataset.bx.split(':').map(Number), x = build.words[wi][xi], r = reads(TILES[x.i]);
+    x.c = r[(r.indexOf(x.c) + 1) % r.length];
+  } else if (t.dataset.bnew !== undefined) {
+    if (build.words[build.cur].length) { build.words.push([]); build.cur = build.words.length - 1; }
+  } else if (t.dataset.bok !== undefined) {
+    const words = build.words.filter(w => w.length);
+    Kit.act({ t: 'claim', x: { words }, p: !Online.active ? S.dec.p : undefined });
+    return;
+  } else if (t.dataset.bw !== undefined) { build.cur = +t.dataset.bw; }
+  Kit.render();
+}
+document.addEventListener('click', bclick);
+// 長押しで牌を手にもどす
+let pressT = null;
+document.addEventListener('pointerdown', e => {
+  const t = e.target.closest('[data-bx]'); if (!t || !build) return;
+  pressT = setTimeout(() => { const [wi, xi] = t.dataset.bx.split(':').map(Number); build.words[wi].splice(xi, 1); pressT = 'done'; Kit.render(); }, 450);
+});
+document.addEventListener('pointerup', () => { if (pressT && pressT !== 'done') clearTimeout(pressT); setTimeout(() => (pressT = null), 0); });
+document.addEventListener('click', e => { if (pressT === 'done' && e.target.closest('[data-bx]')) e.stopImmediatePropagation(); }, true);
+document.addEventListener('input', e => {
+  const t = e.target.closest('[data-bwild]'); if (!t || !build) return;
+  const [wi, xi] = t.dataset.bwild.split(':').map(Number);
+  build.words[wi][xi].c = t.value.trim();
+  const ok = document.querySelector('[data-bok]');
+  const S = Kit.state(), have = tilesFor(S, S.dec), used = build.words.flat().map(x => x.i);
+  if (ok) ok.disabled = !(used.length === have.length && build.words.filter(w => w.length).every(w => w.length >= MINLEN) && build.words.flat().every(x => okChar(TILES[x.i], x.c)));
+});
+</script>
+</body>
+</html>

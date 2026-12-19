@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1e5a44">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
+<title>麻雀</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #1e5a44; --felt2: #143d2e; --gold: #ffd166; }
+  .wrap { max-width: 560px; }
+  .mt { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 30px; height: 42px; border-radius: 5px; background: #f7f3e6; border: 0; box-shadow: 0 2px 0 #b9b19a, 0 3px 0 rgba(0,0,0,.25); color: #222; font: 800 15px/1 'M PLUS Rounded 1c', sans-serif; padding: 0; flex: none; position: relative; }
+  .mt small { font-size: 10px; margin-top: 1px; }
+  .mt.m { color: #8a1c1c; } .mt.p { color: #1c4f8a; } .mt.s { color: #1d6b35; }
+  .mt.z { font-size: 18px; color: #222; } .mt.z.d5 { color: #fff; text-shadow: 0 0 0 #000; } .mt.z.d6 { color: #1d6b35; } .mt.z.d7 { color: #c0261d; }
+  .mt.z.d5::after { content: ''; position: absolute; inset: 7px 6px; border: 2px solid #3d6fb0; border-radius: 3px; }
+  .mt.red { background: #ffe3dc; }
+  .mt.back { background: #c98a3a; box-shadow: 0 2px 0 #8a5a20; }
+  .mt.sm { width: 20px; height: 28px; font-size: 11px; border-radius: 3px; } .mt.sm small { font-size: 7px; } .mt.sm.z { font-size: 12px; } .mt.sm.z.d5::after { inset: 4px 3px; border-width: 1.5px; }
+  .mt.sm.r { transform: rotate(90deg); margin: 0 4px; }
+  .mt.sm.took { opacity: .35; }
+  button.mt { cursor: pointer; }
+  button.mt:disabled { cursor: default; opacity: .45; }
+  button.mt.ok { box-shadow: 0 0 0 3px var(--gold), 0 3px 0 rgba(0,0,0,.25); }
+  .mt.new { margin-left: 10px; }
+  .info { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: center; font-size: 14px; margin: 4px 0 10px; }
+  .info b { font-size: 16px; }
+  .info .dora { display: inline-flex; gap: 2px; align-items: center; }
+  .seat { background: rgba(0,0,0,.18); border-radius: 12px; padding: 8px 10px; margin: 0 0 8px; }
+  .seat.now { box-shadow: inset 0 0 0 2px var(--gold); }
+  .seat .hd { display: flex; align-items: center; gap: 6px; font-size: 14px; margin: 0 0 5px; }
+  .seat .hd .w { display: inline-flex; width: 22px; height: 22px; border-radius: 6px; background: rgba(255,255,255,.15); align-items: center; justify-content: center; font-weight: 900; }
+  .seat .hd .w.oya { background: #c0261d; }
+  .seat .hd .pt { margin-left: auto; font-weight: 800; }
+  .seat .hd .rc { background: #f3f1ea; color: #c0261d; border-radius: 6px; padding: 1px 6px; font-size: 12px; font-weight: 900; }
+  .river { display: grid; grid-template-columns: repeat(6, 22px); gap: 3px 2px; min-height: 28px; }
+  .river .mt.sm.r { margin: 0 2px; }
+  .melds { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; }
+  .melds span.g { display: inline-flex; gap: 1px; }
+  .row2 { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+  .hand { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; margin: 8px 0; }
+  .backs { display: inline-flex; gap: 1px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px 0; }
+  .acts .btn { font-size: 17px; padding: 10px 18px; }
+  .acts .btn.hot { background: #c0261d; color: #fff; border-color: #c0261d; }
+  .callbox { background: rgba(0,0,0,.3); border-radius: 14px; padding: 10px; text-align: center; margin: 8px 0; }
+  .res { background: var(--paper); color: var(--paperink); border-radius: 16px; padding: 14px; margin: 8px 0; }
+  .res h2 { margin: 0 0 6px; font-size: 22px; text-align: center; }
+  .res .yk { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 15px; margin: 8px 0; }
+  .res .tot { text-align: center; font-size: 20px; font-weight: 900; margin: 6px 0; }
+  .res .dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 14px; }
+  .res .dl .plus { color: #1d6b35; font-weight: 800; } .res .dl .minus { color: #c0261d; font-weight: 800; }
+  .res .hand .mt { box-shadow: 0 2px 0 #b9b19a; }
+  .rank { display: grid; gap: 6px; margin: 10px 0; }
+  .rank div { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,.2); border-radius: 10px; padding: 8px 12px; font-size: 16px; }
+  .rank div b { margin-left: auto; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js?v=56"></script>
+<script src="online.js?v=56"></script>
+<script src="kit.js?v=56"></script>
+<script src="../../js/names.js?v=56"></script>
+<script src="mj-core.js?v=56"></script>
+<script>
+const N = Names.game('mahjong');
+document.title = N.title;
+const E = Kit.esc, K = MJ.kind;
+const WIND = ['東', '南', '西', '北'];
+const cpu = (S, p) => p >= S.n;
+const nm = (S, p) => (cpu(S, p) ? `CPU${p - S.n + 1}` : Kit.name(p));
+const seatWind = (S, p) => (p - S.dealer + 4) % 4;
+const kindsOf = ids => ids.map(K);
+const cntK = (ids, k) => ids.filter(id => K(id) === k).length;
+const takeK = (arr, k, n) => { const out = []; for (let i = arr.length - 1; i >= 0 && out.length < n; i--) if (K(arr[i]) === k) out.push(arr.splice(i, 1)[0]); return out; };
+const menzen = (S, p) => S.melds[p].every(m => m.t === 'ankan');
+const meldKinds = ms => ms.map(m => ({ t: m.t, k: m.k }));
+const concCount = (S, p, extra) => { const c = MJ.counts(kindsOf(S.hand[p])); if (extra !== undefined) c[extra]++; return c; };
+const allHave = (S, p) => { const c = concCount(S, p); for (const m of S.melds[p]) for (const id of m.tiles) c[K(id)]++; return c; };
+
+// ---- 局のはじめ ----
+function startKyoku(S) {
+  const ids = Kit.shuffle(Kit.range(136));
+  S.ind = ids.splice(0, 5); S.ura = ids.splice(0, 5); S.rin = ids.splice(0, 4); S.doraN = 1;
+  S.hand = Kit.range(4).map(() => MJ.sortIds(ids.splice(0, 13)));
+  S.wall = ids;
+  S.melds = [[], [], [], []]; S.river = [[], [], [], []];
+  S.riichi = [0, 0, 0, 0]; S.ippatsu = [false, false, false, false];
+  S.furiT = [false, false, false, false]; S.furiR = [false, false, false, false];
+  S.done = [0, 0, 0, 0]; S.first = true; S.kans = 0; S.rPend = null; S.kakanP = null;
+  S.dealer = S.kyoku; S.pend = null; S.res = null; S.kui = [];
+  draw(S, S.dealer, false);
+}
+function draw(S, p, rin) {
+  if (!rin && !S.wall.length) { ryuukyoku(S); return; }
+  const id = rin ? S.rin.pop() : S.wall.pop();
+  if (rin) S.wall.shift();
+  S.hand[p].push(id); S.drawn = id; S.turn = p; S.ph = 'play'; S.rinshan = rin; S.kui = []; S.furiT[p] = false;
+}
+function ctx(S, p, handIds, winId, o) {
+  let red = handIds.filter(MJ.red).length;
+  for (const m of S.melds[p]) red += m.tiles.filter(MJ.red).length;
+  return Object.assign({
+    hand: kindsOf(handIds), win: K(winId), melds: meldKinds(S.melds[p]),
+    seat: 27 + seatWind(S, p), round: 27 + S.round, riichi: S.riichi[p] > 0, double: S.riichi[p] === 2, ippatsu: S.ippatsu[p],
+    dora: S.ind.slice(0, S.doraN).map(id => MJ.doraOf(K(id))), ura: S.ura.slice(0, S.doraN).map(id => MJ.doraOf(K(id))), red,
+  }, o);
+}
+function canTsumo(S, p) {
+  if (S.ph !== 'play' || S.turn !== p || S.drawn === null) return null;
+  const c = concCount(S, p);
+  if (!MJ.isAgari(c, S.melds[p].length)) return null;
+  const tenhou = S.first && S.done[p] === 0;
+  return MJ.evaluate(ctx(S, p, S.hand[p], S.drawn, {
+    tsumo: true, haitei: !S.wall.length && !S.rinshan, rinshan: S.rinshan,
+    tenhou: tenhou && p === S.dealer, chiihou: tenhou && p !== S.dealer,
+  }));
+}
+function furiten(S, p) {
+  if (S.furiT[p] || S.furiR[p]) return true;
+  const w = MJ.waits(concCount(S, p), S.melds[p].length, allHave(S, p));
+  const mine = new Set(S.river[p].map(r => K(r.id)));
+  return w.some(k => mine.has(k));
+}
+function canRon(S, q, id, chankan) {
+  const c = concCount(S, q, K(id));
+  if (!MJ.isAgari(c, S.melds[q].length) || furiten(S, q)) return null;
+  return MJ.evaluate(ctx(S, q, [...S.hand[q], id], id, { houtei: !S.wall.length && !chankan, chankan: !!chankan }));
+}
+// 自分の番にできること
+function own(S, p) {
+  const o = { tsumo: null, riichi: [], ankan: [], kakan: [], discard: [] };
+  if (S.ph !== 'play' || S.turn !== p) return o;
+  const hand = S.hand[p];
+  o.tsumo = canTsumo(S, p);
+  if (S.riichi[p]) o.discard = [S.drawn];
+  else {
+    const ok = hand.filter(id => !S.kui.includes(K(id)));
+    o.discard = ok.length ? ok : hand.slice();
+  }
+  if (S.drawn !== null && !S.riichi[p] && menzen(S, p) && S.pts[p] >= 1000 && S.wall.length >= 4) {
+    for (const id of hand) {
+      const c = concCount(S, p); c[K(id)]--;
+      if (MJ.shanten(c, S.melds[p].length) === 0 && MJ.waits(c, S.melds[p].length).length) o.riichi.push(id);
+    }
+  }
+  if (S.drawn !== null && S.wall.length && S.kans < 4) {
+    const c = concCount(S, p);
+    for (let k = 0; k < 34; k++) {
+      if (c[k] !== 4) continue;
+      if (S.riichi[p]) {
+        if (K(S.drawn) !== k) continue;
+        const before = c.slice(); before[k]--;
+        const after = c.slice(); after[k] = 0;
+        const w1 = MJ.waits(before, S.melds[p].length).join(), w2 = MJ.waits(after, S.melds[p].length + 1).join();
+        if (w1 !== w2 || !w2) continue;
+      }
+      o.ankan.push(k);
+    }
+    if (!S.riichi[p]) S.melds[p].forEach((m, i) => { if (m.t === 'pon' && c[m.k]) o.kakan.push(i); });
+  }
+  return o;
+}
+function discard(S, p, id, rDecl) {
+  const i = S.hand[p].indexOf(id);
+  S.hand[p].splice(i, 1);
+  S.hand[p] = MJ.sortIds(S.hand[p]);
+  if (rDecl) { S.riichi[p] = S.first && S.done[p] === 0 ? 2 : 1; S.ippatsu[p] = true; S.rPend = p; }
+  else if (S.riichi[p]) S.ippatsu[p] = false;
+  S.river[p].push({ id, r: rDecl });
+  S.done[p]++; S.drawn = null; S.kui = [];
+  openCall(S, p, id, 'd');
+}
+function openCall(S, from, id, kind) {
+  const k = K(id), opts = {};
+  for (let d = 1; d < 4; d++) {
+    const q = (from + d) % 4, o = [];
+    const r = canRon(S, q, id, kind === 'k');
+    if (r) o.push({ t: 'ron' });
+    if (kind === 'd' && S.wall.length && !S.riichi[q]) {
+      const h = S.hand[q], n = cntK(h, k);
+      if (n >= 2) o.push({ t: 'pon' });
+      if (n >= 3 && S.kans < 4) o.push({ t: 'kan' });
+      if (d === 1 && k < 27) {
+        const s = Math.floor(k / 9) * 9, pick = kk => { const xs = h.filter(x => K(x) === kk); return xs.find(MJ.red) ?? xs[0]; };
+        for (const [a, b] of [[k - 2, k - 1], [k - 1, k + 1], [k + 1, k + 2]]) {
+          if (a < s || b >= s + 9) continue;
+          const ia = pick(a), ib = pick(b);
+          if (ia !== undefined && ib !== undefined) o.push({ t: 'chi', ids: [ia, ib] });
+        }
+      }
+    }
+    if (o.length) opts[q] = o;
+  }
+  if (!Object.keys(opts).length) { if (kind === 'k') finishKakan(S); else afterPass(S, from); return; }
+  S.pend = { from, id, kind, opts, ans: {} };
+  S.ph = 'call';
+}
+function payRiichi(S) {
+  if (S.rPend === null) return;
+  S.pts[S.rPend] -= 1000; S.sticks++; S.rPend = null;
+}
+function afterPass(S, from) {
+  payRiichi(S);
+  if (!S.wall.length) { ryuukyoku(S); return; }
+  draw(S, (from + 1) % 4, false);
+}
+function answer(S, q, a) {
+  const P = S.pend;
+  if (!P || !P.opts[q] || P.ans[q]) return;
+  if (a.t !== 'pass' && !P.opts[q][a.i]) return;
+  P.ans[q] = a.t === 'pass' ? { t: 'pass' } : Object.assign({ i: a.i }, P.opts[q][a.i]);
+  if (Object.keys(P.opts).every(x => P.ans[x])) resolve(S);
+}
+function resolve(S) {
+  const P = S.pend; S.pend = null;
+  const order = [1, 2, 3].map(d => (P.from + d) % 4).filter(q => P.ans[q]);
+  for (const q of order) if (P.opts[q].some(o => o.t === 'ron') && P.ans[q].t !== 'ron') { S.furiT[q] = true; if (S.riichi[q]) S.furiR[q] = true; }
+  const ron = order.find(q => P.ans[q].t === 'ron');
+  if (ron !== undefined) { win(S, ron, P.from, P.id, P.kind === 'k'); return; }
+  if (P.kind === 'k') { finishKakan(S); return; }
+  payRiichi(S);
+  const big = order.find(q => P.ans[q].t === 'pon' || P.ans[q].t === 'kan');
+  const chi = order.find(q => P.ans[q].t === 'chi');
+  const q = big !== undefined ? big : chi;
+  if (q === undefined) { afterPass(S, P.from); return; }
+  call(S, q, P.ans[q], P);
+}
+function call(S, q, a, P) {
+  const k = K(P.id);
+  const rv = S.river[P.from]; rv[rv.length - 1].took = true;
+  S.ippatsu = [false, false, false, false]; S.first = false;
+  if (a.t === 'pon' || a.t === 'kan') {
+    const got = takeK(S.hand[q], k, a.t === 'pon' ? 2 : 3);
+    S.melds[q].push({ t: a.t === 'pon' ? 'pon' : 'minkan', k, tiles: [...got, P.id], from: P.from });
+    if (a.t === 'kan') { S.kans++; S.doraN++; draw(S, q, true); return; }
+    S.kui = [k];
+  } else {
+    for (const id of a.ids) S.hand[q].splice(S.hand[q].indexOf(id), 1);
+    const tiles = MJ.sortIds([...a.ids, P.id]), lo = K(tiles[0]);
+    S.melds[q].push({ t: 'chi', k: lo, tiles, from: P.from });
+    S.kui = [k];
+    const n = MJ.num(k);
+    if (k === lo && n + 3 <= 9) S.kui.push(k + 3);
+    if (k === lo + 2 && n - 3 >= 1) S.kui.push(k - 3);
+  }
+  S.turn = q; S.drawn = null; S.ph = 'play'; S.rinshan = false;
+}
+function ankan(S, p, k) {
+  const got = takeK(S.hand[p], k, 4);
+  S.melds[p].push({ t: 'ankan', k, tiles: got, from: p });
+  S.kans++; S.doraN++; S.ippatsu = [false, false, false, false]; S.first = false;
+  draw(S, p, true);
+}
+function kakan(S, p, mi) {
+  const m = S.melds[p][mi];
+  const id = takeK(S.hand[p], m.k, 1)[0];
+  S.kakanP = { p, mi, id };
+  S.drawn = null;
+  openCall(S, p, id, 'k');
+}
+function finishKakan(S) {
+  const { p, mi, id } = S.kakanP; S.kakanP = null;
+  const m = S.melds[p][mi];
+  m.t = 'kakan'; m.tiles.push(id);
+  S.kans++; S.doraN++; S.ippatsu = [false, false, false, false];
+  draw(S, p, true);
+}
+function win(S, p, from, id, chankan) {
+  const tsumo = from === null;
+  const hand = tsumo ? S.hand[p] : [...S.hand[p], id];
+  const r = tsumo ? canTsumo(S, p) : canRon(S, p, id, chankan);
+  const dealer = p === S.dealer;
+  const pay = MJ.pay(r.base, dealer, tsumo, S.honba);
+  const delta = [0, 0, 0, 0];
+  if (!tsumo) { delta[from] -= pay.ron; delta[p] += pay.ron; }
+  else for (let q = 0; q < 4; q++) if (q !== p) { const v = dealer ? pay.all : q === S.dealer ? pay.oya : pay.ko; delta[q] -= v; delta[p] += v; }
+  if (S.rPend !== null && S.rPend !== p && !tsumo && from === S.rPend) { S.riichi[S.rPend] = 0; S.rPend = null; }
+  payRiichi(S);
+  delta[p] += S.sticks * 1000; S.sticks = 0;
+  for (let q = 0; q < 4; q++) S.pts[q] += delta[q];
+  S.res = { type: 'win', p, from, tsumo, yaku: r.yaku, han: r.han, fu: r.fu, yakuman: r.yakuman, label: r.label, delta,
+    hand: MJ.sortIds(tsumo ? hand.filter(x => x !== S.drawn) : S.hand[p]), win: id ?? S.drawn, melds: S.melds[p], ura: S.riichi[p] ? S.ura.slice(0, S.doraN) : [], renchan: dealer };
+  S.ph = 'result';
+}
+function tenpai(S, p) { return MJ.shanten(concCount(S, p), S.melds[p].length) === 0 && MJ.waits(concCount(S, p), S.melds[p].length, allHave(S, p)).length > 0; }
+function ryuukyoku(S) {
+  payRiichi(S);
+  const tp = Kit.range(4).filter(p => tenpai(S, p));
+  const delta = [0, 0, 0, 0];
+  if (tp.length && tp.length < 4) for (let q = 0; q < 4; q++) delta[q] = tp.includes(q) ? 3000 / tp.length : -3000 / (4 - tp.length);
+  for (let q = 0; q < 4; q++) S.pts[q] += delta[q];
+  S.res = { type: 'draw', tenpai: tp, delta, renchan: tp.includes(S.dealer) };
+  S.ph = 'result';
+}
+function nextKyoku(S) {
+  const r = S.res;
+  const advance = !r.renchan;
+  if (r.type === 'draw' || r.renchan) S.honba++; else S.honba = 0;
+  const allLast = S.round === 1 && S.kyoku === 3;
+  const top = Math.max(...S.pts);
+  if (S.pts.some(v => v < 0) || (allLast && (advance || S.pts[S.dealer] === top))) { S.ph = 'end'; return; }
+  if (advance) { S.kyoku++; if (S.kyoku === 4) { S.kyoku = 0; S.round++; } }
+  if (S.round >= 2) { S.ph = 'end'; return; }
+  startKyoku(S);
+}
+
+// ---- CPU ----
+function visible(S, p) {
+  const c = concCount(S, p);
+  for (let q = 0; q < 4; q++) { for (const r of S.river[q]) if (!r.took) c[K(r.id)]++; for (const m of S.melds[q]) for (const id of m.tiles) c[K(id)]++; }
+  for (const id of S.ind.slice(0, S.doraN)) c[K(id)]++;
+  return c;
+}
+function ukeire(c, m, vis) {
+  const base = MJ.shanten(c, m);
+  let n = 0;
+  for (let k = 0; k < 34; k++) { if (vis[k] >= 4) continue; c[k]++; if (MJ.shanten(c, m) < base) n += 4 - vis[k]; c[k]--; }
+  return n;
+}
+function cpuDiscard(S, p, o) {
+  if (S.riichi[p]) return { id: S.drawn };
+  const m = S.melds[p].length, vis = visible(S, p);
+  const danger = Kit.range(4).filter(q => q !== p && S.riichi[q]);
+  const safe = id => danger.every(q => S.river[q].some(r => K(r.id) === K(id)));
+  let best = null;
+  const seen = new Set();
+  for (const id of o.discard) {
+    const k = K(id); if (seen.has(k)) continue; seen.add(k);
+    const c = concCount(S, p); c[k]--;
+    const sh = MJ.shanten(c, m);
+    let score = -sh * 1000 + ukeire(c, m, vis);
+    if (danger.length && sh >= 1) score += safe(id) ? 3000 : 0;
+    if (MJ.isHonor(k) && !(k >= 31 || k === 27 + S.round || k === 27 + seatWind(S, p))) score += 0.5;
+    if (MJ.red(id)) score -= 0.8;
+    const ids = o.discard.filter(x => K(x) === k);
+    const pickId = ids.find(x => !MJ.red(x)) ?? ids[0];
+    if (!best || score > best.score) best = { id: pickId, score, sh };
+  }
+  return best;
+}
+function cpuStep(S) {
+  if (S.ph === 'play' && cpu(S, S.turn)) {
+    const p = S.turn, o = own(S, p);
+    if (o.tsumo) { win(S, p, null, null, false); return; }
+    const d = cpuDiscard(S, p, o);
+    if (o.riichi.includes(d.id)) { discard(S, p, d.id, true); return; }
+    if (!S.riichi[p] && o.riichi.length && menzen(S, p)) {
+      const best = cpuDiscard(S, p, Object.assign({}, o, { discard: o.riichi }));
+      if (best && best.sh === 0) { discard(S, p, best.id, true); return; }
+    }
+    discard(S, p, d.id, false);
+    return;
+  }
+  if (S.ph === 'call' && S.pend) {
+    for (const q of Object.keys(S.pend.opts).map(Number)) {
+      if (!cpu(S, q) || S.pend.ans[q]) continue;
+      const os = S.pend.opts[q], k = K(S.pend.id);
+      let i = os.findIndex(x => x.t === 'ron');
+      if (i < 0) {
+        const yaku = k >= 31 || k === 27 + S.round || k === 27 + seatWind(S, q);
+        const pi = os.findIndex(x => x.t === 'pon');
+        if (pi >= 0 && yaku) i = pi;
+      }
+      answer(S, q, i >= 0 ? { t: 'x', i } : { t: 'pass' });
+      if (!S.pend) return;
+    }
+  }
+}
+let timer = null;
+function cpuPending(S) {
+  if (S.ph === 'play') return cpu(S, S.turn);
+  if (S.ph === 'call' && S.pend) return Object.keys(S.pend.opts).some(q => cpu(S, +q) && !S.pend.ans[q]);
+  return false;
+}
+
+// ---- 画面 ----
+let rMode = false, lastV = 0;
+const tile = (id, o = {}) => {
+  if (id === null) return `<span class="mt back${o.sm ? ' sm' : ''}"></span>`;
+  const k = K(id), cls = ['mt', o.sm && 'sm', k < 27 ? 'mps'[MJ.suit(k)] : 'z', k >= 27 && 'd' + (k - 26), MJ.red(id) && 'red', o.r && 'r', o.took && 'took', o.cls].filter(Boolean).join(' ');
+  const face = k < 27 ? `${MJ.num(k)}<small>${MJ.SUITN[MJ.suit(k)]}</small>` : k === 31 ? '' : MJ.NAMES[k - 27];
+  const tag = o.a ? 'button' : 'span';
+  return `<${tag} class="${cls}"${o.a ? ` data-a="${o.a}"${o.p !== undefined ? ` data-p="${o.p}"` : ''}` : ''}${o.dis ? ' disabled' : ''}>${face}</${tag}>`;
+};
+const meldHtml = ms => ms.length ? `<div class="melds">${ms.map(m => `<span class="g">${(m.t === 'ankan' ? [null, m.tiles[1], m.tiles[2], null] : m.tiles).map(id => tile(id, { sm: true })).join('')}</span>`).join('')}</div>` : '';
+const riverHtml = rv => `<div class="river">${rv.map(r => tile(r.id, { sm: true, r: r.r, took: r.took })).join('')}</div>`;
+const roundName = S => `${WIND[S.round]}${S.kyoku + 1}局`;
+
+Kit.start({
+  id: 'mahjong', title: N.title, min: 1, max: 4, start: 1, hidden: true, free: true,
+  setup(n) {
+    const S = { n, round: 0, kyoku: 0, honba: 0, sticks: 0, pts: [25000, 25000, 25000, 25000] };
+    startKyoku(S);
+    return S;
+  },
+  viewer(S) {
+    if (S.n === 1) return null;
+    let v = null;
+    if (S.ph === 'play' && !cpu(S, S.turn)) v = S.turn;
+    else if (S.ph === 'call' && S.pend) { const q = Object.keys(S.pend.opts).map(Number).find(q => !cpu(S, q) && !S.pend.ans[q]); if (q !== undefined) v = q; }
+    if (v === null) v = lastV;
+    lastV = v;
+    return v;
+  },
+  actor: () => null,
+  move(S, p, a) {
+    if (cpu(S, p)) return;
+    if (a.t === 'next') { if ((S.ph === 'result') && (!Online.active || p === 0)) nextKyoku(S); return; }
+    if (S.ph === 'call') { if (a.t === 'c') answer(S, p, a.v === 'pass' ? { t: 'pass' } : { t: 'x', i: +a.v }); return; }
+    if (S.ph !== 'play' || S.turn !== p) return;
+    const o = own(S, p);
+    if (a.t === 'tsumo' && o.tsumo) { win(S, p, null, null, false); return; }
+    if (a.t === 'ankan' && o.ankan.includes(+a.v)) { ankan(S, p, +a.v); return; }
+    if (a.t === 'kakan' && o.kakan.includes(+a.v)) { kakan(S, p, +a.v); return; }
+    if (a.t === 'd') {
+      const id = +a.v, r = a.w === 1;
+      if (r ? !o.riichi.includes(id) : !o.discard.includes(id)) return;
+      discard(S, p, id, r);
+    }
+  },
+  view(S, me) {
+    if (me === null && !Online.active && S.n === 1) me = 0;
+    if (S.ph === 'end') {
+      const order = Kit.range(4).sort((a, b) => S.pts[b] - S.pts[a] || a - b);
+      return `<p class="say" style="text-align:center">おわり</p><div class="rank">${order.map((p, i) => `<div>${i + 1}位　${E(nm(S, p))}<b>${S.pts[p]}</b></div>`).join('')}</div>
+        <div class="choices" style="justify-content:center"><button class="choice on" data-a="__new">もう一回</button></div>`;
+    }
+    const meSeat = me ?? 0, dp = Online.active ? '' : ` data-p="${meSeat}"`;
+    const dora = S.ind.slice(0, S.doraN).map(id => tile(id, { sm: true })).join('');
+    const info = `<div class="info"><b>${roundName(S)}</b><span>${S.honba}本場</span><span>供託 ${S.sticks}</span><span>のこり ${S.wall.length}</span><span class="dora">ドラ表示 ${dora}</span></div>`;
+    const seatHead = p => `<div class="hd"><span class="w${p === S.dealer ? ' oya' : ''}">${WIND[seatWind(S, p)]}</span>${E(nm(S, p))}${S.riichi[p] ? '<span class="rc">リーチ</span>' : ''}<span class="pt">${S.pts[p]}</span></div>`;
+    const others = [1, 2, 3].map(d => (meSeat + d) % 4).map(p => `<div class="seat${S.ph === 'play' && S.turn === p ? ' now' : ''}">${seatHead(p)}
+      <div class="row2">${riverHtml(S.river[p])}<div><span class="backs">${S.hand[p].map(() => tile(null, { sm: true })).join('')}</span>${meldHtml(S.melds[p])}</div></div></div>`).join('');
+    let mine = '', acts = '', callbox = '', result = '';
+    const canSee = me !== null && me !== undefined && !cpu(S, meSeat);
+    if (canSee) {
+      const o = own(S, meSeat), myTurn = S.ph === 'play' && S.turn === meSeat;
+      if (!myTurn || !o.riichi.length) rMode = false;
+      const allow = rMode ? o.riichi : o.discard;
+      const hand = S.hand[meSeat].filter(id => id !== S.drawn || !myTurn);
+      const tiles = MJ.sortIds(hand).map(id => tile(id, myTurn ? { a: `d:${id}${rMode ? ':1' : ''}`, p: Online.active ? undefined : meSeat, dis: !allow.includes(id), cls: rMode && allow.includes(id) ? 'ok' : '' } : {})).join('');
+      const nw = myTurn && S.drawn !== null ? tile(S.drawn, { a: `d:${S.drawn}${rMode ? ':1' : ''}`, p: Online.active ? undefined : meSeat, dis: !allow.includes(S.drawn), cls: 'new' + (rMode && allow.includes(S.drawn) ? ' ok' : '') }) : '';
+      mine = `<div class="seat${myTurn ? ' now' : ''}">${seatHead(meSeat)}${riverHtml(S.river[meSeat])}${meldHtml(S.melds[meSeat])}<div class="hand">${tiles}${nw}</div></div>`;
+      if (myTurn) {
+        const b = [];
+        if (o.tsumo) b.push(`<button class="btn hot" data-a="tsumo"${dp}>ツモ</button>`);
+        if (o.riichi.length) b.push(`<button class="btn${rMode ? ' on' : ''}" data-rmode>${rMode ? 'リーチやめる' : 'リーチ'}</button>`);
+        for (const k of o.ankan) b.push(`<button class="btn" data-a="ankan:${k}"${dp}>カン ${MJ.name(k)}</button>`);
+        for (const i of o.kakan) b.push(`<button class="btn" data-a="kakan:${i}"${dp}>カン ${MJ.name(S.melds[meSeat][i].k)}</button>`);
+        acts = b.length ? `<div class="acts">${b.join('')}</div>` : '';
+        if (rMode) acts += '<p class="sub" style="text-align:center">光っている牌を切るとリーチ</p>';
+      }
+      if (S.ph === 'call' && S.pend && S.pend.opts[meSeat] && !S.pend.ans[meSeat]) {
+        const os = S.pend.opts[meSeat];
+        const lbl = x => x.t === 'ron' ? 'ロン' : x.t === 'pon' ? 'ポン' : x.t === 'kan' ? 'カン' : `チー ${x.ids.map(id => MJ.name(K(id))).join('')}`;
+        callbox = `<div class="callbox"><p class="say">${E(nm(S, S.pend.from))}が ${tile(S.pend.id, { sm: true })} を${S.pend.kind === 'k' ? 'カン' : '切った'}</p>
+          <div class="acts">${os.map((x, i) => `<button class="btn${x.t === 'ron' ? ' hot' : ''}" data-a="c:${i}"${dp}>${lbl(x)}</button>`).join('')}<button class="btn" data-a="c:pass"${dp}>スルー</button></div></div>`;
+      }
+    } else {
+      mine = `<div class="seat">${seatHead(meSeat)}${riverHtml(S.river[meSeat])}${meldHtml(S.melds[meSeat])}</div>`;
+    }
+    if (S.ph === 'result') {
+      const r = S.res;
+      const dl = `<div class="dl">${Kit.range(4).map(q => `<span>${E(nm(S, q))}</span><span class="${r.delta[q] > 0 ? 'plus' : r.delta[q] < 0 ? 'minus' : ''}">${r.delta[q] > 0 ? '+' : ''}${r.delta[q]}</span>`).join('')}</div>`;
+      if (r.type === 'win') {
+        const total = r.delta[r.p];
+        result = `<div class="res"><h2>${E(nm(S, r.p))} ${r.tsumo ? 'ツモ' : 'ロン'}</h2>
+          <div class="hand">${r.hand.map(id => tile(id)).join('')}${tile(r.win, { cls: 'new' })}</div>${meldHtml(r.melds)}
+          <div class="yk">${r.yaku.map(y => `<span>${E(y[0])}</span><span>${r.yakuman ? '' : y[1] + '翻'}</span>`).join('')}</div>
+          ${r.ura.length ? `<p class="sub">裏ドラ表示 ${r.ura.map(id => tile(id, { sm: true })).join('')}</p>` : ''}
+          <div class="tot">${r.yakuman ? '' : `${r.fu ? r.fu + '符 ' : ''}${r.han}翻 `}${r.label ? E(r.label) + ' ' : ''}${total}点</div>${dl}</div>`;
+      } else {
+        result = `<div class="res"><h2>流局</h2><p style="text-align:center">テンパイ：${r.tenpai.length ? r.tenpai.map(q => E(nm(S, q))).join('・') : 'なし'}</p>${dl}</div>`;
+      }
+      if (!Online.active || me === 0) result += `<div class="acts"><button class="btn on big" data-a="next"${dp}>次へ</button></div>`;
+    }
+    return `${info}${result}${callbox}${others}${mine}${acts}`;
+  },
+  status: S => S.ph === 'end' ? 'おわり' : S.ph === 'result' ? (S.res.type === 'win' ? `${E(nm(S, S.res.p))}の和了` : '流局') : S.ph === 'call' ? '鳴くかどうか' : `${E(nm(S, S.turn))}の番`,
+  after(S) {
+    if (!Kit.host() || timer || !cpuPending(S)) return;
+    timer = setTimeout(() => { timer = null; Kit.tick(cpuStep); }, S.ph === 'call' ? 250 : 650);
+  },
+  rules: [
+    '4人のリーチ麻雀。人が足りない席はCPUが打つ。東南の半荘で、はじめは25000点',
+    '赤ドラは各5に1枚ずつ。喰いタンあり、後付けあり',
+    'ロンが2人以上のときは、切った人から近い人だけ（頭ハネ）',
+    'リーチは1000点、のこり4枚以上のときだけ。リーチ後は和了以外で手は変えられない（待ちが変わらない暗槓はできる）',
+    '流局はテンパイの人が3000点を分けてもらう。親がテンパイか和了なら連荘',
+    '南4局が終わるか、だれかが0点より下になったら終わり。オーラスで親が1位なら終わり',
+    '役満は重なると倍になる',
+  ],
+});
+document.addEventListener('click', e => { if (e.target.closest('[data-rmode]')) { rMode = !rMode; Kit.render(); } });
+</script>
+</body>
+</html>

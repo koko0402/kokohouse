@@ -201,5 +201,11 @@
   },
   "daisho": {
     "title": "ダイス大将"
+  },
+  "mahjong": {
+    "title": "麻雀"
+  },
+  "moji": {
+    "title": "もじ牌"
   }
 }
