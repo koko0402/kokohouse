@@ -1,8 +1,11 @@
 /*
  * kokohouse のデータ置き場。
- * いまはこの端末の localStorage に保存している（おためし版）。
- * オンライン対応するときは、このファイルの中身をサーバー（例: Supabase）向けに差し替える。
- * 画面側（app.js）は Store.xxx() だけを使うので、差し替えても画面は変えなくてよい。
+ * この端末の localStorage に置く。名前・アイコン・フレンド・案箱は js/cloud.js がネットとそろえる。
+ * 画面側（app.js）は Store.xxx() を見る。フレンドの操作だけは Cloud.xxx()。
+ *
+ * アカウントの cloud … { key: 鍵, reg: ネットに登録ずみ, v / boxV: 受けとったところまでの番号,
+ *   dirty: { 欄: 回数 } まだ送っていない欄, box: { 案のid: 回数 } まだ送っていない案, sent: 申請中の人 }
+ * people … ほかの端末の人の名前と小さいアイコン（フレンドと申請の相手だけ）
  */
 (function () {
   'use strict';
@@ -12,7 +15,7 @@
   const ROOM_TTL = 6 * 60 * 60 * 1000; // 部屋は最長6時間
   const MEMBER_TIMEOUT = 150 * 1000; // 2分半反応がない人は部屋から外す（裏タブはタイマーが遅くなるので長め）
 
-  const blank = () => ({ version: 1, accounts: {}, mails: [], rooms: {}, feedback: [] });
+  const blank = () => ({ version: 1, accounts: {}, people: {}, mails: [], rooms: {}, feedback: [] });
 
   function read() {
     try {
@@ -51,6 +54,13 @@
     emit();
     return r;
   }
+  // 画面に関係あるところが変わったとき（fn が true を返したとき）だけ知らせる
+  function quiet(fn) {
+    data = read();
+    const hit = fn(data);
+    write();
+    if (hit) emit();
+  }
   window.addEventListener('storage', (e) => {
     if (e.key === KEY) { data = read(); emit(); }
   });
@@ -65,12 +75,12 @@
   });
   const meId = () => Store.currentId();
 
-  function linkFriends(a, b) {
-    if (!a.friends.includes(b.id)) a.friends.push(b.id);
-    if (!b.friends.includes(a.id)) b.friends.push(a.id);
-    a.requests = a.requests.filter((x) => x !== b.id);
-    b.requests = b.requests.filter((x) => x !== a.id);
-  }
+  /* ---------- ネットに送るしるし ---------- */
+  let seq = now();
+  const touch = (a, keys) => { if (a && a.cloud) keys.forEach((k) => { a.cloud.dirty[k] = ++seq; }); };
+  const touchBox = (a, ids) => { if (a && a.cloud) ids.forEach((k) => { a.cloud.box[k] = ++seq; }); };
+  const CLOUD_KEYS = ['name', 'comment', 'favorite', 'icon', 'iconType', 'card', 'cardType', 'avatar', 'avatarParts', 'readNews'];
+  const freshCloud = (key) => ({ key, reg: false, v: 0, boxV: 0, dirty: {}, box: {}, sent: [], pend: [], linked: false });
 
   function pruneRooms(d) {
     const t = now();
@@ -86,7 +96,7 @@
 
     /* ---------- アカウント ---------- */
     accounts() { return Object.values(data.accounts).sort((a, b) => b.lastLogin - a.lastLogin); },
-    account(id) { return data.accounts[id] || null; },
+    account(id) { return data.accounts[id] || data.people[id] || null; },
     currentId() {
       // タブごとに別アカウントで入れるように sessionStorage を優先
       const id = sessionStorage.getItem(CUR) || localStorage.getItem(CUR);
@@ -121,7 +131,7 @@
     accountByGoogle(uid) { return Object.values(data.accounts).find((a) => a.google && a.google.uid === uid) || null; },
     linkGoogle(id, g) { mutate((d) => { if (d.accounts[id]) d.accounts[id].google = { uid: g.uid, email: g.email }; }); },
     unlinkGoogle(id) { mutate((d) => { if (d.accounts[id]) d.accounts[id].google = null; }); },
-    updateMe(patch) { const id = meId(); mutate((d) => Object.assign(d.accounts[id], patch)); },
+    updateMe(patch) { const id = meId(); mutate((d) => { Object.assign(d.accounts[id], patch); touch(d.accounts[id], Object.keys(patch).filter((k) => CLOUD_KEYS.includes(k))); }); },
     settings() { const me = this.me(); return Object.assign(defaultSettings(), me ? me.settings : {}); },
     updateSettings(patch) {
       const id = meId();
@@ -142,51 +152,124 @@
     },
 
     /* ---------- フレンド ---------- */
-    searchAccounts(q) {
-      q = q.trim().toLowerCase();
-      if (!q) return [];
-      const [n, t] = q.split('#');
-      const me = meId();
-      return Object.values(data.accounts)
-        .filter((a) => a.id !== me && a.name.toLowerCase().includes(n) && (!t || a.tag.startsWith(t)))
-        .slice(0, 30);
-    },
     friendState(otherId) {
       const me = this.me();
-      const o = data.accounts[otherId];
-      if (!me || !o) return 'none';
+      if (!me) return 'none';
       if (me.friends.includes(otherId)) return 'friend';
       if (me.requests.includes(otherId)) return 'received';
-      if (o.requests.includes(me.id)) return 'sent';
+      if (me.cloud && me.cloud.sent.includes(otherId)) return 'sent';
       return 'none';
     },
-    sendRequest(toId) {
-      const id = meId();
-      return mutate((d) => {
-        const me = d.accounts[id], o = d.accounts[toId];
-        if (!o) return 'notfound';
-        if (me.friends.includes(toId)) return 'friend';
-        if (me.requests.includes(toId)) { linkFriends(me, o); return 'accepted'; }
-        if (!o.requests.includes(id)) o.requests.push(id);
-        return 'sent';
-      });
-    },
-    acceptRequest(fromId) {
-      const id = meId();
-      mutate((d) => { const o = d.accounts[fromId]; if (o) linkFriends(d.accounts[id], o); });
-    },
-    declineRequest(fromId) {
-      const id = meId();
-      mutate((d) => { d.accounts[id].requests = d.accounts[id].requests.filter((x) => x !== fromId); });
-    },
-    removeFriend(otherId) {
-      const id = meId();
+
+    /* ---------- ネットとそろえる（js/cloud.js が使う） ---------- */
+    // はじめてネットにつなぐアカウント：いまの中身をぜんぶ「まだ送っていない」にする
+    cloudInit(id, makeKey) {
+      if (!data.accounts[id] || data.accounts[id].cloud) return;
       mutate((d) => {
-        const me = d.accounts[id], o = d.accounts[otherId];
-        me.friends = me.friends.filter((x) => x !== otherId);
-        if (o) o.friends = o.friends.filter((x) => x !== id);
+        const a = d.accounts[id];
+        if (a.cloud) return;
+        a.cloud = freshCloud(makeKey());
+        a.cloud.pend = a.friends.slice();
+        touch(a, CLOUD_KEYS);
+        touchBox(a, Object.values(a.odai || {}).flat().concat(a.illust || []).map((x) => x.id));
       });
     },
+    isDirty(id) {
+      const c = data.accounts[id] && data.accounts[id].cloud;
+      return !!c && !c.gone && (!c.reg || Object.keys(c.dirty).length + Object.keys(c.box).length > 0);
+    },
+    known() { return Object.fromEntries(Object.values(data.people).map((p) => [p.id, p.v])); },
+    boxItem(id, itemId) {
+      const a = data.accounts[id];
+      const ill = (a.illust || []).find((x) => x.id === itemId);
+      if (ill) return { id: itemId, kind: 'illust', at: ill.at, data: { img: ill.img } };
+      for (const [game, list] of Object.entries(a.odai || {})) {
+        const o = list.find((x) => x.id === itemId);
+        if (o) return { id: itemId, kind: 'odai', game, at: o.at, data: odaiFields(o) };
+      }
+      return { id: itemId, kind: itemId[0] === 'i' ? 'illust' : 'odai', at: 0, data: null }; // 消したもの
+    },
+    // 送っているあいだにまた変わった欄は、しるしを残す
+    cloudSaved(id, snap, r, first) {
+      quiet((d) => {
+        const a = d.accounts[id], c = a && a.cloud;
+        if (!c) return false;
+        Object.keys(snap).forEach((k) => { if (c.dirty[k] === snap[k]) delete c.dirty[k]; });
+        if (first) c.reg = true;
+        if (first || c.v === r.prev) c.v = r.v; // 自分の変更だけなら受けとり直さなくていい
+        const moved = a.tag !== r.tag && !c.dirty.name;
+        if (moved) a.tag = r.tag;
+        return moved;
+      });
+    },
+    boxSaved(id, snap) {
+      quiet((d) => {
+        const c = d.accounts[id] && d.accounts[id].cloud;
+        if (c) Object.keys(snap).forEach((k) => { if (c.box[k] === snap[k]) delete c.box[k]; });
+        return false;
+      });
+    },
+    cloudApply(id, r) {
+      quiet((d) => {
+        const a = d.accounts[id];
+        if (!a || !a.cloud) return false;
+        const c = a.cloud;
+        let hit = false;
+        if (r.me) {
+          CLOUD_KEYS.concat('tag').forEach((k) => {
+            if (r.me[k] === undefined || c.dirty[k] || (k === 'tag' && c.dirty.name)) return;
+            if (k === 'icon' && !r.me.icon) return;
+            if (JSON.stringify(a[k]) !== JSON.stringify(r.me[k])) { a[k] = r.me[k]; hit = true; }
+          });
+          a.createdAt = Math.min(a.createdAt || Infinity, r.me.createdAt);
+          c.v = r.v;
+        }
+        [['friends', a], ['requests', a], ['sent', c]].forEach(([k, o]) => {
+          if (JSON.stringify(o[k]) !== JSON.stringify(r[k])) { o[k] = r[k]; hit = true; }
+        });
+        r.people.forEach((p) => { d.people[p.id] = p; hit = true; });
+        const keep = new Set(Object.values(d.accounts).flatMap((x) => x.friends.concat(x.requests, (x.cloud && x.cloud.sent) || [])));
+        Object.keys(d.people).forEach((k) => { if (!keep.has(k)) delete d.people[k]; });
+        r.box.forEach((b) => {
+          if (c.box[b.id]) return;
+          hit = true;
+          if (b.kind === 'illust') {
+            a.illust = (a.illust || []).filter((x) => x.id !== b.id);
+            if (b.data) a.illust.push({ id: b.id, img: b.data.img, at: b.at });
+          } else {
+            a.odai = a.odai || {};
+            Object.keys(a.odai).forEach((g) => { a.odai[g] = a.odai[g].filter((x) => x.id !== b.id); });
+            if (b.data) (a.odai[b.game] = a.odai[b.game] || []).push(Object.assign({ id: b.id, at: b.at }, b.data));
+          }
+        });
+        if (r.box.length) {
+          const newest = (x, y) => y.at - x.at;
+          if (a.illust) a.illust.sort(newest);
+          Object.values(a.odai || {}).forEach((l) => l.sort(newest));
+        }
+        c.boxV = r.boxV;
+        if (c.linked && !r.google) { a.google = null; hit = true; } // ほかの端末ではずした
+        if (c.linked !== r.google) { c.linked = r.google; hit = true; }
+        return hit;
+      });
+    },
+    // ほかの端末で作ったアカウントを、この端末にも入れる（中身はこのあと cloudApply で入る）
+    adopt(id, key, google) {
+      quiet((d) => {
+        const old = d.accounts[id];
+        const a = old || {
+          id, name: '', tag: '', icon: null, iconType: 'default', card: null, cardType: null, comment: '', favorite: '',
+          friends: [], requests: [], readNews: [], google: null, settings: defaultSettings(), createdAt: now(), lastLogin: now(),
+        };
+        a.cloud = Object.assign(freshCloud(key), { reg: true });
+        if (google) { a.google = { uid: google.uid, email: google.email }; a.cloud.linked = true; }
+        d.accounts[id] = a;
+        return false;
+      });
+    },
+    setLinked(id, on) { mutate((d) => { const a = d.accounts[id]; if (a && a.cloud) a.cloud.linked = on; if (a && !on) a.google = null; }); },
+    setGone(id) { mutate((d) => { if (d.accounts[id]) d.accounts[id].cloud.gone = true; }); },
+    donePend(id, f) { quiet((d) => { const c = d.accounts[id].cloud; c.pend = c.pend.filter((x) => x !== f); return false; }); },
 
     /* ---------- メール ---------- */
     sendMail(toId, subject, body, extra = {}) {
@@ -219,7 +302,7 @@
     news() { return (window.NEWS || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1)); },
     markNewsRead(newsId) {
       const id = meId();
-      mutate((d) => { const a = d.accounts[id]; if (!a.readNews.includes(newsId)) a.readNews.push(newsId); });
+      mutate((d) => { const a = d.accounts[id]; if (!a.readNews.includes(newsId)) { a.readNews.push(newsId); touch(a, ['readNews']); } });
     },
     unread() {
       const me = this.me();
@@ -318,7 +401,9 @@
       mutate((d) => {
         const a = d.accounts[id];
         a.odai = a.odai || {};
-        a.odai[gameId] = [Object.assign({ id: uid('o'), at: now() }, odaiFields(item))].concat(a.odai[gameId] || []);
+        const o = Object.assign({ id: uid('o'), at: now() }, odaiFields(item));
+        a.odai[gameId] = [o].concat(a.odai[gameId] || []);
+        touchBox(a, [o.id]);
       });
     },
     updateOdai(gameId, odaiId, item) {
@@ -326,7 +411,7 @@
       mutate((d) => {
         const list = (d.accounts[id].odai || {})[gameId] || [];
         const i = list.findIndex((o) => o.id === odaiId);
-        if (i >= 0) list[i] = Object.assign({ id: odaiId, at: list[i].at }, odaiFields(item));
+        if (i >= 0) { list[i] = Object.assign({ id: odaiId, at: list[i].at }, odaiFields(item)); touchBox(d.accounts[id], [odaiId]); }
       });
     },
     /* イラスト箱：起承転結などで使う絵（アカウントごと） */
@@ -337,18 +422,20 @@
         const a = d.accounts[id];
         a.illust = a.illust || [];
         if (a.illust.length >= ILLUST_MAX) throw new Error(`イラストは${ILLUST_MAX}枚まで。いらないのを消してね`);
-        a.illust.unshift({ id: uid('i'), img, at: now() });
+        const x = { id: uid('i'), img, at: now() };
+        a.illust.unshift(x);
+        touchBox(a, [x.id]);
       });
     },
     removeIllust(illId) {
       const id = meId();
-      mutate((d) => { const a = d.accounts[id]; a.illust = (a.illust || []).filter((x) => x.id !== illId); });
+      mutate((d) => { const a = d.accounts[id]; a.illust = (a.illust || []).filter((x) => x.id !== illId); touchBox(a, [illId]); });
     },
     removeOdai(gameId, odaiId) {
       const id = meId();
       mutate((d) => {
         const a = d.accounts[id];
-        if (a.odai && a.odai[gameId]) a.odai[gameId] = a.odai[gameId].filter((o) => o.id !== odaiId);
+        if (a.odai && a.odai[gameId]) { a.odai[gameId] = a.odai[gameId].filter((o) => o.id !== odaiId); touchBox(a, [odaiId]); }
       });
     },
     addFeedback({ kind, gameId, title, text }) {

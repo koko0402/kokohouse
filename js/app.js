@@ -237,12 +237,20 @@
           <button class="btn big google" data-google ${Auth.ready ? '' : 'disabled'}><span class="g-mark">G</span>Googleではじめる</button>
           ${Auth.ready ? '' : `<p class="hint">Googleログインは準備中：${esc(Auth.why())}</p>`}
           <button class="btn big primary" data-go="createAccount">Googleを使わずにはじめる</button>
+          <button class="btn" data-code ${Auth.ready ? '' : 'disabled'}>引きつぎコードで入る</button>
           ${accs.length ? `<h3 class="section-title">この端末のアカウント</h3>
             <div class="list">${accs.map((a) => `<button class="list-item clickable" data-login="${esc(a.id)}">${icon(a, 40)}<span class="li-main">${who(a)}</span><span class="li-side">▶</span></button>`).join('')}</div>` : ''}
         </section>`,
       mount(el) {
         $('[data-google]', el).addEventListener('click', async () => {
           try { await Auth.signInGoogle(); } catch (err) { toast(err.message, 'ng'); }
+        });
+        $('[data-code]', el).addEventListener('click', async () => {
+          const code = await promptBox('引きつぎコード', { placeholder: '' });
+          if (!code) return;
+          try { Store.login(await Cloud.useCode(code)); } catch (err) { toast(err.message, 'ng'); return; }
+          applySettings(); App.reset('title'); toast(`おかえり、${Store.me().name}さん！`, 'ok');
+          Cloud.soon(0);
         });
         $$('[data-login]', el).forEach((b) => b.addEventListener('click', () => {
           Store.login(b.dataset.login);
@@ -884,20 +892,24 @@
 
   /* ---------- ほかの人のプロフィール ---------- */
   Screens.userProfile = ({ id }) => {
-    const a = Store.account(id);
-    if (!a) return { html: `${head('プロフィール')}<section class="panel narrow"><p class="empty">見つからなかったよ。</p></section>` };
-    const fav = GAMES.find((g) => g.id === a.favorite);
-    return {
-      html: `${head('プロフィール')}
-        <section class="panel narrow">
-          <div class="profile-top">${icon(a, 128, 'profile-icon')}
+    const body = (a, full) => {
+      if (!a) return '<p class="empty">見つからなかったよ。</p>';
+      const fav = GAMES.find((g) => g.id === a.favorite);
+      return `<div class="profile-top">${icon(a, 128, 'profile-icon')}
             <div><div class="profile-name">${who(a)}</div>
               ${a.comment ? `<div class="li-sub">「${esc(a.comment)}」</div>` : ''}
               ${fav ? `<div class="li-sub">お気に入り：${esc(fav.title)}</div>` : ''}</div>
           </div>
           ${a.avatar && a.avatar.image ? `<img class="avatar-img" src="${esc(a.avatar.image)}" alt="アバター">` : ''}
-          ${a.card ? `<img class="card-img" src="${esc(a.card)}" alt="じこしょうかい">` : '<p class="empty">じこしょうかいはまだないみたい。</p>'}
-        </section>`,
+          ${a.card ? `<img class="card-img" src="${esc(a.card)}" alt="じこしょうかい">` : full ? '<p class="empty">じこしょうかいはまだないみたい。</p>' : ''}`;
+    };
+    const cached = Store.account(id);
+    return {
+      html: `${head('プロフィール')}<section class="panel narrow" data-user>${cached ? body(cached, false) : '<p class="empty">読みこみ中</p>'}</section>`,
+      mount(el) {
+        Cloud.profile(id).then((a) => { $('[data-user]', el).innerHTML = body(a, true); })
+          .catch((e) => { if (!cached) $('[data-user]', el).innerHTML = `<p class="empty">${esc(e.message)}</p>`; else toast(e.message, 'ng'); });
+      },
     };
   };
 
@@ -1338,13 +1350,21 @@
 
   /* ---------- フレンド ---------- */
   Screens.friends = ({ tab = 'list' } = {}) => {
-    let cur = tab, q = '';
+    let cur = tab, q = '', found = null, asked = '', wait = null, poll = null;
     const row = (a, actions) => `<div class="list-item"><button class="icon-btn" data-profile="${esc(a.id)}" aria-label="${esc(a.name)}のプロフィール">${icon(a, 44)}</button><div class="li-main"><b>${who(a)}</b>${a.comment ? `<div class="li-sub">${esc(a.comment)}</div>` : ''}</div><div class="li-actions">${actions}</div></div>`;
     const results = (el) => {
       const box = $('[data-results]', el);
       if (!box) return;
       if (!q.trim()) { box.innerHTML = '<p class="hint">なまえ（または なまえ#1234）で探せるよ。</p>'; return; }
-      const list = Store.searchAccounts(q);
+      if (asked !== q) {
+        const mine = asked = q;
+        clearTimeout(wait);
+        wait = setTimeout(() => Cloud.search(mine).then((l) => { if (asked === mine) { found = l; results(el); } })
+          .catch((e) => { if (asked === mine) { found = null; box.innerHTML = `<p class="empty">${esc(e.message)}</p>`; } }), 350);
+        found = null;
+      }
+      if (!found) { box.innerHTML = '<p class="hint">さがしている</p>'; return; }
+      const list = found;
       box.innerHTML = list.length ? list.map((a) => {
         const st = Store.friendState(a.id);
         const btn = {
@@ -1372,7 +1392,9 @@
       }
       if (cur === 'requests') {
         const reqs = me.requests.map((id) => Store.account(id)).filter(Boolean);
-        box.innerHTML = `<div class="list">${reqs.map((a) => row(a, `<button class="btn small primary" data-accept="${esc(a.id)}">承認</button><button class="btn small" data-decline="${esc(a.id)}">ことわる</button>`)).join('') || '<p class="empty">届いている申請はないよ。</p>'}</div>`;
+        const sent = ((me.cloud && me.cloud.sent) || []).map((id) => Store.account(id)).filter(Boolean);
+        box.innerHTML = `<div class="list">${reqs.map((a) => row(a, `<button class="btn small primary" data-accept="${esc(a.id)}">承認</button><button class="btn small" data-decline="${esc(a.id)}">ことわる</button>`)).join('') || '<p class="empty">届いている申請はないよ。</p>'}</div>
+          ${sent.length ? `<h3 class="section-title">送った申請</h3><div class="list">${sent.map((a) => row(a, `<button class="btn small" data-cancel="${esc(a.id)}">取り消す</button>`)).join('')}</div>` : ''}`;
         return;
       }
       const fr = me.friends.map((id) => Store.account(id)).filter(Boolean);
@@ -1386,24 +1408,32 @@
         <div class="tabs"></div><section class="panel" data-body></section>`,
       mount(el) {
         render(el);
+        Cloud.run();
+        poll = setInterval(() => { if (!document.hidden) Cloud.run(); }, 8000);
         el.addEventListener('click', async (e) => {
           const t = e.target.closest('[data-tab]');
           if (t) { cur = t.dataset.tab; App.stack[App.stack.length - 1].params.tab = cur; $('[data-body]', el).innerHTML = ''; render(el); return; }
           const b = e.target.closest('button');
           if (!b) return;
           if (b.dataset.profile) { App.go('userProfile', { id: b.dataset.profile }); return; }
-          if (b.dataset.request) {
-            const r = Store.sendRequest(b.dataset.request);
-            toast(r === 'accepted' ? 'フレンドになったよ！' : '申請したよ', 'ok');
-          } else if (b.dataset.accept) { Store.acceptRequest(b.dataset.accept); toast('フレンドになったよ！', 'ok'); }
-          else if (b.dataset.decline) { Store.declineRequest(b.dataset.decline); }
+          const act = async (id, what, done) => {
+            b.disabled = true;
+            try { const r = await Cloud.friend(id, what); if (done) toast(done(r), r === 'notfound' ? 'ng' : 'ok'); } catch (err) { toast(err.message, 'ng'); }
+            if (el.isConnected) render(el);
+          };
+          const said = (r) => ({ accepted: 'フレンドになったよ！', friend: 'もうフレンドだよ', sent: '申請したよ' }[r] || '見つからなかったよ');
+          if (b.dataset.request) act(b.dataset.request, 'request', said);
+          else if (b.dataset.accept) act(b.dataset.accept, 'accept', said);
+          else if (b.dataset.decline) act(b.dataset.decline, 'decline');
+          else if (b.dataset.cancel) act(b.dataset.cancel, 'cancel');
           else if (b.dataset.mailto) App.go('mailCompose', { to: b.dataset.mailto });
           else if (b.dataset.remove) {
             const a = Store.account(b.dataset.remove);
-            if (await confirmBox(`${a.name} さんをフレンドからはずす？`, { ok: 'はずす', danger: true })) Store.removeFriend(a.id);
+            if (await confirmBox(`${a.name} さんをフレンドからはずす？`, { ok: 'はずす', danger: true })) act(a.id, 'remove');
           }
         });
       },
+      unmount() { clearInterval(poll); clearTimeout(wait); },
       onData: render,
     };
   };
@@ -1442,13 +1472,17 @@
       if (cur === 'account') {
         box.innerHTML = `
           <h3 class="section-title">アカウント連携</h3>
-          <p class="hint">つないでおくと、次から「Googleではじめる」でこのアカウントに入れるよ。</p>
+          <p class="hint">つないでおくと、ほかの端末でも「Googleではじめる」でこのアカウントに入れるよ。</p>
           <div class="list">
             <div class="list-item"><span class="g-mark">G</span><span class="li-main">Google${me.google ? `<br><span class="muted small">${esc(me.google.email)}</span>` : ''}</span>
-              ${me.google ? '<button class="btn small" data-gunlink>はずす</button>' : `<button class="btn small" data-glink ${Auth.ready ? '' : 'disabled'}>${Auth.ready ? 'つなぐ' : '準備中'}</button>`}</div>
+              ${me.google || (me.cloud && me.cloud.linked) ? '<button class="btn small" data-gunlink>はずす</button>' : `<button class="btn small" data-glink ${Auth.ready ? '' : 'disabled'}>${Auth.ready ? 'つなぐ' : '準備中'}</button>`}</div>
             ${['Discord', 'LINE', 'Apple'].map((n) => `<div class="list-item"><span class="li-main">${n}</span><button class="btn small" disabled>準備中</button></div>`).join('')}
           </div>
           ${Auth.ready || me.google ? '' : `<p class="hint">Google：${esc(Auth.why())}</p>`}
+          <h3 class="section-title">ほかの端末でも使う</h3>
+          <p class="hint">コードを出して、ほかの端末の「引きつぎコードで入る」に入れる。10分以内、1回だけ使える。</p>
+          <button class="btn" data-mkcode ${Auth.ready ? '' : 'disabled'}>引きつぎコードを出す</button>
+          <p class="my-id" data-codeout hidden></p>
           <h3 class="section-title">この端末のアカウント</h3>
           <button class="btn" data-switch>アカウントを切りかえる / 新しく作る</button>
           <button class="btn danger" data-delete>このアカウントを消す</button>`;
@@ -1456,7 +1490,9 @@
       }
       box.innerHTML = `
         <h3 class="section-title">データ</h3>
-        <p class="hint">おためし版なので、データはこのブラウザの中にだけ保存されています。</p>
+        <p class="hint">名前・アイコン・じこしょうかい・フレンド・案箱はネットに保存。背景と音はこの端末だけ。</p>
+        <p class="hint">${{ ok: `ネットに保存ずみ（${new Date(Cloud.savedAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}）`, gone: 'このアカウントは、ほかの端末で消されているよ', offline: 'ネットにつながっていない。つながったら送る', wait: '保存しているところ', off: esc(Auth.why()) }[Cloud.state]}</p>
+        <p class="hint">バックアップにはアカウントの鍵も入っているので、人にわたさないでね。</p>
         <button class="btn" data-export>バックアップを保存</button>
         <label class="btn">バックアップから読みこむ<input type="file" accept="application/json,.json" hidden data-import></label>
         <button class="btn danger" data-reset>この端末の kokohouse データをぜんぶ消す</button>`;
@@ -1488,13 +1524,25 @@
           if (e.target.closest('[data-glink]')) { try { await Auth.signInGoogle(Store.currentId()); } catch (err) { toast(err.message, 'ng'); } }
           if (e.target.closest('[data-gunlink]')) {
             if (await confirmBox('Googleとのつながりをはずす？ 次からはこの端末の一覧から入ることになるよ。', { ok: 'はずす' })) {
-              Store.unlinkGoogle(Store.currentId()); await Auth.signOut(); body(el); toast('はずしたよ', 'ok');
+              try { await Cloud.unlink(Store.currentId()); } catch (err) { toast(err.message, 'ng'); return; }
+              await Auth.signOut(); body(el); toast('はずしたよ', 'ok');
             }
+          }
+          const mk = e.target.closest('[data-mkcode]');
+          if (mk) {
+            mk.disabled = true;
+            try {
+              const c = await Cloud.makeCode(), out = $('[data-codeout]', el);
+              if (out) { out.hidden = false; out.innerHTML = `<b>${esc(c.slice(0, 5))}-${esc(c.slice(5))}</b>`; }
+            } catch (err) { toast(err.message, 'ng'); }
+            mk.disabled = false;
           }
           if (e.target.closest('[data-switch]')) { await Auth.signOut(); Store.logout(); App.reset('welcome'); }
           if (e.target.closest('[data-delete]')) {
             if (await confirmBox('このアカウントを消す？ フレンドやアイコンも消えて、元にもどせないよ。', { ok: '消す', danger: true })) {
-              Store.deleteAccount(Store.currentId());
+              const id = Store.currentId();
+              try { await Cloud.remove(id); } catch (err) { toast(err.message, 'ng'); return; }
+              Store.deleteAccount(id);
               await Auth.signOut();
               App.reset('welcome');
             }
@@ -1507,7 +1555,7 @@
             setTimeout(() => URL.revokeObjectURL(a.href), 1000);
           }
           if (e.target.closest('[data-reset]')) {
-            if (await confirmBox('この端末のアカウント・メール・部屋・フィードバックをぜんぶ消す？ 元にもどせないよ。', { ok: 'ぜんぶ消す', danger: true })) {
+            if (await confirmBox('この端末のデータをぜんぶ消す？ ネットのアカウントは残るけど、Googleとつなぐかほかの端末で入っていないと、もう入れなくなるよ。', { ok: 'ぜんぶ消す', danger: true })) {
               Store.resetAll();
               applySettings();
               App.reset('welcome');
@@ -1550,7 +1598,8 @@
   Store.onChange(() => { applySettings(); App.refresh(); });
   applySettings();
   App.reset(Store.me() ? 'title' : 'welcome');
-  window.kokohouse = { App, Store, Room };
+  window.kokohouse = { App, Store, Room, Cloud };
+  Cloud.onNotice((t) => toast(t, 'ng'));
   // 部屋に入ったまま再読みこみしたら、同じ部屋にもどる。招待リンク（?room=1234）なら部屋の画面へ
   const openInvite = () => {
     const t = App.stack[App.stack.length - 1] || {};
@@ -1582,6 +1631,7 @@
     } else if (r.kind === 'error') {
       toast(`ログインでエラー：${r.message}`, 'ng');
     }
+    Cloud.run();
     openInvite(); // ログインで画面がタイトルにもどっても、招待リンクなら部屋の画面へ
   });
 })();

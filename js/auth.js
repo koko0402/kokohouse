@@ -1,10 +1,10 @@
 /*
  * Google ログイン（Supabase Auth）。
- * いまはログインで「だれか」を確かめるところまで。アカウントの中身はまだこの端末に保存している。
+ * ログインで「だれか」を確かめる。アカウントの中身をネットとそろえるのは js/cloud.js。
  *
  * 流れ：
  *  - はじめての人：Googleでログイン → 名前を決めてアカウントを作る（Googleとつながった状態）
- *  - 2回目から：Googleでログイン → つながっているアカウントにそのまま入る
+ *  - 2回目から：Googleでログイン → つながっているアカウントにそのまま入る（ほかの端末で作ったアカウントでも）
  *  - いまのアカウントをつなぐ：設定 > アカウント > Google「つなぐ」
  */
 window.Auth = (function () {
@@ -88,10 +88,15 @@ window.Auth = (function () {
       const owner = Store.accountByGoogle(g.uid);
       if (linkId && Store.account(linkId)) {
         if (owner && owner.id !== linkId) return { kind: 'taken', google: g };
+        if (await Cloud.link(linkId) !== 'ok') return { kind: 'taken', google: g };
         Store.linkGoogle(linkId, g);
         return { kind: 'linked', id: linkId, google: g };
       }
       if (owner) return { kind: 'login', id: owner.id, google: g };
+      if (!Store.me()) {
+        const id = await Cloud.googleLogin(g);
+        if (id) return { kind: 'login', id, google: g };
+      }
       return { kind: 'new', google: g };
     } catch (e) {
       console.error(e);
@@ -100,6 +105,7 @@ window.Auth = (function () {
   }
 
   return {
+    client,
     get ready() { return ready; },
     get user() { return user ? profile(user) : null; },
     why,
