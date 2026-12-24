@@ -1058,6 +1058,13 @@
   const boxCount = (g) => (g.box === 'illust' ? Store.myIllust().length : Store.myOdai(g.id).length + ((window.ODAI && window.ODAI[g.id]) || []).length);
   const boxFields = (g) => (Array.isArray(g.box) ? g.box : [{ k: 'theme', label: 'お題', maru: true, need: true }]);
 
+  // フレンドの案は数だけ出す（答えが先に見えないように）
+  const friendBoxLine = (gameId) => {
+    const l = Store.friendBoxCount(gameId);
+    const unit = gameId === null ? '枚' : 'こ';
+    return `${l.length ? `フレンドの案 ${l.reduce((s, x) => s + x.n, 0)}${unit}（${l.map((x) => `${esc(x.name)} ${x.n}`).join('・')}）もまざる。` : ''}${(Store.me() || { friends: [] }).friends.length ? 'ここの案は、フレンドが遊ぶときにも出る。' : ''}`;
+  };
+
   Screens.odai = () => ({
     html: `${head('案箱', '')}
       <div class="game-grid">
@@ -1099,6 +1106,7 @@
             <span class="odai-btns"><button class="btn small ghost" data-edit="${esc(t.id)}">直す</button><button class="btn small ghost" data-del="${esc(t.id)}">消す</button></span></li>`).join('')
         + base.filter(ok).map((t) => `<li class="odai-item"><span class="odai-text">${odaiFill(t.theme, names)}</span>${meta(t)}<span class="muted small">はじめから</span></li>`).join('');
       $('[data-list]', el).innerHTML = list || '<li class="empty">まだない</li>';
+      $('[data-fbox]', el).innerHTML = friendBoxLine(gameId);
     };
     const formHtml = fields.map((f) => `
       <label class="field${f.half ? ' half' : ''}"><span>${esc(f.label)}</span>
@@ -1117,6 +1125,7 @@
         <section class="panel">
           <div class="odai-head"><h3 class="section-title">入っている案 <span class="muted small" data-count></span></h3>
             ${fields.some((f) => f.maru) ? '<button class="btn small" data-shuffle>名前を入れかえる</button>' : ''}</div>
+          <p class="hint" data-fbox></p>
           <div class="chips" data-subs></div>
           <ul class="odai-list" data-list></ul>
         </section>`,
@@ -1187,6 +1196,7 @@
     const paint = (el) => {
       const list = Store.myIllust();
       $('[data-count]', el).textContent = `${list.length} 枚`;
+      $('[data-fbox]', el).innerHTML = friendBoxLine(null);
       $('[data-list]', el).innerHTML = list.map((x) => `<div class="ill-item"><img src="${esc(x.img)}" alt="" loading="lazy">
           <button class="btn small ghost" data-del="${esc(x.id)}">消す</button></div>`).join('') || '<p class="empty">まだない</p>';
     };
@@ -1201,6 +1211,7 @@
         </section>
         <section class="panel">
           <div class="odai-head"><h3 class="section-title">入っているイラスト <span class="muted small" data-count></span></h3></div>
+          <p class="hint" data-fbox></p>
           <div class="ill-grid" data-list></div>
         </section>`,
       mount(el) {

@@ -4,9 +4,11 @@
  * kokohouse が保存した localStorage をそのまま読める。書きこみはしない。
  *
  *   KH.me()                 … { name, tag, icon } いまログインしている人（いなければ null）
- *   KH.odai(gameId)         … お題箱のお題（自分で足したぶん＋最初からあるぶん）
+ *   KH.odai(gameId)         … お題箱のお題（自分で足したぶん＋フレンドのぶん＋最初からあるぶん）
  *   KH.odaiMine(gameId)     … 案箱のお題のうち、自分で足したぶんだけ
+ *   KH.odaiFriends(gameId)  … フレンドの案箱のお題（by に入れた人の名前）
  *   KH.illust()             … 案箱のイラスト（data URL の配列）
+ *   KH.illustFriends()      … フレンドの案箱のイラスト
  *   KH.smallAvatar()        … アバターを小さくした PNG（Promise。ないときは null）
  *   KH.pick(gameId, names)  … お題を1つひく。〇〇 は names の誰かになる
  *   KH.smallIcon(size)      … アイコンを小さくした JPEG（Promise。ないときは null）
@@ -17,13 +19,27 @@ window.KH = (function () {
   'use strict';
   const KEY = 'kokohouse:v1', CUR = 'kokohouse:current';
 
+  const curId = () => sessionStorage.getItem(CUR) || localStorage.getItem(CUR);
   function account() {
     try {
-      const d = JSON.parse(localStorage.getItem(KEY));
-      const id = sessionStorage.getItem(CUR) || localStorage.getItem(CUR);
+      const d = JSON.parse(localStorage.getItem(KEY)), id = curId();
       return (d && d.accounts && id && d.accounts[id]) || null;
     } catch (e) { return null; }
   }
+
+  // フレンドの案箱の控え（js/store.js が置く）[{ name, odai, illust }]
+  function friendBoxes() {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY)), id = curId(), me = d.accounts[id];
+      const f = JSON.parse(localStorage.getItem('kokohouse:friendbox'));
+      if (!me || !f || f.me !== id) return [];
+      return me.friends.filter((x) => f.b[x]).map((x) => ({
+        name: ((d.people && d.people[x]) || d.accounts[x] || {}).name || '', odai: f.b[x].odai || {}, illust: f.b[x].illust || [],
+      }));
+    } catch (e) { return []; }
+  }
+  const odaiFriends = (gameId) => friendBoxes().flatMap((f) => (f.odai[gameId] || []).map((o) => Object.assign({}, o, { by: f.name })));
+  const illustFriends = () => friendBoxes().flatMap((f) => f.illust).filter((x) => typeof x === 'string');
 
   function me() {
     const a = account();
@@ -45,7 +61,7 @@ window.KH = (function () {
     const a = account();
     const mine = (a && a.odai && a.odai[gameId]) || [];
     const base = (window.ODAI && window.ODAI[gameId]) || [];
-    return mine.concat(base);
+    return mine.concat(odaiFriends(gameId), base);
   }
 
   const MARK = /〇〇|○○/g;
@@ -100,5 +116,5 @@ window.KH = (function () {
     });
   }
 
-  return { me, odai, odaiMine, illust, fill, pick, smallIcon, smallAvatar };
+  return { me, odai, odaiMine, odaiFriends, illust, illustFriends, fill, pick, smallIcon, smallAvatar };
 })();

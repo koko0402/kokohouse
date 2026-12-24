@@ -109,6 +109,17 @@ window.Cloud = (function () {
     }
   }
 
+  // フレンドの案箱（遊ぶときにまぜる）。フレンドが変わったときか、1分に1回くらい
+  let fbAt = 0, fbFor = '';
+  async function friendBox(id) {
+    const a = Store.account(id);
+    if (!a) return;
+    const who = id + a.friends.join();
+    if (who === fbFor && Date.now() - fbAt < 50000) return;
+    Store.friendBoxApply(id, a.friends.length ? await rpc('kh_friend_box', Object.assign(auth(id), { p_known: Store.friendBoxKnown(id) })) : {});
+    fbFor = who; fbAt = Date.now();
+  }
+
   /* ---------- そろえる ---------- */
   async function once() {
     const id = Store.currentId();
@@ -128,6 +139,7 @@ window.Cloud = (function () {
       const c = Store.account(id).cloud;
       const r = await rpc('kh_sync', Object.assign(auth(id), { p_v: c.v || 0, p_box: c.boxV || 0, p_known: Store.known() }));
       Store.cloudApply(id, r);
+      await friendBox(id);
     } catch (e) {
       // 鍵が合わない＝ほかの端末でアカウントを消した
       if (e.code === 'kh_auth' && Store.account(id) && Store.account(id).cloud.reg) { Store.setGone(id); state = 'gone'; return; }

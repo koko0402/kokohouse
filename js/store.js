@@ -38,9 +38,25 @@
     return o;
   };
   const ILLUST_MAX = 60;
+
+  // フレンドの案箱の控え { me: だれのフレンドか, b: { フレンドのid: { v, odai: { ゲームのid: [案] }, illust: [絵] } } }
+  // 自分のデータとは分けて置く。置く場所がたりないときは、こっちを先に捨てる
+  const FBOX = 'kokohouse:friendbox';
+  let fboxMax = 800000; // 絵に使っていい文字数
+  function readFbox(id) {
+    try {
+      const d = JSON.parse(localStorage.getItem(FBOX));
+      if (d && d.me === id && d.b) return d.b;
+    } catch (e) { /* こわれていたら取り直す */ }
+    return {};
+  }
   function write() {
     try {
-      localStorage.setItem(KEY, JSON.stringify(data));
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {
+        if (!localStorage.getItem(FBOX)) throw e;
+        localStorage.removeItem(FBOX); fboxMax = 0;
+        localStorage.setItem(KEY, JSON.stringify(data));
+      }
     } catch (e) {
       console.error(e);
       throw new Error('保存できませんでした（容量がいっぱいかも）');
@@ -139,6 +155,7 @@
       mutate((d) => { d.accounts[id].settings = Object.assign(defaultSettings(), d.accounts[id].settings, patch); });
     },
     deleteAccount(id) {
+      if (Object.keys(readFbox(id)).length) localStorage.removeItem(FBOX);
       mutate((d) => {
         delete d.accounts[id];
         for (const a of Object.values(d.accounts)) {
@@ -177,6 +194,36 @@
     isDirty(id) {
       const c = data.accounts[id] && data.accounts[id].cloud;
       return !!c && !c.gone && (!c.reg || Object.keys(c.dirty).length + Object.keys(c.box).length > 0);
+    },
+    friendBoxKnown(id) { return Object.fromEntries(Object.entries(readFbox(id)).map(([f, x]) => [f, x.v])); },
+    friendBoxApply(id, r) {
+      const a = data.accounts[id];
+      if (!a) return;
+      const b = readFbox(id), before = JSON.stringify(b);
+      Object.entries(r).forEach(([f, x]) => {
+        const odai = {};
+        x.odai.forEach((o) => {
+          try { (odai[o.game] = odai[o.game] || []).push(Object.assign({ id: `${f}:${o.id}` }, odaiFields(o.data))); } catch (e) { /* 空の案 */ }
+        });
+        b[f] = { v: x.v, odai, illust: x.illust };
+      });
+      Object.keys(b).forEach((f) => { if (!a.friends.includes(f)) delete b[f]; });
+      // 絵は、みんなの新しいものから順に、入るだけ
+      let left = fboxMax;
+      const all = Object.keys(b).flatMap((f) => b[f].illust.map((img, i) => ({ f, i, img }))).sort((x, y) => x.i - y.i);
+      Object.values(b).forEach((x) => { x.illust = []; });
+      all.forEach((x) => { if (x.img.length <= left) { left -= x.img.length; b[x.f].illust.push(x.img); } });
+      if (JSON.stringify(b) === before) return;
+      try { localStorage.setItem(FBOX, JSON.stringify({ me: id, b })); } catch (e) { fboxMax = 0; localStorage.removeItem(FBOX); }
+      emit();
+    },
+    // 案箱の画面に出す、フレンドごとの数（中身は遊ぶまで見せない）
+    friendBoxCount(gameId) {
+      const me = this.me();
+      if (!me) return [];
+      return Object.entries(readFbox(me.id)).filter(([f]) => me.friends.includes(f))
+        .map(([f, x]) => ({ name: (this.account(f) || {}).name || '', n: gameId === null ? x.illust.length : (x.odai[gameId] || []).length }))
+        .filter((x) => x.n);
     },
     known() { return Object.fromEntries(Object.values(data.people).map((p) => [p.id, p.v])); },
     boxItem(id, itemId) {
@@ -453,7 +500,7 @@
       write();
       emit();
     },
-    resetAll() { localStorage.removeItem(KEY); this.logout(); data = blank(); emit(); },
+    resetAll() { localStorage.removeItem(KEY); localStorage.removeItem(FBOX); this.logout(); data = blank(); emit(); },
   };
 
   window.Store = Store;

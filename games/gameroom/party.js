@@ -4,6 +4,7 @@
 //            ゲームの前に司会（先生）を選ぶか、ランダムで決める。司会も答えるかどうかも選べる。
 //   案箱     Party.newBox(id) / Party.draw(S, 条件) / Party.left(S, 条件)
 //            ホームの「案箱」に入れた案を、遊ぶ人みんなのぶん集めて、かぶらずにひく。
+//            部屋を作った人（1台ならその人）のフレンドの案もまざる。
 //            オンラインのときは、入った人の案箱も自動で部屋に入る。
 //   イラスト Party.ills(S) / Party.img(キー)   案箱のイラスト箱の絵を、みんなのぶん集める
 //   答える欄 Party.answer({...}) を Party.show() にわたす
@@ -46,10 +47,13 @@ const Party = (() => {
     return n;
   }
   P.mine = id => (window.KH && KH.odaiMine ? KH.odaiMine(id) : []);
+  // フレンドの案。ほかの人のぶんが入らなくならないように max こまで
+  P.friends = (id, max = 200) => (window.KH && KH.odaiFriends ? Kit.shuffle(KH.odaiFriends(id)).slice(0, max) : []);
   const myName = () => { const me = window.KH && KH.me(); return me ? me.name : ''; };
   P.newBox = id => {
     const box = [];
     put(box, P.mine(id).map(o => P.item(o, myName())));
+    put(box, P.friends(id).map(o => P.item(o, o.by)));
     put(box, ((window.ODAI && window.ODAI[id]) || []).map(o => P.item(o, '')));
     return box;
   };
@@ -71,6 +75,7 @@ const Party = (() => {
   const pool = {};
   const okImg = u => typeof u === 'string' && u.length < 60000 && IMG.test(u);
   P.illsMine = () => (window.KH && KH.illust ? KH.illust().filter(okImg).slice(0, 60) : []);
+  const illsFriends = () => (window.KH && KH.illustFriends ? KH.illustFriends().filter(okImg).slice(0, 40) : []);
   // 集まっている絵 [{ k, img }]（部屋を作った人だけが持っている）
   P.illList = () => Object.keys(pool).sort().flatMap(p => pool[p].map((img, i) => ({ k: `${p}-${i}`, img })));
   P.ills = S => Object.values(S.ic || {}).reduce((a, b) => a + b, 0);
@@ -91,7 +96,9 @@ const Party = (() => {
     }
     if (a.t === 'ills') {
       if (!Kit.host()) return true;
-      pool[p] = (Array.isArray(a.x) ? a.x : []).filter(okImg).slice(0, 60);
+      // 部屋を作った人がフレンドの絵としてもう持っているものは、2回入れない
+      const have = new Set(Object.keys(pool).filter(k => +k !== p).flatMap(k => pool[k]));
+      pool[p] = [...new Set((Array.isArray(a.x) ? a.x : []).filter(okImg))].filter(u => !have.has(u)).slice(0, 60);
       S.ic = S.ic || {}; S.ic[p] = pool[p].length;
       return true;
     }
@@ -102,7 +109,7 @@ const Party = (() => {
   // 新しいゲームの状態に入れる共通のもの
   P.base = (n, extra) => {
     const S = Object.assign({ ph: 'lobby', mc: null, mcAns: false, box: P.newBox(game.id), got: {}, ic: {}, gid: Math.random().toString(36).slice(2, 9), re: [0, 0, 0, 0], log: [] }, extra);
-    if (game.ill && Kit.host()) { pool[0] = P.illsMine(); S.ic = { 0: pool[0].length }; }
+    if (game.ill && Kit.host()) { Object.keys(pool).forEach(k => delete pool[k]); pool[0] = [...new Set(P.illsMine().concat(illsFriends()))]; S.ic = { 0: pool[0].length }; }
     if (game.batsu) S.rl = P.rlNew();
     return S;
   };
@@ -158,7 +165,7 @@ const Party = (() => {
     for (const x of list) { if (!x || R.items.length >= 300 || R.items.some(y => y.t === x.t)) continue; R.items.push(x); n++; }
     return n;
   }
-  P.rlNew = () => { const R = { items: [], spin: null, norep: true, who: null, seq: 0 }; rlPut(R, P.mine('batsu').map(o => rlItem(o, myName()))); return R; };
+  P.rlNew = () => { const R = { items: [], spin: null, norep: true, who: null, seq: 0 }; rlPut(R, P.mine('batsu').map(o => rlItem(o, myName()))); rlPut(R, P.friends('batsu', 100).map(o => rlItem(o, o.by))); return R; };
   P.rlAvail = R => R.items.filter(x => !R.norep || !x.u);
   // can: p がルーレットを回したり中身を変えたりしていいか
   P.rlMove = (S, p, a, can = true) => {
