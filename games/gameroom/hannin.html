@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#d8c49a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>ゲーム部屋</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  /* 事件のファイル */
+  :root, :root:not([data-theme="light"]) { --felt: #d8c49a; --felt2: #c7b184; --ink: #33291b; --sub: #75654a; --board: rgba(90,66,30,.12); --gold: #b3261e; }
+  body { background: linear-gradient(90deg, rgba(90,66,30,.14) 0 14px, transparent 14px), #dccba4; }
+  .btn.on { color: #fbf6e9; }
+  .choice { border-color: rgba(51,41,27,.35); background: rgba(255,252,243,.6); }
+  .choice.on { background: rgba(179,38,30,.12); }
+  .hc { width: 74px; height: 104px; border-radius: 6px; background: #fffdf6; border: 1px solid #b7a67f; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 4px 2px; flex: none; box-shadow: 0 2px 0 rgba(70,50,20,.28); color: var(--ink); font: inherit; }
+  .hc .e { font-size: 32px; line-height: 1; }
+  .hc .t { font-size: 11px; font-weight: 800; white-space: nowrap; }
+  .hc.k2 { background: #2b2320; color: #fbe9d8; border-color: #b3261e; }
+  .hc.back { background: repeating-linear-gradient(0deg, #7b2a25 0 6px, #8a332d 6px 12px); border: 3px solid #fffdf6; }
+  .hc.sm { width: 46px; height: 58px; gap: 3px; padding: 2px 0; border-radius: 4px; }
+  .hc.sm .e { font-size: 20px; } .hc.sm .t { font-size: 8px; letter-spacing: -.5px; }
+  .hc .e img.pic { display: block; width: 62px; height: 48px; object-fit: cover; border-radius: 3px; }
+  .hc.sm .e img.pic { width: 38px; height: 28px; }
+  button.hc { cursor: pointer; }
+  button.hc.on { outline: 3px solid var(--gold); transform: translateY(-6px); }
+  button.hc:disabled { opacity: .42; cursor: default; }
+  .seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 6px; margin-bottom: 10px; }
+  .seat { background: rgba(255,252,243,.55); border-radius: 8px; padding: 6px 8px; font-size: 13px; border: 2px solid transparent; }
+  .seat.now { border-color: var(--gold); }
+  .seat .row { margin-top: 5px; gap: 3px; min-height: 58px; }
+  .seat .cnt { float: right; color: var(--sub); }
+  .stamp { display: inline-block; border: 2px solid var(--gold); color: var(--gold); font-weight: 800; font-size: 11px; padding: 0 5px; border-radius: 3px; transform: rotate(-5deg); margin-left: 4px; }
+  .case { background: #fffdf6; border-left: 5px solid var(--gold); padding: 7px 12px; margin: 0 0 10px; font-weight: 700; overflow-wrap: anywhere; }
+  .case small { color: var(--sub); font-weight: 400; margin-right: 8px; }
+  .casein { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 9px 11px; border: 1px solid #b7a67f; border-radius: 6px; background: #fffdf6; color: var(--ink); }
+  .eff { font-size: 14px; margin: 8px 0; }
+  .open { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; font-weight: 700; }
+  .list { list-style: none; padding: 0; margin: 0; display: grid; gap: 5px; font-size: 13px; }
+  .list li { display: flex; gap: 8px; align-items: center; }
+</style>
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script src="../../js/names.js"></script>
+<script>
+// 名前と絵文字は config.json（Names）から。ここには番号・枚数・効果だけ
+const N = Names.game('hannin');
+document.title = N.title;
+const FIRST = 1, CULPRIT = 2, TANTEI = 3, ALIBI = 4, ALLY = 5, DOG = 6, BOY = 7, SEE = 8, PASS = 9, RUMOR = 10, TRADE = 11, PLAIN = 12;
+// 番号: [枚数, 効果]
+const KINDS = {
+  1: [1, 'これを出してゲームを始める。どんな事件か考えて、みんなに伝える'],
+  2: [1, '手札がこれ1枚だけのときに出せる。出せたら勝ち。{3}に当てられたら負け'],
+  3: [4, 'ほかの1人に「あなたが犯人ですね？」と聞く。当たれば勝ち。2周目から使える'],
+  4: [5, '手札にあれば、{2}を持っていても「犯人ではありません」と答えられる。出しても何も起きない'],
+  5: [2, '出すと犯人の味方になる。犯人が勝てば勝ち、負ければ負け'],
+  6: [1, 'ほかの1人の手札から1枚えらんで、みんなに見せる。{2}なら勝ち。ちがえば手札にもどす'],
+  7: [1, '{2}を持っている人がだれか、こっそりわかる'],
+  8: [3, 'ほかの1人の手札をぜんぶ見る'],
+  9: [3, '全員が、手札を1枚えらんで左どなりの人にわたす'],
+  10: [4, '全員が、右どなりの人の手札から1枚ひく'],
+  11: [5, 'ほかの1人と、手札を1枚ずつ交換する'],
+  12: [2, '何も起きない'],
+};
+const IDS = Kit.range(12).map(i => i + 1);
+const NM = k => N.name(k), EFF = k => N.fmt(KINDS[k][1]), T = Kit.esc;
+// 人数ごとに必ず入れる札。のこりは残りの札からランダムに足して 人数×4 枚にする（8人は32枚ぜんぶ）
+const MUST = { 3: [1, 2, 3, 4], 4: [1, 2, 3, 4, 5], 5: [1, 2, 3, 4, 4, 5], 6: [1, 2, 3, 3, 4, 4, 5, 5], 7: [1, 2, 3, 3, 4, 4, 4, 5, 5] };
+const hc = (k, o = {}) => {
+  const tag = o.a ? 'button' : 'div', cls = ['hc', o.sm && 'sm', o.on && 'on', k ? 'k' + k : 'back'].filter(Boolean).join(' ');
+  return `<${tag} class="${cls}"${o.a ? ` data-a="${o.a}"` : ''}${o.dis ? ' disabled' : ''}>${k ? `<span class="e">${N.icon(k)}</span><span class="t">${T(NM(k))}</span>` : ''}</${tag}>`;
+};
+
+function deal(S) {
+  const all = IDS.flatMap(k => Array(KINDS[k][0]).fill(k));
+  let use = all;
+  if (MUST[S.n]) {
+    const rest = all.slice();
+    MUST[S.n].forEach(k => rest.splice(rest.indexOf(k), 1));
+    Kit.shuffle(rest);
+    use = MUST[S.n].concat(rest.slice(0, S.n * 4 - MUST[S.n].length));
+  }
+  Kit.shuffle(use);
+  S.hand = Kit.range(S.n).map(p => use.slice(p * 4, p * 4 + 4));
+  S.used = Kit.range(S.n).map(() => []);
+  S.ally = Array(S.n).fill(false);
+  S.p = S.hand.findIndex(h => h.includes(FIRST));
+  S.phase = 'start'; S.case = ''; S.sel = null; S.tgt = null; S.pick = null; S.psel = null; S.shown = null; S.look = null; S.end = null; S.log = [];
+}
+const holder = S => S.hand.findIndex(h => h.includes(CULPRIT));
+const targets = (S, p) => Kit.range(S.n).filter(q => q !== p && S.hand[q].length);
+const firstLap = (S, p) => !S.used[p].length;
+// 出せる札か
+function canPlay(S, p, i) {
+  const h = S.hand[p], k = h[i];
+  if (k === CULPRIT) return h.length === 1;
+  // 1周目の探偵は、ほかに出せる札がないときだけ（効果なし）
+  if (k === TANTEI && firstLap(S, p)) return h.every(x => x === TANTEI || x === CULPRIT);
+  return k !== undefined;
+}
+const needsTarget = (S, p, k) => {
+  if (k === TANTEI && firstLap(S, p)) return false;
+  if (k === TRADE && S.hand[p].length < 2) return false; // 出したら手札がなくなる
+  return [TANTEI, DOG, SEE, TRADE].includes(k) && targets(S, p).length > 0;
+};
+function finish(S, how, by, culprit) {
+  const side = Kit.range(S.n).filter(p => p === culprit || S.ally[p]);
+  const win = how === 'escape' ? side : S.ally[by] ? [] : [by];
+  const lose = how === 'escape' ? Kit.range(S.n).filter(p => !side.includes(p)) : side;
+  win.forEach(p => S.wins[p]++);
+  S.end = { how, by, culprit, win, lose }; S.phase = 'over';
+}
+function nextTurn(S) {
+  S.phase = 'play'; S.sel = null; S.tgt = null; S.pick = null; S.psel = null; S.look = null;
+  let q = S.p;
+  for (let i = 0; i < S.n; i++) { q = (q + 1) % S.n; if (S.hand[q].length) break; }
+  S.p = q;
+}
+// 札をえらぶ場面（わたす・ひく・交換）。1枚しかない人はそれに決まり
+function startPick(S, kind, who, size) {
+  S.phase = kind; S.pick = {}; S.psel = {};
+  who.forEach(p => { S.pick[p] = size(p) === 1 ? 0 : null; });
+  tryResolve(S);
+}
+const waiting = S => Object.keys(S.pick || {}).map(Number).filter(p => S.pick[p] === null);
+function tryResolve(S) {
+  if (waiting(S).length) return;
+  const H = S.hand, P = Object.keys(S.pick).map(Number), left = p => (p + 1) % S.n, right = p => (p + S.n - 1) % S.n;
+  const moves = []; // [だれの, 何枚目, だれに]
+  if (S.phase === 'pass') P.forEach(p => moves.push([p, S.pick[p], left(p)]));
+  if (S.phase === 'draw') P.forEach(p => moves.push([right(p), S.pick[p], p]));
+  if (S.phase === 'trade') moves.push([P[0], S.pick[P[0]], P[1]], [P[1], S.pick[P[1]], P[0]]);
+  const cards = moves.map(([a, i]) => H[a][i]);
+  moves.forEach(([a, i]) => { H[a][i] = null; });
+  Kit.range(S.n).forEach(p => { H[p] = H[p].filter(x => x !== null); });
+  moves.forEach(([, , b], n) => H[b].splice(Kit.rnd(H[b].length + 1), 0, cards[n]));
+  nextTurn(S);
+}
+
+function play(S, p, a) {
+  const h = S.hand[p], i = S.sel, k = h[i];
+  if (i === null || !canPlay(S, p, i)) return;
+  const need = needsTarget(S, p, k), q = need ? S.tgt : null;
+  if (need && (q === null || !targets(S, p).includes(q))) return;
+  if (k === DOG && need && !(Number.isInteger(a.v) && a.v >= 0 && a.v < S.hand[q].length)) return;
+  const early = k === TANTEI && firstLap(S, p), me = Kit.name(p), them = q === null ? '' : Kit.name(q);
+  h.splice(i, 1); S.used[p].push(k); S.shown = null;
+  const say = t => Kit.log(S, `${me}が ${NM(k)}${t || ''}`);
+  if (k === CULPRIT) { say(); return finish(S, 'escape', p, p); }
+  if (k === TANTEI && q !== null) {
+    if (S.hand[q].includes(CULPRIT) && !S.hand[q].includes(ALIBI)) { say(`：${them}が犯人だった`); return finish(S, 'tantei', p, q); }
+    say(`：${them}「犯人ではありません」`);
+  } else if (k === DOG && q !== null) {
+    const c = S.hand[q][a.v];
+    S.shown = { q, k: c };
+    say(`：${them}の ${NM(c)} を見つけた`);
+    if (c === CULPRIT) return finish(S, 'dog', p, q);
+  } else if (k === SEE && q !== null) {
+    say(`：${them}の手札を見た`);
+    S.phase = 'look'; S.look = { k, q, cards: S.hand[q].slice() }; return;
+  } else if (k === BOY) {
+    say(); S.phase = 'look'; S.look = { k, q: holder(S) }; return;
+  } else if (k === ALLY) { S.ally[p] = true; say('：犯人の味方になった'); }
+  else if (k === PASS) { say(); return startPick(S, 'pass', Kit.range(S.n).filter(x => S.hand[x].length), x => S.hand[x].length); }
+  else if (k === RUMOR) {
+    say();
+    const r = x => S.hand[(x + S.n - 1) % S.n].length, who = Kit.range(S.n).filter(r);
+    startPick(S, 'draw', who, r);
+    // 1台のときは裏のままひくだけなので、まとめてランダムにひく
+    if (S.phase === 'draw' && !Online.active) { who.forEach(x => { S.pick[x] = Kit.rnd(r(x)); }); tryResolve(S); }
+    return;
+  } else if (k === TRADE && q !== null) { say(`：${them}と交換`); return startPick(S, 'trade', [p, q], x => S.hand[x].length); }
+  else say(early ? '（1周目なので何も起きない）' : [TANTEI, DOG, SEE, TRADE].includes(k) ? '（相手がいないので何も起きない）' : '');
+  nextTurn(S);
+}
+
+let draft = '';
+Kit.start({
+  id: 'hannin', title: N.title, min: 3, max: 8, start: 4, hidden: true,
+  setup: n => { const S = { n, wins: Array(n).fill(0) }; deal(S); return S; },
+  actor: S => (S.phase === 'over' ? null : S.pick ? waiting(S) : S.p),
+  viewer: S => (S.phase === 'over' ? null : S.pick ? waiting(S)[0] : S.p),
+  move(S, p, a) {
+    if (S.phase === 'over') { if (a.t === 'next') deal(S); return; }
+    if (S.pick) {
+      if (S.pick[p] !== null) return;
+      const size = S.phase === 'draw' ? S.hand[(p + S.n - 1) % S.n].length : S.hand[p].length;
+      if (a.t === 'psel' && a.v >= 0 && a.v < size) S.psel[p] = a.v;
+      if (a.t === 'give' && S.psel[p] !== undefined) { S.pick[p] = S.psel[p]; tryResolve(S); }
+      return;
+    }
+    if (p !== S.p) return;
+    if (S.phase === 'start' && a.t === 'start') {
+      S.hand[p].splice(S.hand[p].indexOf(FIRST), 1); S.used[p].push(FIRST);
+      S.case = String(a.v ?? '').trim().slice(0, 40);
+      Kit.log(S, `${Kit.name(p)}が ${NM(FIRST)}`);
+      return nextTurn(S);
+    }
+    if (S.phase === 'look' && a.t === 'ok') return nextTurn(S);
+    if (S.phase !== 'play') return;
+    if (a.t === 'sel' && canPlay(S, p, a.v)) { S.sel = a.v; S.tgt = null; }
+    if (a.t === 'tgt' && targets(S, p).includes(a.v)) S.tgt = a.v;
+    if (a.t === 'go') play(S, p, a);
+  },
+  view(S, me) {
+    const over = S.phase === 'over', E = S.end;
+    const now = p => !over && (S.pick ? S.pick[p] === null : S.p === p);
+    const seats = Kit.range(S.n).map(p => `<div class="seat${now(p) ? ' now' : ''}"><span class="cnt">${over ? '' : `手札${S.hand[p].length}`}${S.wins[p] ? ` ${S.wins[p]}勝` : ''}</span>${Kit.who(p)}${over && E.win.includes(p) ? '<span class="stamp">勝ち</span>' : over && E.lose.includes(p) ? '<span class="stamp">負け</span>' : ''}
+      <div class="row">${S.used[p].map(k => hc(k, { sm: true })).join('')}</div>
+      ${over && S.hand[p].length ? `<div class="sub">のこりの手札</div><div class="row">${S.hand[p].map(k => hc(k, { sm: true })).join('')}</div>` : ''}</div>`).join('');
+    let mine = '';
+    if (!over && me !== null && me !== undefined && S.hand[me]) {
+      const h = S.hand[me], my = !S.pick && S.p === me, picking = S.pick && S.pick[me] === null;
+      const btn = (a, t, dis) => `<div class="choices"><button class="choice on" data-a="${a}"${dis ? ' disabled' : ''}>${t}</button></div>`;
+      let ctl = '', cards = h.map(k => hc(k)).join('');
+      if (my && S.phase === 'start') {
+        ctl = `<label class="eff" for="case">どんな事件？</label><input class="casein" id="case" maxlength="40" value="${T(draft)}">
+          <div class="choices"><button class="choice on" data-start>${T(NM(FIRST))}を出して始める</button></div>`;
+      } else if (my && S.phase === 'look') {
+        const L = S.look, who = L.q === me ? '自分' : Kit.name(L.q);
+        ctl = L.k === SEE ? `<p class="eff">${T(who)}の手札</p><div class="row">${L.cards.map(k => hc(k)).join('')}</div>` : `<p class="eff big">${T(NM(CULPRIT))}を持っているのは <b>${T(who)}</b></p>`;
+        ctl += btn('ok', '見た');
+      } else if (my && S.phase === 'play') {
+        cards = h.map((k, i) => hc(k, { a: `sel:${i}`, on: S.sel === i, dis: !canPlay(S, me, i) })).join('');
+        const k = S.sel === null ? 0 : h[S.sel];
+        if (k) {
+          const need = needsTarget(S, me, k);
+          ctl = `<p class="eff"><b>${T(NM(k))}</b>　${T(EFF(k))}</p>`;
+          if (need) ctl += `<div class="choices">${targets(S, me).map(q => `<button class="choice${S.tgt === q ? ' on' : ''}" data-a="tgt:${q}">${T(Kit.name(q))}</button>`).join('')}</div>`;
+          else if (k === TANTEI && firstLap(S, me)) ctl += '<p class="eff">1周目なので何も起きない</p>';
+          if (k === DOG && need) ctl += S.tgt === null ? '' : `<p class="eff">どれを見る？</p><div class="row">${S.hand[S.tgt].map((_, i) => hc(0, { a: `go:${i}` })).join('')}</div>`;
+          else ctl += btn('go', 'これを出す', need && S.tgt === null);
+        }
+      } else if (picking) {
+        const sel = S.psel[me];
+        const from = S.phase === 'draw' ? S.hand[(me + S.n - 1) % S.n].map(() => 0) : h;
+        const row = from.map((k, i) => hc(k, { a: `psel:${i}`, on: sel === i })).join('');
+        const P = Object.keys(S.pick).map(Number), to = S.phase === 'pass' ? (me + 1) % S.n : S.phase === 'draw' ? (me + S.n - 1) % S.n : P.find(x => x !== me);
+        if (S.phase === 'draw') ctl = `<p class="eff">${T(Kit.name(to))}の手札から1枚ひく</p><div class="row">${row}</div>`;
+        else { cards = row; ctl = `<p class="eff">${T(Kit.name(to))}にわたす1枚をえらぶ</p>`; }
+        ctl += btn('give', S.phase === 'draw' ? 'これをひく' : 'これをわたす', sel === undefined);
+      }
+      mine = `<div class="zone${my || picking ? ' now' : ''}"><h2>${Kit.who(me)}<small>の手札${S.ally[me] ? '（犯人の味方）' : ''}</small></h2><div class="row">${cards || '<span class="sub">なし</span>'}</div>${ctl}</div>`;
+    }
+    const kase = S.case ? `<p class="case"><small>事件</small>${T(S.case)}</p>` : '';
+    const shown = S.shown ? `<div class="open">${hc(S.shown.k, { sm: true })}<span>${T(NM(DOG))}が見つけた ${T(Kit.name(S.shown.q))}の札</span></div>` : '';
+    const again = over ? '<div class="choices" style="justify-content:center"><button class="choice on" data-a="next">もう一回</button></div>' : '';
+    const list = `<details class="rules" style="margin-top:10px"><summary>札の一覧</summary><ul class="list">${IDS.map(k => `<li>${hc(k, { sm: true })}<span><b>${T(NM(k))}</b>（${KINDS[k][0]}枚）${T(EFF(k))}</span></li>`).join('')}</ul></details>`;
+    return `${kase}${again}${shown}<div class="seats">${seats}</div>${mine}<ul class="klog">${S.log.slice(-5).map(t => `<li>${T(t)}</li>`).join('')}</ul>${list}`;
+  },
+  status(S) {
+    const E = S.end;
+    if (E) {
+      if (E.how === 'escape') return `${Kit.who(E.culprit)}が逃げきった！`;
+      return `${Kit.who(E.by)}の${T(NM(E.how === 'dog' ? DOG : TANTEI))}で、犯人は${Kit.who(E.culprit)}！${E.win.length ? '' : `<span class="sub">（${T(NM(ALLY))}を出していたので負け）</span>`}`;
+    }
+    if (S.pick) return `${T(NM({ pass: PASS, draw: RUMOR, trade: TRADE }[S.phase]))}：${waiting(S).map(p => T(Kit.name(p))).join('・')}がえらんでいる`;
+    return `${Kit.who(S.p)}の番`;
+  },
+  rules: [
+    '1人4枚ずつ。{1}を持っている人から始めて、左まわりに1枚ずつ出して効果を使う',
+    '「犯人」は、{2}を持っていて{4}を持っていない人。札が動くと犯人もかわる',
+    '{3}で犯人を当てるか、{6}で{2}を見つけたら、その人の勝ち。犯人と、{5}を出した人は負け',
+    '{6}に{2}を見つけられたら、{4}があっても負け',
+    '最後の1枚で{2}を出せたら、犯人と{5}を出した人の勝ち。ほかの人は負け',
+    '{5}を出した人が自分で犯人を当てても、負けになる',
+    '{3}は2周目から。1周目にほかに出せる札がないときは出せるけど、何も起きない',
+    '手札がなくなった人の番はとばす。札が回ってきたらまた参加する',
+    '使う札は人数でかわる（人数×4枚。8人なら32枚ぜんぶ）',
+  ].map(t => T(N.fmt(t))),
+});
+document.addEventListener('input', e => { if (e.target.id === 'case') draft = e.target.value; });
+const begin = () => { const v = draft; draft = ''; Kit.act({ t: 'start', v }); };
+document.addEventListener('click', e => { if (e.target.closest('[data-start]')) begin(); });
+document.addEventListener('keydown', e => { if (e.target.id === 'case' && e.key === 'Enter' && !e.isComposing) begin(); });
+</script>
+</body>
+</html>
