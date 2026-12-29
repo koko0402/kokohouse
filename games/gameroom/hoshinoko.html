@@ -11,29 +11,53 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="kit.css">
 <style>
-  /* 夜の城と、古い紙の札 */
+  /* 夜の城と星の札 */
   :root, :root:not([data-theme="light"]) { --felt: #2a1f3d; --felt2: #1a1328; --ink: #f1ebf7; --sub: #b3a6c6; --board: rgba(255,255,255,.07); --gold: #f0c75e; }
   body { background: radial-gradient(1px 1px at 12% 18%, #fff8 50%, transparent 51%), radial-gradient(1px 1px at 70% 9%, #fff6 50%, transparent 51%), radial-gradient(1.5px 1.5px at 42% 30%, #fff7 50%, transparent 51%), radial-gradient(1px 1px at 88% 40%, #fff5 50%, transparent 51%), linear-gradient(#1a1328, #2a1f3d 45%, #3a2a4c); background-attachment: fixed; }
-  .hc { width: 68px; height: 98px; border-radius: 8px; background: #f6ecd6; border: 2px solid #d9c49a; display: inline-flex; flex-direction: column; align-items: center; padding: 0; flex: none; position: relative; box-shadow: 0 2px 0 rgba(0,0,0,.35); color: #3a2a4c; font: inherit; overflow: hidden; }
-  .hc::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 22px; background: var(--c); }
-  .hc .n { position: relative; font: 800 17px Georgia, serif; color: #fff; margin-top: 2px; }
-  .hc .e { font-size: 28px; margin-top: 8px; line-height: 1; }
-  .hc .t { font-size: 11px; font-weight: 800; margin-top: 7px; }
-  .hc.back { background: repeating-linear-gradient(45deg, #43325e 0 6px, #4d3a6b 6px 12px); border-color: #f0c75e66; }
-  .hc.back::before { display: none; }
-  .hc.back::after { content: '★'; color: #f0c75e; font-size: 30px; margin: auto; }
-  .hc.sm { width: 38px; height: 54px; border-radius: 6px; }
-  .hc.sm::before { height: 15px; }
-  .hc.sm .n { font-size: 11px; margin-top: 1px; } .hc.sm .e { font-size: 18px; margin-top: 6px; } .hc.sm .t { display: none; }
-  .hc.sm.back::after { font-size: 18px; }
-  .hc .n { z-index: 1; }
-  .hc .e img.pic { display: block; width: 56px; height: 42px; object-fit: cover; border-radius: 4px; margin-top: -4px; }
-  .hc.sm .e img.pic { width: 32px; height: 26px; margin-top: -2px; border-radius: 3px; }
-  img.mini { width: 18px; height: 18px; object-fit: cover; border-radius: 50%; vertical-align: middle; }
+  .hc {
+    position: relative; display: inline-grid; place-items: center; vertical-align: middle; flex: none;
+    width: clamp(96px, 30vw, 132px); aspect-ratio: 2 / 3; padding: 0; overflow: hidden;
+    border: 1px solid #e7c285; border-radius: 8px; color: #fff2cd; background: #241938;
+    box-shadow: 0 3px 8px #100a2180; font: bold 16px Georgia, "Yu Mincho", serif;
+  }
+  .hc .pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hc .e { font-size: 2em; }
+  .hc .n {
+    position: absolute; top: 4%; left: 5%; display: grid; place-items: center;
+    width: 1.55em; height: 1.55em; background: #1d1436; border: 1px solid #ffda86;
+    border-radius: 50%; box-shadow: 0 1px 3px #12082080; line-height: 1;
+  }
+  .hc .t {
+    position: absolute; inset: auto 0 0; padding: 20% 0 5%; letter-spacing: .12em;
+    background: linear-gradient(transparent, #130e21ef 72%); text-shadow: 0 1px 3px black;
+  }
+  .hc.back { background: #17113b url("../../img/hoshinoko/back.webp") center / cover; }
+  .hc.sm { width: 38px; border-radius: 4px; font-size: 12px; }
+  .hc.sm .t { display: none; }
+  .hc.sm .n { left: 0; top: 0; border-radius: 0 0 6px 0; border-width: 0 1px 1px 0; }
+  img.mini { width: 22px; height: 22px; object-fit: cover; object-position: center 25%; border-radius: 50%; vertical-align: middle; }
   button.hc { cursor: pointer; }
-  button.hc.on { outline: 3px solid var(--gold); transform: translateY(-6px); }
-  button.hc:disabled { opacity: .45; cursor: default; }
-  .seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-bottom: 10px; }
+  button.hc.on { outline: 3px solid var(--gold); transform: translateY(-4px); }
+  button.hc:disabled { cursor: default; }
+  button.hc:disabled .t { color: #ffe5ab; font-size: 13px; letter-spacing: 0; }
+  .zone .row { justify-content: center; gap: 12px; }
+  .zone .draw { gap: 6px; }
+  .draw .hc { width: min(25vw, 108px); }
+  .hand-card { display: grid; gap: 2px; }
+  .inspect { cursor: pointer; border: none; border-radius: 8px; padding: 6px; font-size: 14px; color: #ffdf9d; background: none; }
+  .inspect:hover, .inspect:focus-visible { background: #ffffff14; }
+  #card-detail {
+    width: min(90vw, 364px); padding: 16px; border: 1px solid #bfa16e; border-radius: 16px;
+    background: var(--felt2); color: var(--ink); text-align: center;
+  }
+  #card-detail::backdrop { background: #0b0618d9; }
+  #card-detail .hc { width: min(60vw, 35vh, 246px); font-size: 22px; }
+  #card-detail p { text-align: left; line-height: 1.7; margin: 12px 0; }
+  #card-detail .btn { min-width: 120px; }
+  .list li { display: flex; gap: 12px; align-items: center; padding: 6px 0; color: var(--ink); }
+  .list .hc.sm { width: 56px; font-size: 14px; }
+  .list b { color: #ffdf9d; }
+  .seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 6px; margin-bottom: 10px; }
   .seat { background: var(--board); border-radius: 12px; padding: 6px 8px; font-size: 13px; border: 2px solid transparent; }
   .seat.now { border-color: var(--gold); }
   .seat.out { opacity: .45; }
@@ -46,10 +70,17 @@
   .eff { font-size: 13px; color: var(--sub); margin: 6px 0; }
   .list { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: 13px; }
   .list li { display: flex; gap: 8px; align-items: center; }
-  .guess { display: grid; grid-template-columns: repeat(5, auto); gap: 4px; justify-content: start; }
+  .guess { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .guess .choice { padding: 6px 0; font-size: 14px; }
+  .guess .choice b { display: block; color: var(--gold); }
 </style>
 </head>
 <body>
+<dialog id="card-detail" aria-labelledby="detail-name">
+  <div id="detail-face"></div>
+  <p id="detail-text"></p>
+  <form method="dialog"><button class="btn" autofocus>閉じる</button></form>
+</dialog>
 <script src="../../js/kh-bridge.js"></script>
 <script src="online.js"></script>
 <script src="kit.js"></script>
@@ -74,9 +105,29 @@ const K = [null,
 const NM = v => K[v][1];
 const NEED = [2, 3, 5, 6, 8, 9];
 const hc = (v, o = {}) => {
-  const tag = o.a ? 'button' : 'div', cls = ['hc', o.sm && 'sm', o.on && 'on', !v && 'back', o.cls].filter(Boolean).join(' ');
-  return `<${tag} class="${cls}"${v ? ` style="--c:${K[v][4]}"` : ''}${o.a ? ` data-a="${o.a}"` : ''}${o.dis ? ' disabled' : ''}>${v ? `<span class="n">${v}</span><span class="e">${N.icon(v)}</span><span class="t">${Kit.esc(K[v][1])}</span>` : ''}</${tag}>`;
+  const tag = o.a || o.inspect ? 'button' : 'div';
+  const cls = ['hc', o.sm && 'sm', o.on && 'on', !v && 'back', o.cls].filter(Boolean).join(' ');
+  const label = v ? Kit.esc(K[v][1]) : '伏せ札';
+  const face = v ? `<span class="e" aria-hidden="true">${N.icon(v)}</span><span class="n">${v}</span><span class="t">${label}${o.dis ? '・出せない' : ''}</span>` : '';
+  const action = o.a ? ` data-a="${o.a}"` : o.inspect ? ` data-inspect="${v}"` : '';
+  const hint = o.inspect ? 'の効果を見る' : o.dis ? ' 出せない' : '';
+  return `<${tag} class="${cls}" aria-label="${v ? v + ' ' : ''}${label}${hint}"${action}${o.dis ? ' disabled' : ''}>${face}</${tag}>`;
 };
+const detail = document.querySelector('#card-detail');
+document.addEventListener('click', e => {
+  const button = e.target.closest('[data-inspect]');
+  if (!button) return;
+  const v = Number(button.dataset.inspect);
+  detail.querySelector('#detail-face').innerHTML = hc(v);
+  detail.querySelector('.t').id = 'detail-name';
+  detail.querySelector('#detail-text').textContent = K[v][5];
+  detail.showModal();
+});
+detail.addEventListener('close', () => {
+  if (detail.open) return;
+  detail.querySelector('#detail-face').replaceChildren();
+  detail.querySelector('#detail-text').textContent = '';
+});
 const nm = v => `${v}（${K[v][1]}）`;
 const live = S => Kit.range(S.n).filter(p => !S.out[p]);
 const boys = S => S.used.flat().filter(v => v === 1).length;
@@ -212,6 +263,8 @@ Kit.start({
     }
     finish(S);
   },
+  // 端末を渡すときに前の人の拡大札を残さない。
+  after() { if (detail.open) detail.close(); },
   view(S, me) {
     const end = S.phase === 'end', has = me !== null && me !== undefined && S.hand[me];
     const seats = Kit.range(S.n).map(p => {
@@ -230,7 +283,7 @@ Kit.start({
       const h = S.hand[me], my = !end && S.p === me;
       let ctl = '';
       if (my && S.phase === 'sage') {
-        ctl = `<p class="eff">${Kit.esc(NM(7))} の力：${S.three.length}枚から1枚えらんで手札にする</p><div class="row">${S.three.map((c, i) => hc(c, { a: `take:${i}` })).join('')}</div>`;
+        ctl = `<p class="eff">${Kit.esc(NM(7))} の力：${S.three.length}枚から1枚えらんで手札にする</p><div class="row draw">${S.three.map((c, i) => hc(c, { a: `take:${i}` })).join('')}</div>`;
       } else if (my && S.phase === 'pick') {
         const { q, open, cards } = S.pk;
         ctl = `<p class="eff">${Kit.esc(Kit.name(q))}の札から、捨てさせる1枚をえらぶ${open ? '' : '（見えないまま）'}</p><div class="row">${cards.map((c, i) => hc(open ? c : 0, { a: `drop:${i}` })).join('')}</div>`;
@@ -239,16 +292,19 @@ Kit.start({
         ctl = `<p class="eff">${Kit.esc(K[v][1])}：${Kit.esc(v === 1 ? (nt ? `2枚目の${NM(1)}。${NM(9)}と同じ効果` : `はじめの${NM(1)}。何もおきない`) : K[v][5])}</p>`;
         if (nt) ctl += `<div class="choices">${T.map(q => `<button class="choice${S.tgt === q ? ' on' : ''}" data-a="tgt:${q}">${Kit.esc(Kit.name(q))}${S.guard[q] ? ' ' + N.icon(4, 'mini', '🛡') : ''}</button>`).join('')}</div>`;
         const ready = !nt || S.tgt !== null;
-        if (v === 2) ctl += ready ? `<p class="eff">何を持っていると思う？</p><div class="guess">${K.slice(1).map(k => `<button class="choice" data-a="go:${k[0]}">${k[0]} ${Kit.esc(k[1])}</button>`).join('')}</div>` : '';
+        if (v === 2) ctl += ready ? `<p class="eff">何を持っていると思う？</p><div class="guess">${K.slice(1).map(k => `<button class="choice" data-a="go:${k[0]}"><b>${k[0]}</b>${Kit.esc(k[1])}</button>`).join('')}</div>` : '';
         else ctl += `<div class="choices"><button class="choice on" data-a="go" ${ready ? '' : 'disabled'}>これを出す</button></div>`;
       }
       mine = `<div class="zone${my ? ' now' : ''}"><h2>${Kit.who(me)}<small>の手札${my && S.phase === 'play' ? '（1枚えらんで出す）' : ''}</small></h2>
-        ${S.out[me] ? '<p class="sub">脱落した</p>' : `<div class="row">${h.map(x => hc(x, { a: my && S.phase === 'play' ? `sel:${x}` : '', on: my && S.sel === x, dis: my && x === 10 })).join('')}</div>`}
+        ${S.out[me] ? '<p class="sub">脱落した</p>' : `<div class="row">${h.map(x => `<div class="hand-card">
+          ${hc(x, { a: my && S.phase === 'play' ? `sel:${x}` : '', on: my && S.sel === x, dis: my && x === 10 })}
+          <button class="inspect" data-inspect="${x}" aria-label="${Kit.esc(NM(x))}の効果を見る">効果を見る</button>
+        </div>`).join('')}</div>`}
         ${ctl}
         ${S.memo[me].length ? `<div class="memo"><b>知っていること</b><br>${S.memo[me].map(Kit.esc).join('<br>')}</div>` : ''}</div>`;
     }
     const btn = end ? `<div class="choices" style="justify-content:center"><button class="choice on" data-a="next">もう一回</button></div>` : '';
-    const list = `<details class="rules" style="margin-top:10px"><summary>札の一覧（全部で18枚）</summary><ul class="list">${K.slice(1).map(k => `<li>${hc(k[0], { sm: true })}<span><b>${Kit.esc(k[1])}</b>（${k[3]}枚）${Kit.esc(k[5])}</span></li>`).join('')}</ul></details>`;
+    const list = `<details class="rules" style="margin-top:10px"><summary>札の一覧（全部で18枚）</summary><ul class="list">${K.slice(1).map(k => `<li>${hc(k[0], { sm: true, inspect: true })}<span><b>${Kit.esc(k[1])}</b>（${k[3]}枚）<br>${Kit.esc(k[5])}</span></li>`).join('')}</ul></details>`;
     return `<div class="seats">${seats}</div>${table}${btn}${mine}<ul class="klog">${S.log.slice(-5).map(t => `<li>${Kit.esc(t)}</li>`).join('')}</ul>${list}`;
   },
   status(S) {

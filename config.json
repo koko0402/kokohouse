@@ -7,44 +7,54 @@
     },
     "cards": {
       "1": {
-        "name": "こども",
-        "emoji": "🧒"
+        "name": "少年",
+        "emoji": "🧒",
+        "image": "img/hoshinoko/1.webp"
       },
       "2": {
-        "name": "へいたい",
-        "emoji": "💂"
+        "name": "兵士",
+        "emoji": "🛡️",
+        "image": "img/hoshinoko/2.webp"
       },
       "3": {
-        "name": "ふくろう",
-        "emoji": "🦉"
+        "name": "占師",
+        "emoji": "🔮",
+        "image": "img/hoshinoko/3.webp"
       },
       "4": {
-        "name": "てんし",
-        "emoji": "👼"
+        "name": "乙女",
+        "emoji": "🕊️",
+        "image": "img/hoshinoko/4.webp"
       },
       "5": {
-        "name": "おばけ",
-        "emoji": "👻"
+        "name": "死神",
+        "emoji": "💀",
+        "image": "img/hoshinoko/5.webp"
       },
       "6": {
-        "name": "きし",
-        "emoji": "🤺"
+        "name": "貴族",
+        "emoji": "🎩",
+        "image": "img/hoshinoko/6.webp"
       },
       "7": {
-        "name": "まじょ",
-        "emoji": "🔮"
+        "name": "賢者",
+        "emoji": "📖",
+        "image": "img/hoshinoko/7.webp"
       },
       "8": {
-        "name": "ようせい",
-        "emoji": "🧚"
+        "name": "精霊",
+        "emoji": "🧚",
+        "image": "img/hoshinoko/8.webp"
       },
       "9": {
-        "name": "おうさま",
-        "emoji": "👑"
+        "name": "皇帝",
+        "emoji": "👑",
+        "image": "img/hoshinoko/9.webp"
       },
       "10": {
-        "name": "ほしのこ",
-        "emoji": "🌟"
+        "name": "英雄",
+        "emoji": "⚔️",
+        "image": "img/hoshinoko/10.webp"
       }
     }
   },
