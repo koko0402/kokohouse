@@ -1,7 +1,7 @@
 {
-  "_説明": "ゲームの名前・札の名前・絵文字はここを書きかえると変わる。cards の番号や記号（s, r, d, w, w4）はそのままにして、name と emoji だけ変えてね。写真にしたいときは \"image\": \"img/hoshinoko/9.jpg\" のように書く（サイトのいちばん上からのパス。https:// のURLでもいい）。image があると絵文字のかわりに写真が出る",
-  "hoshinoko": {
-    "title": "ほしのこ",
+  "_説明": "ゲームの名前・札の名前・絵文字はここを書きかえると変わる。cards の番号や記号（s, r, d, w, w4）はそのままにして、name と emoji だけ変えてね。写真にしたいときは \"image\": \"img/xeno/9.webp\" のように書く（サイトのいちばん上からのパス。https:// のURLでもいい）。image があると絵文字のかわりに写真が出る",
+  "xeno": {
+    "title": "xeno",
     "terms": {
       "reborn": "うまれかわり札"
     },
@@ -9,52 +9,52 @@
       "1": {
         "name": "少年",
         "emoji": "🧒",
-        "image": "img/hoshinoko/1.webp"
+        "image": "img/xeno/1.webp"
       },
       "2": {
         "name": "兵士",
         "emoji": "🛡️",
-        "image": "img/hoshinoko/2.webp"
+        "image": "img/xeno/2.webp"
       },
       "3": {
         "name": "占師",
         "emoji": "🔮",
-        "image": "img/hoshinoko/3.webp"
+        "image": "img/xeno/3.webp"
       },
       "4": {
         "name": "乙女",
         "emoji": "🕊️",
-        "image": "img/hoshinoko/4.webp"
+        "image": "img/xeno/4.webp"
       },
       "5": {
         "name": "死神",
         "emoji": "💀",
-        "image": "img/hoshinoko/5.webp"
+        "image": "img/xeno/5.webp"
       },
       "6": {
         "name": "貴族",
         "emoji": "🎩",
-        "image": "img/hoshinoko/6.webp"
+        "image": "img/xeno/6.webp"
       },
       "7": {
         "name": "賢者",
         "emoji": "📖",
-        "image": "img/hoshinoko/7.webp"
+        "image": "img/xeno/7.webp"
       },
       "8": {
         "name": "精霊",
         "emoji": "🧚",
-        "image": "img/hoshinoko/8.webp"
+        "image": "img/xeno/8.webp"
       },
       "9": {
         "name": "皇帝",
         "emoji": "👑",
-        "image": "img/hoshinoko/9.webp"
+        "image": "img/xeno/9.webp"
       },
       "10": {
         "name": "英雄",
         "emoji": "⚔️",
-        "image": "img/hoshinoko/10.webp"
+        "image": "img/xeno/10.webp"
       }
     }
   },

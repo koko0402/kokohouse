@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ゲーム部屋">
-<title>ゲーム部屋</title>
+<title>xeno</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="kit.css">
 <style>
@@ -31,7 +31,7 @@
     position: absolute; inset: auto 0 0; padding: 20% 0 5%; letter-spacing: .12em;
     background: linear-gradient(transparent, #130e21ef 72%); text-shadow: 0 1px 3px black;
   }
-  .hc.back { background: #17113b url("../../img/hoshinoko/back.webp") center / cover; }
+  .hc.back { background: #17113b url("../../img/xeno/back.webp") center / cover; }
   .hc.sm { width: 38px; border-radius: 4px; font-size: 12px; }
   .hc.sm .t { display: none; }
   .hc.sm .n { left: 0; top: 0; border-radius: 0 0 6px 0; border-width: 0 1px 1px 0; }
@@ -87,7 +87,7 @@
 <script src="../../js/names.js"></script>
 <script>
 // 名前と絵文字は config.json（Names）から。ここには数字・枚数・色・効果だけ
-const N = Names.game('hoshinoko');
+const N = Names.game('xeno');
 document.title = N.title;
 // 数字, 名前, 絵, 枚数, 色, 効果
 const K = [null,
@@ -195,7 +195,7 @@ function makeDraw(S, q, by, open) {
 }
 
 Kit.start({
-  id: 'hoshinoko', title: N.title, min: 2, max: 4, hidden: true,
+  id: 'xeno', title: N.title, min: 2, max: 4, hidden: true,
   setup: n => { const S = { n, wins: Array(n).fill(0), first: 0, log: [] }; round(S); return S; },
   actor: S => (S.phase === 'end' ? null : S.p),
   move(S, p, a) {

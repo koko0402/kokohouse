@@ -1,7 +1,7 @@
 // ゲームの名前・札の名前・絵文字は、サイトのいちばん上にある config.json に書いてある。
 // ゲームのファイルの中には書かずに、ここから読む。
 //
-//   const N = Names.game('hoshinoko');
+//   const N = Names.game('xeno');
 //   N.title          ゲームの名前
 //   N.name(7)        札（やコマ）の名前。config.json になければ番号のまま
 //   N.emoji(7)       札の絵文字。なければ空

@@ -1183,7 +1183,7 @@ window.GAMES = [
     ],
   },
   {
-    id: 'hoshinoko',
+    id: 'xeno',
     roomKind: 'peerN',
     title: "{title}",
     mark: "🌟",
@@ -1200,7 +1200,7 @@ window.GAMES = [
       "最後のひとりか、いちばん大きい札で勝ち",
     ],
     videos: [],
-    path: 'games/gameroom/hoshinoko.html',
+    path: 'games/gameroom/xeno.html',
     ownRoom: true,
   },
   {
