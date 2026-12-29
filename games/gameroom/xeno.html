@@ -263,8 +263,8 @@ Kit.start({
     }
     finish(S);
   },
-  // 端末を渡すときに前の人の拡大札を残さない。
-  after() { if (detail.open) detail.close(); },
+  // 端末を渡すときに前の人の拡大札を残さない。オンラインでは渡さないので、読んでいる途中で閉じない。
+  after() { if (!Online.active && detail.open) detail.close(); },
   view(S, me) {
     const end = S.phase === 'end', has = me !== null && me !== undefined && S.hand[me];
     const seats = Kit.range(S.n).map(p => {
