@@ -3,76 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#2b2340">
+<meta name="theme-color" content="#122d2a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ゲーム部屋">
-<title>ゲーム部屋</title>
+<title>かくし札</title>
 <link rel="stylesheet" href="style.css">
 <style>
-  /* むらさきの卓に、クリーム色の札 */
   :root, :root:not([data-theme="light"]) {
-    --ink: #f1ecf8; --sub: #bdb3d1; --board: #2b2340; --line: #1b1530;
-    --p1: #ef6b5b; --p2: #57a6ff; --card: #f7f1e3; --cardink: #3a2d1c; --gold: #c99a3a;
+    --ink: #f2eee4; --sub: #b3c5bf; --board: #142e2c; --line: #beded022;
+    --p1: #f48775; --p2: #7cbafa; --gold: #f6d18c; --ok: #a6e7c2;
   }
-  body { background: radial-gradient(circle at 50% 20%, #3a2f57, #211a33 70%); min-height: 100vh; }
-  .zone { background: rgba(0,0,0,.18); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; }
-  .zone h2 { font-size: 15px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
-  .zone h2 img, .zone h2 .noface { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; border: 2px solid currentColor; }
+  html { background: #0d201f; }
+  body {
+    min-height: 100vh;
+    background:
+      repeating-linear-gradient(38deg, #ffffff03 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(-38deg, #00000005 0 1px, transparent 1px 4px),
+      radial-gradient(ellipse at 50% 25%, #203f39, #122d2a 56%, #0d201f);
+    background-attachment: fixed;
+  }
+  .wrap { max-width: 740px; padding: 10px clamp(10px, 3vw, 20px) 40px; }
+  .top { margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+  .top h1 { font: bold 21px "Yu Mincho", "Hiragino Mincho ProN", serif; letter-spacing: .12em; }
+  .turn { font-size: 16px; min-height: 36px; margin: 8px 0; }
+  .dot { width: 12px; height: 12px; }
+  .zone, .panel { background: #071b1a66; border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .zone h2 { font-size: 15px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; overflow-wrap: anywhere; }
+  .zone h2 img, .zone h2 .noface { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 2px solid currentColor; }
   .zone h2 .noface { border-style: dashed; }
   .zone h2 .small { font-weight: 400; color: var(--sub); font-size: 13px; }
   .line { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; min-height: 20px; }
   .label { font-size: 12px; color: var(--sub); margin: 8px 0 4px; }
   .stands { display: flex; gap: 12px; }
   .stand { text-align: center; font-size: 12px; color: var(--sub); }
-
   .card {
-    width: 46px; height: 64px; border-radius: 7px; position: relative; flex: none;
-    background: var(--card); color: var(--cardink); border: 2px solid #d8c8a4;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    box-shadow: 0 2px 0 rgba(0,0,0,.35); font-weight: 800; line-height: 1;
+    position: relative; display: grid; place-items: center; flex: none; padding: 0;
+    width: 60px; aspect-ratio: 2 / 3; border-radius: 7px; overflow: hidden;
+    background: #102322; border: 1px solid #ebdebd85; box-shadow: 0 2px 4px #0005;
+    color: #fff8ec; line-height: 1;
   }
-  .card b { font-size: 26px; }
-  .card i { font-style: normal; font-size: 10px; margin-top: 4px; font-weight: 700; }
-  .card.back { background: repeating-linear-gradient(45deg, #5b4a8a 0 6px, #4d3e78 6px 12px); border-color: #8f7fc4; color: #e8e0ff; }
-  .card.small { width: 34px; height: 46px; }
-  .card.small b { font-size: 18px; }
+  .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .card b {
+    position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 1.22em; height: 1.28em;
+    border-radius: 0 0 8px 0; border: solid #fff0c89c; border-width: 0 1px 1px 0;
+    font: bold 17px/1 Georgia, serif; background: #0c161ce8;
+  }
+  .card i {
+    position: absolute; inset: auto 0 0; padding: 24% 0 7%; text-align: center;
+    font: 700 11px/1 system-ui; text-shadow: 0 1px 3px #000;
+    background: linear-gradient(transparent, #080f17ec 70%);
+  }
+  .card.back { background: #092a2c url("../../img/kakushi/back.webp") center / cover; }
+  .card.small { width: 35px; border-radius: 4px; }
+  .card.small b { font-size: 14px; }
   .card.small i { display: none; }
-  .card:has(img.pic):not(.small) { height: 76px; }
-  .card:has(img.pic) b { font-size: 17px; }
-  .card.small:has(img.pic) b { font-size: 12px; }
-  .card img.pic { width: 40px; height: 28px; object-fit: cover; border-radius: 4px; margin-top: 2px; }
-  .card.small img.pic { width: 26px; height: 16px; border-radius: 3px; margin-top: 1px; }
-  .card.off { opacity: .55; }
-  .card.off::after { content: '効果なし'; position: absolute; bottom: -15px; font-size: 9px; color: var(--sub); white-space: nowrap; }
-  .card.hit { background: #3b2f52; border-color: var(--p1); color: var(--p1); text-decoration: line-through; }
-  .card.empty { background: transparent; border: 2px dashed rgba(255,255,255,.25); box-shadow: none; }
-  button.card { cursor: pointer; padding: 0; font: inherit; font-weight: 800; }
-  button.card:disabled { cursor: default; opacity: .4; }
-  button.card.on { outline: 3px solid var(--gold); transform: translateY(-6px); }
-  .mine .card:not(.back) { border-color: var(--gold); }
-
-  .panel { background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.16); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .card.off img { filter: grayscale(1); opacity: .55; }
+  .card.off::after { content: '無効'; position: absolute; inset: auto 0 0; padding: 3px 0; font-size: 10px; background: #102020dd; text-align: center; }
+  .card.hit { border-color: var(--p1); }
+  .card.hit b { background: #822f28; }
+  .card.empty { background: transparent; border: 1px dashed #ffffff40; box-shadow: none; }
+  button.card { cursor: pointer; }
+  button.card:disabled { cursor: default; opacity: .5; }
+  .deck { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px clamp(5px, 1.6vw, 12px); padding: 8px 0; }
+  .deck .card { width: 100%; }
+  .deck .card b { font-size: clamp(16px, 4.7vw, 24px); }
+  .deck .card i { font-size: clamp(10px, 2.85vw, 15px); }
+  .deck .card.on { outline: 2px solid var(--gold); outline-offset: 1px; transform: translateY(-4px); }
+  .deck .card.on::after { content: '✓'; position: absolute; top: 0; right: 0; padding: 3px; border-radius: 0 0 0 6px; font: bold 12px/1 system-ui; background: var(--gold); color: #15211e; }
   .panel p { margin: 0 0 8px; }
   .panel .eff { font-size: 14px; color: var(--sub); }
+  .panel .btn:not(:disabled) { background: var(--gold); border-color: transparent; color: #10201e; }
+  .panel .btn { width: 100%; min-height: 44px; }
   .opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
-  .opt { border: 2px solid rgba(255,255,255,.3); background: transparent; color: inherit; border-radius: 10px; padding: 5px 12px; cursor: pointer; font-weight: 700; }
-  .opt.on { border-color: var(--gold); background: rgba(201,154,58,.22); }
+  .opt { border: 1px solid #ffffff4d; background: #ffffff06; color: inherit; border-radius: 10px; padding: 6px 12px; min-height: 42px; cursor: pointer; font-weight: 700; }
+  .opt.on { border-color: var(--gold); background: #c99a3a29; }
   .opt:disabled { opacity: .3; cursor: default; }
   .nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 6px 0 10px; }
   .nums .opt { padding: 8px 0; font-size: 18px; }
-  .log { font-size: 13px; color: var(--sub); margin: 0 0 10px; padding-left: 18px; }
+  .log { font-size: 13px; color: var(--sub); margin: 0 0 10px; padding-left: 22px; }
   .log li:last-child { color: var(--ink); }
-  .memo { font-size: 13px; background: rgba(201,154,58,.16); border-radius: 10px; padding: 6px 10px; margin-top: 8px; }
-
-  .curtain { position: fixed; inset: 0; z-index: 10; background: #211a33; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 20px; }
+  .memo { font-size: 13px; background: #ffffff0e; border-radius: 10px; padding: 6px 10px; margin-top: 8px; }
+  .curtain { position: fixed; inset: 0; z-index: 10; background: #102927; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 20px; }
   .curtain[hidden] { display: none; }
   .curtain b { font-size: 22px; }
-  .rulecards { display: grid; gap: 6px; padding: 0; list-style: none; }
-  .rulecards li { display: flex; gap: 10px; align-items: center; }
+  .rulecards { display: grid; gap: 8px; padding: 0; list-style: none; }
+  .rulecards li { display: flex; gap: 12px; align-items: center; font-size: 14px; }
+  .rulecards b { color: var(--ink); }
+  .heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+  .inspect { background: none; color: #d2e8e0; border: 1px solid #c5e0d451; border-radius: 18px; padding: 7px 12px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  #gallery { width: min(92vw, 372px); color: var(--ink); background: #122c29; border: 1px solid #78968e; border-radius: 16px; padding: 15px; }
+  #gallery::backdrop { background: #030d0ccf; }
+  #gallery .card { width: min(56vw, 33vh, 236px); margin: auto; border-radius: 12px; }
+  #gallery .card b { font-size: 30px; }
+  #gallery .card i { display: none; }
+  #gallery h2 { text-align: center; margin: 10px 0 6px; font-size: 19px; }
+  #gallery p { margin: 0 0 12px; font-size: 15px; min-height: 4.8em; }
+  #gallery nav { display: flex; gap: 8px; justify-content: center; }
+  #gallery button { border-width: 1px; min-height: 44px; }
+  @media (max-width: 355px) {
+    .zone, .panel { padding: 9px; }
+    .card { width: 52px; }
+    .deck { column-gap: 5px; }
+  }
 </style>
 </head>
 <body>
+<dialog id="gallery" aria-labelledby="item-title">
+  <div id="art"></div><h2 id="item-title"></h2><p id="effect"></p>
+  <nav><button class="btn" id="prev" aria-label="前の札">←</button>
+    <button class="btn" id="close">閉じる</button><button class="btn" id="next" aria-label="次の札">→</button></nav>
+</dialog>
 <div class="wrap">
   <div class="top"><a href="../../index.html" target="_top">← kokohouse</a><h1 id="gtitle"></h1></div>
   <p class="turn" id="turn"></p>
@@ -106,7 +147,7 @@ const CARDS = [
   [N.name(3), N.fmt('自分の場の札を1枚、手札にもどす（この札自身でもいい）')],
   [N.name(4), N.fmt('相手の隠し札を1枚えらぶ。4以下か5以上か答えてもらう')],
   [N.name(5), N.fmt('相手の隠し札2枚の、どっちが大きいか答えてもらう（1枚しかなければ何もない）')],
-  [N.name(6), N.fmt('相手の手札を2枚ランダムに見る')],
+  [N.name(6), N.fmt('相手の手札からランダムに2枚見る。残りが1枚ならその1枚を見る')],
   [N.name(7), N.fmt('自分の隠し札1枚と、手札1枚をこっそり入れかえる（手札があれば必ず）')],
   [N.name(8), N.fmt('相手が次に使う札の効果が出ない')],
   [N.name(9), N.fmt('隠し札が1枚だけのとき、相手の場に出ていない数字を手札から1枚えらんで、空いた所に隠せる（使わなくてもいい）')],
@@ -241,8 +282,30 @@ function face(p) {
   return x && x.icon ? `<img src="${esc(x.icon)}" alt="">` : `<span class="noface"></span>`;
 }
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const card = (n, cls = '') => `<span class="card ${cls}"><b>${n}</b>${N.icon(n)}<i>${esc(CARDS[n][0])}</i></span>`;
-const back = (cls = '') => `<span class="card back ${cls}"><b>？</b></span>`;
+const item = n => N.raw.cards?.[n]?.item || '';
+const faceArt = n => `${N.icon(n)}<b>${n}</b><i>${esc(CARDS[n][0])}</i>`;
+const card = (n, cls = '') => `<span class="card ${cls}">${faceArt(n)}</span>`;
+const back = (cls = '') => `<span class="card back ${cls}" role="img" aria-label="伏せ札"></span>`;
+const choose = (n, action, selected, disabled = false) =>
+  `<button class="card${selected ? ' on' : ''}" data-${action}="${n}" aria-pressed="${selected}" aria-label="${n} ${esc(CARDS[n][0])}" ${disabled ? 'disabled' : ''}>${faceArt(n)}</button>`;
+
+// 公開の札一覧だけを使い、手札や隠し札は参照しない。
+const gallery = document.getElementById('gallery');
+let viewing = 0;
+function inspect(n) {
+  viewing = (n + CARDS.length) % CARDS.length;
+  document.getElementById('art').innerHTML = card(viewing);
+  document.getElementById('item-title').textContent = [CARDS[viewing][0], item(viewing)].filter(Boolean).join(' ・ ');
+  document.getElementById('effect').textContent = CARDS[viewing][1];
+  if (!gallery.open) gallery.showModal();
+}
+document.getElementById('prev').onclick = () => inspect(viewing - 1);
+document.getElementById('next').onclick = () => inspect(viewing + 1);
+document.getElementById('close').onclick = () => gallery.close();
+gallery.onkeydown = e => {
+  if (e.key === 'ArrowLeft') inspect(viewing - 1);
+  if (e.key === 'ArrowRight') inspect(viewing + 1);
+};
 
 function stands(p, show) {
   return `<div class="stands">${[0, 1].map(s => {
@@ -259,15 +322,17 @@ function fieldRow(p) {
 }
 
 function draw() {
+  if (gallery.open) gallery.close();
   const v = viewer(), o = opp(v), a = actor();
   const canAct = Online.canAct() && a === v;
 
   // 1台で遊ぶとき：番が変わったら、のぞかれないように一度かくす
   if (!Online.active && a !== null && seenBy !== a) {
+    game.inert = true;
     curtain.hidden = false;
     curtain.innerHTML = `<b>${esc(personName(a))}の番</b><p>${S.phase === 'hide' ? '隠す札をえらぶよ。' : ''}相手に画面が見えないようにしてね</p><button class="btn" id="see">見る</button>`;
     document.getElementById('see').onclick = () => { seenBy = a; ui = {}; draw(); };
-  } else curtain.hidden = true;
+  } else { curtain.hidden = true; game.inert = false; }
 
   let h = '';
   if (S.phase === 'hide' && !S.ready[v]) h += hidePanel(canAct);
@@ -297,8 +362,9 @@ function draw() {
 
 function hidePanel(canAct) {
   const pick = ui.hide || [];
-  return `<div class="panel"><p><b>隠す札を2枚えらんでね</b>（1枚目が左、2枚目が右）</p>
-    <div class="line">${[...Array(10).keys()].map(n => `<button class="card${pick.includes(n) ? ' on' : ''}" data-hide="${n}" ${canAct ? '' : 'disabled'}><b>${n}</b>${N.icon(n)}<i>${esc(CARDS[n][0])}</i></button>`).join('')}</div>
+  return `<div class="panel">
+    <div class="heading"><b>隠す札を2枚選ぶ</b><button class="inspect" data-inspect="${pick.at(-1) ?? 0}">効果を見る</button></div>
+    <div class="deck">${CARDS.map((_, n) => choose(n, 'hide', pick.includes(n), !canAct)).join('')}</div>
     <p class="eff" style="margin-top:10px">左：${pick[0] ?? '―'}　右：${pick[1] ?? '―'}</p>
     <button class="btn" data-act="hide" ${pick.length === 2 && canAct ? '' : 'disabled'}>これで隠す</button></div>`;
 }
@@ -306,8 +372,10 @@ function hidePanel(canAct) {
 // 札を使う画面。効果でえらぶものがあれば、そのボタンも出す
 function cardPanel(p) {
   const n = ui.card, o = opp(p);
-  let h = `<div class="panel"><p><b>使う札をえらんでね</b>${S.now.noEffect ? '（この番は札の効果が出ない）' : ''}</p>
-    <div class="line">${S.hand[p].map(x => `<button class="card${x === n ? ' on' : ''}" data-card="${x}"><b>${x}</b>${N.icon(x)}<i>${esc(CARDS[x][0])}</i></button>`).join('')}</div>`;
+  let h = `<div class="panel">
+    <div class="heading"><b>使う札を選ぶ</b><button class="inspect" data-inspect="${n ?? S.hand[p][0]}">効果を見る</button></div>
+    ${S.now.noEffect ? '<p class="eff">この番は札の効果が出ない</p>' : ''}
+    <div class="deck">${S.hand[p].map(x => choose(x, 'card', x === n)).join('')}</div>`;
   if (n === undefined) return h + '</div>';
   h += `<p class="eff" style="margin-top:12px">${n}「${esc(CARDS[n][0])}」：${esc(CARDS[n][1])}</p>`;
   let ready = true;
@@ -339,7 +407,8 @@ function guessPanel(p) {
   const o = opp(p);
   const slots = [0, 1].filter(s => S.hidden[o][s] !== null);
   if (ui.slot === undefined || !slots.includes(ui.slot)) ui.slot = slots[0];
-  const shown = new Set(S.field[o].map(c => c.n).concat(S.hits[o]));
+  // 的中履歴にある札も手札に戻るので、再び隠せる。
+  const shown = new Set(S.field[o].map(c => c.n));
   return `<div class="panel"><p><b>相手の隠し札を当てよう</b>（あと${S.left}回）</p>
     <div class="opts">${slots.map(s => `<button class="opt${ui.slot === s ? ' on' : ''}" data-slot="${s}">${SIDE[s]}の札</button>`).join('')}</div>
     <div class="nums">${[...Array(10).keys()].map(n => `<button class="opt" data-guess="${n}" ${shown.has(n) ? 'disabled' : ''}>${n}</button>`).join('')}</div>
@@ -349,6 +418,7 @@ function guessPanel(p) {
 game.addEventListener('click', e => {
   const t = e.target.closest('button');
   if (!t || t.disabled) return;
+  if (t.dataset.inspect !== undefined) return inspect(+t.dataset.inspect);
   const v = viewer();
   if (!Online.canAct() || actor() !== v) return;
   const d = t.dataset;
@@ -375,7 +445,12 @@ game.addEventListener('click', e => {
 });
 
 document.getElementById('reset').onclick = () => { if (Online.active && Online.me !== 0) return; reset(); };
-document.getElementById('rulecards').innerHTML = CARDS.map((c, i) => `<li>${card(i, 'small')}<span><b>${esc(c[0])}</b>：${esc(c[1])}</span></li>`).join('');
+document.getElementById('rulecards').innerHTML = CARDS.map((c, i) => `<li><button class="card" data-inspect="${i}" aria-label="${esc(c[0])}を拡大">${faceArt(i)}</button><span><b>${esc(c[0])} ・ ${esc(item(i))}</b><br>${esc(c[1])}</span></li>`).join('');
+
+document.getElementById('rulecards').onclick = e => {
+  const btn = e.target.closest('[data-inspect]');
+  if (btn) inspect(+btn.dataset.inspect);
+};
 
 Online.init({ game: 'kakushi', names: NAME,
   getState: () => S,

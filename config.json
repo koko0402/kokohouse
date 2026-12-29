@@ -103,34 +103,54 @@
     "title": "かくし札",
     "cards": {
       "0": {
-        "name": "まもり"
+        "name": "まもり",
+        "item": "盾",
+        "image": "img/kakushi/0.webp"
       },
       "1": {
-        "name": "さらし"
+        "name": "さらし",
+        "item": "剣",
+        "image": "img/kakushi/1.webp"
       },
       "2": {
-        "name": "れんだ"
+        "name": "れんだ",
+        "item": "銃砲",
+        "image": "img/kakushi/2.webp"
       },
       "3": {
-        "name": "もどし"
+        "name": "もどし",
+        "item": "首飾り",
+        "image": "img/kakushi/3.webp"
       },
       "4": {
-        "name": "たかさ"
+        "name": "たかさ",
+        "item": "杖",
+        "image": "img/kakushi/4.webp"
       },
       "5": {
-        "name": "くらべ"
+        "name": "くらべ",
+        "item": "指輪",
+        "image": "img/kakushi/5.webp"
       },
       "6": {
-        "name": "のぞき"
+        "name": "のぞき",
+        "item": "冠",
+        "image": "img/kakushi/6.webp"
       },
       "7": {
-        "name": "すりかえ"
+        "name": "すりかえ",
+        "item": "外套",
+        "image": "img/kakushi/7.webp"
       },
       "8": {
-        "name": "かわし"
+        "name": "かわし",
+        "item": "鎧",
+        "image": "img/kakushi/8.webp"
       },
       "9": {
-        "name": "ふっかつ"
+        "name": "ふっかつ",
+        "item": "玉座",
+        "image": "img/kakushi/9.webp"
       }
     }
   },
