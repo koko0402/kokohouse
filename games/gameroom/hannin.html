@@ -3,36 +3,71 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#d8c49a">
+<meta name="theme-color" content="#eae3d5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>ゲーム部屋</title>
+<title>犯人は踊る</title>
+<link rel="preload" as="image" href="../../img/hannin/back.webp">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="kit.css">
 <style>
-  /* 事件のファイル */
-  :root, :root:not([data-theme="light"]) { --felt: #d8c49a; --felt2: #c7b184; --ink: #33291b; --sub: #75654a; --board: rgba(90,66,30,.12); --gold: #b3261e; }
-  body { background: linear-gradient(90deg, rgba(90,66,30,.14) 0 14px, transparent 14px), #dccba4; }
-  .btn.on { color: #fbf6e9; }
-  .choice { border-color: rgba(51,41,27,.35); background: rgba(255,252,243,.6); }
-  .choice.on { background: rgba(179,38,30,.12); }
-  .hc { width: 74px; height: 104px; border-radius: 6px; background: #fffdf6; border: 1px solid #b7a67f; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 4px 2px; flex: none; box-shadow: 0 2px 0 rgba(70,50,20,.28); color: var(--ink); font: inherit; }
-  .hc .e { font-size: 32px; line-height: 1; }
-  .hc .t { font-size: 11px; font-weight: 800; white-space: nowrap; }
-  .hc.k2 { background: #2b2320; color: #fbe9d8; border-color: #b3261e; }
-  .hc.back { background: repeating-linear-gradient(0deg, #7b2a25 0 6px, #8a332d 6px 12px); border: 3px solid #fffdf6; }
-  .hc.sm { width: 46px; height: 58px; gap: 3px; padding: 2px 0; border-radius: 4px; }
-  .hc.sm .e { font-size: 20px; } .hc.sm .t { font-size: 8px; letter-spacing: -.5px; }
-  .hc .e img.pic { display: block; width: 62px; height: 48px; object-fit: cover; border-radius: 3px; }
-  .hc.sm .e img.pic { width: 38px; height: 28px; }
-  button.hc { cursor: pointer; }
-  button.hc.on { outline: 3px solid var(--gold); transform: translateY(-6px); }
-  button.hc:disabled { opacity: .42; cursor: default; }
-  .seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 6px; margin-bottom: 10px; }
-  .seat { background: rgba(255,252,243,.55); border-radius: 8px; padding: 6px 8px; font-size: 13px; border: 2px solid transparent; }
-  .seat.now { border-color: var(--gold); }
-  .seat .row { margin-top: 5px; gap: 3px; min-height: 58px; }
+  /* 薄い紙の事件簿と青緑のインク */
+  :root, :root:not([data-theme="light"]) {
+    --felt: #eae3d5; --felt2: #f2ecdf; --ink: #362e28; --sub: #635b51;
+    --board: #fffbf1ab; --gold: #934431; --teal: #224f4f; --line: #68523438;
+  }
+  body {
+    background: repeating-linear-gradient(117deg, #70542303 0 1px, transparent 1px 4px),
+      linear-gradient(115deg, #f4efdf, #e7dfd0); background-attachment: fixed;
+  }
+  .wrap { padding: 10px clamp(10px, 3vw, 18px) 40px; }
+  .top { border-bottom: 3px double var(--line); margin-bottom: 6px; }
+  .top h1 { color: var(--teal); font: bold 21px "Yu Mincho", serif; letter-spacing: .06em; }
+  .turn { margin-bottom: 6px; min-height: 35px; }
+  .btn { border: 1px solid var(--teal); color: var(--teal); }
+  .btn.on, .choice.on, .kcurtain .btn { color: #fffaf0; background: var(--teal); border-color: var(--teal); }
+  .choice { min-height: 43px; border: 1px solid #75665366; background: #fffdf5; }
+  .zone { border: 1px solid var(--line); padding: 11px; }
+  .zone.now { box-shadow: none; border-color: #44635c91; }
+  .zone .row { gap: 6px; margin: 10px 0; }
+  .hc {
+    position: relative; flex: none; display: inline-flex; flex-direction: column;
+    width: min(128px, calc((100% - 18px) / 4)); aspect-ratio: 2 / 3;
+    border-radius: 7px; padding: 0; overflow: hidden; border: 1px solid #896f5380;
+    color: var(--ink); background: #fff7e7; box-shadow: 0 2px 3px #33251724;
+    font: 700 clamp(11px, 2.9vw, 16px)/1 system-ui; cursor: pointer;
+  }
+  .hc .e { display: grid; width: 100%; height: 79%; place-items: center; font-size: 1.7em; }
+  .hc .pic { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: 50% 24%; }
+  .hc .t { height: 21%; width: 100%; display: grid; place-items: center; white-space: nowrap; }
+  .hc.k2 { background: #73382e; color: #fff3df; }
+  .hc.back { background: #113c40 url("../../img/hannin/back.webp") center / cover; }
+  .hc.sm { width: 48px; border-radius: 4px; font-size: 9px; }
+  .seat .hc.sm { width: 39px; font-size: 8px; }
+  .hc.on { outline: 2px solid var(--gold); outline-offset: 1px; transform: translateY(-4px); }
+  .hc.on::after, .hc:disabled::after {
+    content: '✓'; position: absolute; top: 0; right: 0; color: white; font-size: 12px;
+    background: var(--gold); padding: 4px; border-radius: 0 0 0 6px;
+  }
+  .hc:disabled { cursor: default; }
+  .hc:disabled .e { filter: saturate(.5); opacity: .68; }
+  .hc:disabled::after { content: '出せない'; background: #3d342f; font: 600 10px/1 system-ui; }
+  .inspect { margin-left: auto; color: var(--teal); background: transparent; border: 1px solid #224f4f80; padding: 6px 11px; border-radius: 18px; font-size: 13px; cursor: pointer; }
+  #file { padding: 16px; color: var(--ink); width: min(92vw, 348px); background: #f6f0e3; border: 1px solid #ad9d87; border-radius: 14px; }
+  #file::backdrop { background: #171815bf; }
+  #file .hc { width: min(59vw, 35vh, 222px); display: flex; margin: 0 auto; font: bold 21px "Yu Mincho", serif; cursor: default; }
+  #file p { min-height: 4.8em; font-size: 15px; margin: 15px 0; }
+  #file form { display: flex; justify-content: center; gap: 10px; }
+  #file button { min-height: 44px; }
+  .seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(142px, 1fr)); gap: 6px; margin-bottom: 10px; }
+  .seat { min-width: 0; background: #fffbf170; border-radius: 8px; padding: 6px; font-size: 13px; border: 1px solid var(--line); overflow-wrap: anywhere; }
+  .seat.now { border-color: var(--teal); color: var(--teal); background: #faf8ef; }
+  .seat .row { margin-top: 4px; gap: 3px; }
+  .seat .row:empty { display: none; }
   .seat .cnt { float: right; color: var(--sub); }
+  .kwho { max-width: 100%; }
+  .kwho b { min-width: 0; overflow-wrap: anywhere; }
+  @media (max-width: 354px) { .hc { font-size: 10px; } }
   .stamp { display: inline-block; border: 2px solid var(--gold); color: var(--gold); font-weight: 800; font-size: 11px; padding: 0 5px; border-radius: 3px; transform: rotate(-5deg); margin-left: 4px; }
   .case { background: #fffdf6; border-left: 5px solid var(--gold); padding: 7px 12px; margin: 0 0 10px; font-weight: 700; overflow-wrap: anywhere; }
   .case small { color: var(--sub); font-weight: 400; margin-right: 8px; }
@@ -44,6 +79,15 @@
 </style>
 </head>
 <body>
+<dialog id="file" aria-labelledby="file-title" aria-describedby="file-effect">
+  <div id="file-art"></div>
+  <p id="file-effect"></p>
+  <form method="dialog">
+    <button class="btn" type="button" id="file-prev" aria-label="前の札">←</button>
+    <button class="btn on" autofocus>閉じる</button>
+    <button class="btn" type="button" id="file-next" aria-label="次の札">→</button>
+  </form>
+</dialog>
 <script src="../../js/kh-bridge.js"></script>
 <script src="online.js"></script>
 <script src="kit.js"></script>
@@ -73,9 +117,34 @@ const NM = k => N.name(k), EFF = k => N.fmt(KINDS[k][1]), T = Kit.esc;
 // 人数ごとに必ず入れる札。のこりは残りの札からランダムに足して 人数×4 枚にする（8人は32枚ぜんぶ）
 const MUST = { 3: [1, 2, 3, 4], 4: [1, 2, 3, 4, 5], 5: [1, 2, 3, 4, 4, 5], 6: [1, 2, 3, 3, 4, 4, 5, 5], 7: [1, 2, 3, 3, 4, 4, 4, 5, 5] };
 const hc = (k, o = {}) => {
-  const tag = o.a ? 'button' : 'div', cls = ['hc', o.sm && 'sm', o.on && 'on', k ? 'k' + k : 'back'].filter(Boolean).join(' ');
-  return `<${tag} class="${cls}"${o.a ? ` data-a="${o.a}"` : ''}${o.dis ? ' disabled' : ''}>${k ? `<span class="e">${N.icon(k)}</span><span class="t">${T(NM(k))}</span>` : ''}</${tag}>`;
+  const tag = o.preview ? 'div' : 'button';
+  const cls = ['hc', o.sm && 'sm', o.on && 'on', k ? 'k' + k : 'back'].filter(Boolean).join(' ');
+  const action = o.a ? ` data-a="${o.a}"` : k && !o.preview ? ` data-inspect="${k}"` : '';
+  const label = k ? T(NM(k)) : '伏せ札';
+  const art = k ? `<span class="e" aria-hidden="true">${N.icon(k)}</span><span class="t"${o.preview ? ' id="file-title"' : ''}>${label}</span>` : '';
+  return `<${tag} class="${cls}"${action}${o.dis ? ' disabled' : ''} aria-label="${label}${o.dis ? '（出せない）' : ''}">${art}</${tag}>`;
 };
+
+// 拡大表示は札の種類だけを参照する。選択・提出や通信は行わない。
+const file = document.getElementById('file');
+let page = FIRST;
+function inspect(k) {
+  page = k;
+  document.getElementById('file-art').innerHTML = hc(k, { preview: true });
+  document.getElementById('file-effect').textContent = EFF(k);
+  if (!file.open) file.showModal();
+}
+function browse(step) { inspect(IDS[(page - 1 + step + IDS.length) % IDS.length]); }
+document.getElementById('file-prev').onclick = () => browse(-1);
+document.getElementById('file-next').onclick = () => browse(1);
+file.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') browse(-1);
+  if (e.key === 'ArrowRight') browse(1);
+});
+document.addEventListener('click', e => {
+  const button = e.target.closest('[data-inspect]');
+  if (button) inspect(+button.dataset.inspect);
+});
 
 function deal(S) {
   const all = IDS.flatMap(k => Array(KINDS[k][0]).fill(k));
@@ -208,6 +277,11 @@ Kit.start({
     if (a.t === 'tgt' && targets(S, p).includes(a.v)) S.tgt = a.v;
     if (a.t === 'go') play(S, p, a);
   },
+  after() {
+    // 端末の受け渡し中は拡大表示と盤面のキーボード操作を閉じる。
+    if (file.open) file.close();
+    document.getElementById('game').inert = !document.querySelector('.kcurtain').hidden;
+  },
   view(S, me) {
     const over = S.phase === 'over', E = S.end;
     const now = p => !over && (S.pick ? S.pick[p] === null : S.p === p);
@@ -246,12 +320,12 @@ Kit.start({
         else { cards = row; ctl = `<p class="eff">${T(Kit.name(to))}にわたす1枚をえらぶ</p>`; }
         ctl += btn('give', S.phase === 'draw' ? 'これをひく' : 'これをわたす', sel === undefined);
       }
-      mine = `<div class="zone${my || picking ? ' now' : ''}"><h2>${Kit.who(me)}<small>の手札${S.ally[me] ? '（犯人の味方）' : ''}</small></h2><div class="row">${cards || '<span class="sub">なし</span>'}</div>${ctl}</div>`;
+      mine = `<div class="zone${my || picking ? ' now' : ''}"><h2>${Kit.who(me)}<small>の手札${S.ally[me] ? '（犯人の味方）' : ''}</small><button class="inspect" data-inspect="${my && S.phase === 'play' && S.sel !== null ? h[S.sel] : FIRST}">効果を見る</button></h2><div class="row">${cards || '<span class="sub">なし</span>'}</div>${ctl}</div>`;
     }
     const kase = S.case ? `<p class="case"><small>事件</small>${T(S.case)}</p>` : '';
     const shown = S.shown ? `<div class="open">${hc(S.shown.k, { sm: true })}<span>${T(NM(DOG))}が見つけた ${T(Kit.name(S.shown.q))}の札</span></div>` : '';
     const again = over ? '<div class="choices" style="justify-content:center"><button class="choice on" data-a="next">もう一回</button></div>' : '';
-    const list = `<details class="rules" style="margin-top:10px"><summary>札の一覧</summary><ul class="list">${IDS.map(k => `<li>${hc(k, { sm: true })}<span><b>${T(NM(k))}</b>（${KINDS[k][0]}枚）${T(EFF(k))}</span></li>`).join('')}</ul></details>`;
+    const list = `<details class="rules" style="margin-top:10px"><summary>札の一覧</summary><ul class="list">${IDS.map(k => `<li>${hc(k, { sm: true })}<span><b>${T(NM(k))}</b>（${KINDS[k][0]}枚）<br>${T(EFF(k))}</span></li>`).join('')}</ul></details>`;
     return `${kase}${again}${shown}<div class="seats">${seats}</div>${mine}<ul class="klog">${S.log.slice(-5).map(t => `<li>${T(t)}</li>`).join('')}</ul>${list}`;
   },
   status(S) {

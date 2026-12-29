@@ -241,18 +241,18 @@
   "hannin": {
     "title": "犯人は踊る",
     "cards": {
-      "1": { "name": "第一発見者", "emoji": "🚨" },
-      "2": { "name": "犯人", "emoji": "🕺" },
-      "3": { "name": "探偵", "emoji": "🕵️" },
-      "4": { "name": "アリバイ", "emoji": "🧾" },
-      "5": { "name": "たくらみ", "emoji": "😏" },
-      "6": { "name": "いぬ", "emoji": "🐕" },
-      "7": { "name": "少年", "emoji": "👦" },
-      "8": { "name": "目撃者", "emoji": "👀" },
-      "9": { "name": "情報操作", "emoji": "📨" },
-      "10": { "name": "うわさ", "emoji": "💬" },
-      "11": { "name": "取り引き", "emoji": "🤝" },
-      "12": { "name": "一般人", "emoji": "🧍" }
+      "1": { "name": "第一発見者", "emoji": "🚨", "image": "img/hannin/1.webp" },
+      "2": { "name": "犯人", "emoji": "🕺", "image": "img/hannin/2.webp" },
+      "3": { "name": "探偵", "emoji": "🕵️", "image": "img/hannin/3.webp" },
+      "4": { "name": "アリバイ", "emoji": "🧾", "image": "img/hannin/4.webp" },
+      "5": { "name": "たくらみ", "emoji": "😏", "image": "img/hannin/5.webp" },
+      "6": { "name": "いぬ", "emoji": "🐕", "image": "img/hannin/6.webp" },
+      "7": { "name": "少年", "emoji": "👦", "image": "img/hannin/7.webp" },
+      "8": { "name": "目撃者", "emoji": "👀", "image": "img/hannin/8.webp" },
+      "9": { "name": "情報操作", "emoji": "📨", "image": "img/hannin/9.webp" },
+      "10": { "name": "うわさ", "emoji": "💬", "image": "img/hannin/10.webp" },
+      "11": { "name": "取り引き", "emoji": "🤝", "image": "img/hannin/11.webp" },
+      "12": { "name": "一般人", "emoji": "🧍", "image": "img/hannin/12.webp" }
     }
   }
 }
