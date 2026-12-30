@@ -64,7 +64,7 @@
   </details>
 </div>
 <script src="../../js/kh-bridge.js"></script>
-<script src="online.js"></script>
+<script src="online.js?v=72"></script>
 <script src="../../js/names.js"></script>
 <script>
 const N = Names.game('wakka');
@@ -216,6 +216,7 @@ document.getElementById('players').addEventListener('click', e => {
 });
 document.getElementById('reset').onclick = () => {
   if (Online.active && Online.me !== 0) return;
+  if (Online.active) Online.compact(); // ぬけた人の席をつめる
   reset(Online.active ? Math.max(2, Online.count()) : n);
 };
 
@@ -225,7 +226,7 @@ Online.init({ game: 'wakka', names: NAMES, max: 4,
   setState: st => { ({ n, cells, stock, color, winner, drawn } = st); setNames(); sel = null; draw(); },
   turn: () => winner || drawn ? null : ownerOf(color),
   // だれかが入ってきたら、まだ始まっていなければ人数に合わせて並べ直す
-  onConnect: () => { if (Online.me === 0 && fresh()) reset(Math.max(2, Online.count())); },
+  onConnect: () => { if (Online.me === 0 && fresh()) { Online.compact(); reset(Math.max(2, Online.count())); } },
   onPeople: () => draw() });
 // kokohouse の部屋から来たときは、部屋の人数で始める
 const khN = +new URLSearchParams(location.search).get('khn');

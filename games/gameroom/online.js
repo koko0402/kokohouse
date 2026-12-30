@@ -9,6 +9,7 @@
 const Online = (() => {
   const PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
   let cfg, peer, conn, last = '', code = '', status = '', applying = false;
+  let fresh = false;   // 席が変わったので、次にとどく盤面は前と同じでも描き直す
   let seats = [];      // 部屋を作った人だけが使う：seats[n] = n 番の人との接続
   let watchers = [];   // 席がいっぱいのときに入ってきた人（見てるだけ）
   // 絵など大きいもの。盤面とは別に1回だけ送り、盤面にはキーだけ入れる
@@ -72,7 +73,8 @@ const Online = (() => {
     if (cfg.onPeople) cfg.onPeople(api.people);
   }
   function applyState(str) {
-    if (str === last) return false;
+    if (str === last && !fresh) return false;
+    fresh = false;
     last = str; applying = true;
     try { cfg.setState(JSON.parse(str)); } finally { applying = false; }
     return true;
@@ -103,7 +105,11 @@ const Online = (() => {
     });
     c.on('data', d => {
       const n = at();
-      if (d.t === 'hi' && n !== null) { api.people[n] = cleanPerson(d.p); sharePeople(); refresh(); return; }
+      if (d.t === 'hi') {
+        c.who = cleanPerson(d.p); // 見てるだけの人も、あとで席に入るかもしれないので覚えておく
+        if (n !== null) { api.people[n] = c.who; sharePeople(); refresh(); }
+        return;
+      }
       if (d.t === 'act' && n !== null && cfg.onAction) { cfg.onAction(d.a, n); return; }
       if (d.t === 'state' && n !== null) {
         if (applyState(d.s)) { send(c); refresh(); }
@@ -136,6 +142,7 @@ const Online = (() => {
       if (conn !== c) return;
       if (d.t === 'seat') {
         api.me = d.n === null ? null : d.n;
+        watching = false; fresh = true;
         if (api.me === null) { watching = true; set('席がいっぱいなので、見てるだけになるよ'); }
         else { myProfile().then(pr => { api.people[api.me] = pr; refresh(); }); set(`つながった。あなたは「${cfg.names[api.me]}」`); }
         return;
@@ -284,11 +291,16 @@ const Online = (() => {
     if (!api.active || applying || api.me === null) return;
     if (JSON.stringify(cfg.getState()) !== last) send();
   };
-  // ぬけた人の席をつめる（部屋を作った人が、新しく始めるときに使う）
+  // ぬけた人の席をつめて、あいた席には見てるだけの人を入れる（部屋を作った人が、新しく始めるときに使う）
   api.compact = () => {
     if (api.me !== 0) return;
     const live = seats.map((c, i) => ({ c, p: api.people[i], i })).filter(x => x.c && x.c.open);
-    if (live.every((x, k) => x.i === k + 1)) return;
+    const gap = live.some((x, k) => x.i !== k + 1);
+    watchers = watchers.filter(c => c.open);
+    const more = watchers.splice(0, Math.max(0, max() - 1 - live.length)).map(c => ({ c, p: c.who || null }));
+    if (!gap && !more.length) return;
+    live.push(...more);
+    last = ''; // 盤面が前と同じでも、席が変わったのでもう一度配る
     seats = []; api.people = [api.people[0], null];
     live.forEach((x, k) => { seats[k + 1] = x.c; api.people[k + 1] = x.p; x.c.send({ t: 'seat', n: k + 1 }); });
     sharePeople();

@@ -77,7 +77,7 @@ const Kit = (() => {
 
   function apply(a, p) {
     if (!S || !a || typeof a.t !== 'string') return;
-    if (a.t === '__new') { if (p === 0 || !Online.active) newGame(S.n); return; }
+    if (a.t === '__new') { if (p === 0 || !Online.active) newGame(headcount()); return; }
     const ac = actors();
     if (!G.free && ac && !ac.includes(p)) return;
     try { G.move(S, p, a); } catch (e) { console.warn(e); }
@@ -96,6 +96,12 @@ const Kit = (() => {
   // タイマーなどで部屋を作った人の画面から動かすとき
   K.tick = fn => { if (!K.host() || !S) return; fn(S); S._m = (S._m || 0) + 1; render(); };
 
+  // 新しく始めるときの人数。オンラインなら、ぬけた人の席をつめてから数える
+  function headcount() {
+    if (!Online.active || Online.me !== 0) return S.n;
+    if (Online.compact) Online.compact();
+    return Online.count();
+  }
   function newGame(n) {
     n = Math.max(G.min, Math.min(G.max, n || G.min));
     S = G.setup(n);
@@ -172,7 +178,7 @@ const Kit = (() => {
     countEl.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) newGame(+b.dataset.n); });
     wrap.querySelector('#reset').onclick = () => {
       if (!K.host()) return;
-      newGame(Online.active ? Math.max(G.min, Online.count()) : S.n);
+      newGame(headcount());
     };
 
     Online.init({
@@ -181,7 +187,7 @@ const Kit = (() => {
       setState: s => { S = s; render(); },
       turn: () => null,
       onAction: (a, p) => apply(a, p),
-      onConnect: () => { if (Online.me === 0 && S && !S._m) newGame(Math.max(G.min, Online.count())); },
+      onConnect: () => { if (Online.me === 0 && S && !S._m) newGame(headcount()); },
       onPeople: () => render(),
       onBlob: () => { clearTimeout(K._bt); K._bt = setTimeout(render, 60); },
     });
