@@ -152,6 +152,32 @@
   }
 
   /* ---------- 画面の切りかえ ---------- */
+  // 新しい版が公開されていたら読みこみ直す（ブラウザに前の版が残るため）。
+  // 部屋・ゲーム・入力のじゃまをしないように、いちばん最初の画面にいるときだけ
+  const Update = {
+    now: +((document.querySelector('script[src*="app.js?v="]') || { src: '' }).src.split('v=')[1] || 0),
+    next: 0, at: 0,
+    async check() {
+      if (!this.now || document.hidden || Date.now() - this.at < 60000) return;
+      this.at = Date.now();
+      try {
+        const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
+        this.next = +((t.match(/app\.js\?v=(\d+)/) || [])[1] || 0);
+      } catch (e) { return; } // つながらないときは今の版のまま
+      if (App.stack.length === 1 && !modals.length) this.apply();
+    },
+    apply() {
+      if (this.next <= this.now || Room.get().code || /[?&#](code|access_token|error)=/.test(location.href)) return false;
+      try {
+        if (+sessionStorage.getItem('kokohouse:update') === this.next) return false; // 1つの版につき1回だけ
+        sessionStorage.setItem('kokohouse:update', this.next);
+      } catch (e) { return false; }
+      location.reload();
+      return true;
+    },
+  };
+  document.addEventListener('visibilitychange', () => Update.check());
+
   const App = {
     stack: [],
     cur: null,
@@ -160,6 +186,7 @@
     reset(name, params = {}) { this.stack = [{ name, params }]; this.show('fwd'); },
     back() { if (this.stack.length > 1) { this.stack.pop(); this.show('rev'); } },
     show(dir) {
+      if (this.stack.length === 1 && Update.apply()) return;
       if (this.cur && this.cur.unmount) this.cur.unmount();
       const old = this.cur && dir ? snapshot(root.firstElementChild) : null;
       let { name, params } = this.stack[this.stack.length - 1];
@@ -1617,6 +1644,7 @@
     const t = App.stack[App.stack.length - 1] || {};
     if (Store.me() && new URLSearchParams(location.search).get('room') && !['room', 'roomLobby', 'play'].includes(t.name)) App.go('room');
   };
+  Update.check();
   if (Store.me()) {
     // 部屋にいたまま再読みこみしたら、部屋の画面にもどる
     Room.resume().then((back) => {

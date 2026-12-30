@@ -30,7 +30,7 @@ window.GAMES = [
     title: 'ito',
     mark: 'い',
     color: '#e0607e',
-    icon: { sq: 'img/icon/ito.webp', wide: 'img/icon/ito-wide.webp' },
+    icon: { sq: 'img/icon/ito.webp', wide: 'img/icon/ito-wide.webp?2' },
     cat: 'party',
     players: [2, 10],
     modes: ['near', 'online'],
