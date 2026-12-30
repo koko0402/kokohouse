@@ -799,10 +799,52 @@
     };
   };
 
+  // YouTubeの動画のうち、parts に書いたところだけを続けて流す（間は飛ばす）
+  let ytApi = null;
+  const loadYT = () => ytApi || (ytApi = new Promise((ok, ng) => {
+    if (window.YT && YT.Player) { ok(); return; }
+    window.onYouTubeIframeAPIReady = ok;
+    const sc = document.createElement('script');
+    sc.src = 'https://www.youtube.com/iframe_api';
+    sc.onerror = () => { ytApi = null; sc.remove(); ng(new Error('youtube')); };
+    document.head.appendChild(sc);
+  }));
+  function playParts(frame, { yt: id, parts }) {
+    let p = null, timer = 0, dead = false, jump = 0;
+    const tick = () => {
+      const t = p.getCurrentTime();
+      if (Date.now() < jump) return; // 飛んでいる途中
+      if (parts.some(([a, b]) => t >= a - 0.3 && t < b)) return;
+      const next = parts.find(([a]) => a > t);
+      if (!next) p.pauseVideo();
+      p.seekTo((next || parts[0])[0], true);
+      jump = Date.now() + 800;
+    };
+    loadYT().then(() => {
+      if (dead) return;
+      p = new YT.Player(frame, { events: { onReady: () => p.cueVideoById({ videoId: id, startSeconds: parts[0][0] }), onStateChange: (e) => {
+        clearInterval(timer);
+        if (!dead && e.data === YT.PlayerState.PLAYING) timer = setInterval(tick, 50);
+      } } });
+    }, () => {}); // 読みこめないときは、切らずにそのまま流れる
+    return () => { dead = true; clearInterval(timer); };
+  }
+  const ytSrc = (v) => {
+    const from = v.parts ? Math.floor(v.parts[0][0]) : 0, end = v.parts ? 0 : v.end;
+    return `https://www.youtube-nocookie.com/embed/${v.yt}?rel=0&playsinline=1${from ? `&start=${from}` : ''}${end ? `&end=${+end}` : ''}${v.parts ? `&enablejsapi=1&origin=${encodeURIComponent(location.origin)}` : ''}`;
+  };
+
   Screens.guideDetail = ({ gameId }) => {
     const g = gameById(gameId);
     const vids = (g.videos || []).filter((v) => /^https?:\/\//.test(v.url));
+    const yts = vids.filter((v) => v.yt);
+    let stops = [];
     return {
+      mount(el) {
+        const frames = el.querySelectorAll('iframe.video');
+        stops = yts.map((v, i) => (v.parts ? playParts(frames[i], v) : null)).filter(Boolean);
+      },
+      unmount() { stops.forEach((f) => f()); },
       html: `${head(esc(g.title))}
         <section class="panel">
           <div class="game-hero">${gameFace(g, 'lg')}<div><p>${esc(g.summary || '')}</p>
@@ -811,7 +853,7 @@
           <h3 class="section-title">ルール</h3>
           <ol class="rules">${(g.rules || []).map((r) => `<li>${esc(r)}</li>`).join('') || '<li>準備中</li>'}</ol>
           <h3 class="section-title">参考動画</h3>
-          ${vids.filter((v) => v.yt).map((v) => `<iframe class="video" src="https://www.youtube-nocookie.com/embed/${esc(v.yt)}?rel=0&playsinline=1${v.end ? `&end=${+v.end}` : ''}" title="${esc(v.title)}" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`).join('')}
+          ${yts.map((v) => `<iframe class="video" src="${esc(ytSrc(v))}" title="${esc(v.title)}" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`).join('')}
           ${vids.length ? `<div class="list">${vids.map((v) => `<a class="list-item clickable" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">▶ <span class="li-main">${esc(v.title || v.url)}</span><span class="li-side">ひらく</span></a>`).join('')}</div>` : '<p class="muted">まだないよ。</p>'}
         </section>
         <div class="row wrap">

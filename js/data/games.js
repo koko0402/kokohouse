@@ -12,7 +12,8 @@
  *  origin   : 元ネタ
  *  summary  : ひとことで言うと
  *  rules    : ルール（1行ずつ）
- *  videos   : 参考動画 [{ title, url }]。yt（YouTubeの動画ID）と end（何秒まで）を書くと、ルールの画面でそのまま見られる
+ *  videos   : 参考動画 [{ title, url }]。yt（YouTubeの動画ID）と end（何秒まで）を書くと、ルールの画面でそのまま見られる。
+ *             end のかわりに parts: [[はじめ, おわり], …]（秒）を書くと、そこだけ続けて流れる
  *  path     : ゲーム本体のHTML（例 'games/xxx/index.html'）。公開ずみのゲームならそのURLでもOK。null なら「準備中」表示
  *  ownRoom  : true なら、部屋づくりはゲームの中でやる（kokohouse の部屋は使わず、すぐゲームを開く）
  *  odai     : true なら「案箱」に出す（最初から入れておくお題は js/data/odai.js）
@@ -1224,7 +1225,7 @@ window.GAMES = [
       '最後に犯人だと思う人に投票。多数決で犯人が拘束される',
       '票が割れたら同票決着戦（サドンデス）。候補の2人に新しい暴露カードが配られる',
     ],
-    videos: [],
+    videos: [{ title: 'ルール説明（Latte）', url: 'https://www.youtube.com/watch?v=OKvz3SSzOsA', yt: 'OKvz3SSzOsA', parts: [[12.9, 27.95], [30.92, 46.35], [54.08, 57.55]] }],
     path: 'games/what-about-you/index.html',
     ownRoom: true,
   },
