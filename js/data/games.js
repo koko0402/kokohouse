@@ -58,6 +58,7 @@ window.GAMES = [
   },
   {
     id: 'barricade',
+    icon: { sq: 'img/icon/barricade.webp', wide: 'img/icon/barricade-wide.webp' },
     roomKind: 'peer2',
     title: 'バリケード',
     mark: '壁',
@@ -82,6 +83,7 @@ window.GAMES = [
   },
   {
     id: 'connections',
+    icon: { sq: 'img/icon/connections.webp', wide: 'img/icon/connections-wide.webp' },
     roomKind: 'peer2',
     title: '橋つなぎ',
     mark: '橋',
@@ -103,6 +105,7 @@ window.GAMES = [
   },
   {
     id: 'kieru-sanmoku',
+    icon: { sq: 'img/icon/kieru-sanmoku.webp', wide: 'img/icon/kieru-sanmoku-wide.webp' },
     roomKind: 'peer2',
     title: '消える三目並べ',
     mark: '〇',
@@ -124,6 +127,7 @@ window.GAMES = [
   },
   {
     id: 'wakka',
+    icon: { sq: 'img/icon/wakka.webp', wide: 'img/icon/wakka-wide.webp' },
     roomKind: 'peerN',
     title: '{title}',
     mark: '輪',
@@ -147,6 +151,7 @@ window.GAMES = [
   },
   {
     id: 'kakushi',
+    icon: { sq: 'img/icon/kakushi.webp', wide: 'img/icon/kakushi-wide.webp' },
     roomKind: 'peer2',
     title: '{title}',
     mark: '札',
@@ -170,6 +175,7 @@ window.GAMES = [
   },
   {
     id: 'reversi',
+    icon: { sq: 'img/icon/reversi.webp', wide: 'img/icon/reversi-wide.webp' },
     old: true,
     roomKind: 'peer2',
     title: "リバーシ",
@@ -192,6 +198,7 @@ window.GAMES = [
   },
   {
     id: 'yonmoku',
+    icon: { sq: 'img/icon/yonmoku.webp', wide: 'img/icon/yonmoku-wide.webp' },
     old: true,
     roomKind: 'peer2',
     title: "おとして四目",
@@ -213,6 +220,7 @@ window.GAMES = [
   },
   {
     id: 'gomoku',
+    icon: { sq: 'img/icon/gomoku.webp', wide: 'img/icon/gomoku-wide.webp' },
     old: true,
     roomKind: 'peer2',
     title: "五目ならべ",
@@ -235,6 +243,7 @@ window.GAMES = [
   },
   {
     id: 'sentori',
+    icon: { sq: 'img/icon/sentori.webp', wide: 'img/icon/sentori-wide.webp' },
     old: true,
     roomKind: 'peerN',
     title: "線とりはこ",
@@ -257,6 +266,7 @@ window.GAMES = [
   },
   {
     id: 'hitblow',
+    icon: { sq: 'img/icon/hitblow.webp', wide: 'img/icon/hitblow-wide.webp' },
     old: true,
     roomKind: 'peer2',
     title: "ヒット＆ブロー",
@@ -279,6 +289,7 @@ window.GAMES = [
   },
   {
     id: 'mancala',
+    icon: { sq: 'img/icon/mancala.webp', wide: 'img/icon/mancala-wide.webp' },
     old: true,
     roomKind: 'peer2',
     title: "マンカラ",
@@ -301,6 +312,7 @@ window.GAMES = [
   },
   {
     id: 'muhle',
+    icon: { sq: 'img/icon/muhle.webp', wide: 'img/icon/muhle-wide.webp' },
     old: true,
     roomKind: 'peer2',
     title: "ミューレ",
@@ -323,6 +335,7 @@ window.GAMES = [
   },
   {
     id: 'hex',
+    icon: { sq: 'img/icon/hex.webp', wide: 'img/icon/hex-wide.webp' },
     old: true,
     roomKind: 'peer2',
     title: "ヘックス",
@@ -345,6 +358,7 @@ window.GAMES = [
   },
   {
     id: 'checkers',
+    icon: { sq: 'img/icon/checkers.webp', wide: 'img/icon/checkers-wide.webp' },
     old: true,
     roomKind: 'peer2',
     title: "チェッカー",
@@ -367,6 +381,7 @@ window.GAMES = [
   },
   {
     id: 'usagi',
+    icon: { sq: 'img/icon/usagi.webp', wide: 'img/icon/usagi-wide.webp' },
     old: true,
     roomKind: 'peer2',
     title: "うさぎと猟犬",
@@ -389,6 +404,7 @@ window.GAMES = [
   },
   {
     id: 'boost',
+    icon: { sq: 'img/icon/boost.webp', wide: 'img/icon/boost-wide.webp' },
     roomKind: 'peerN',
     title: "{title}",
     mark: "⚅",
@@ -410,6 +426,7 @@ window.GAMES = [
   },
   {
     id: 'daisho',
+    icon: { sq: 'img/icon/daisho.webp', wide: 'img/icon/daisho-wide.webp' },
     roomKind: 'peer2',
     title: "{title}",
     mark: "将",
@@ -431,6 +448,7 @@ window.GAMES = [
   },
   {
     id: 'mahjong',
+    icon: { sq: 'img/icon/mahjong.webp', wide: 'img/icon/mahjong-wide.webp' },
     old: true,
     roomKind: 'peerN',
     title: "{title}",
@@ -453,6 +471,7 @@ window.GAMES = [
   },
   {
     id: 'moji',
+    icon: { sq: 'img/icon/moji.webp', wide: 'img/icon/moji-wide.webp' },
     roomKind: 'peerN',
     title: "{title}",
     mark: "も",
@@ -474,6 +493,7 @@ window.GAMES = [
   },
   {
     id: 'yacht',
+    icon: { sq: 'img/icon/yacht.webp', wide: 'img/icon/yacht-wide.webp' },
     old: true,
     roomKind: 'peerN',
     title: "ヨット",
@@ -496,6 +516,7 @@ window.GAMES = [
   },
   {
     id: 'chess',
+    icon: { sq: 'img/icon/chess.webp', wide: 'img/icon/chess-wide.webp' },
     old: true,
     roomKind: 'peer2',
     title: "チェス",
@@ -518,6 +539,7 @@ window.GAMES = [
   },
   {
     id: 'shogi',
+    icon: { sq: 'img/icon/shogi.webp', wide: 'img/icon/shogi-wide.webp' },
     old: true,
     roomKind: 'peer2',
     title: "将棋",
@@ -540,6 +562,7 @@ window.GAMES = [
   },
   {
     id: 'mini-shogi',
+    icon: { sq: 'img/icon/mini-shogi.webp', wide: 'img/icon/mini-shogi-wide.webp' },
     old: true,
     roomKind: 'peer2',
     title: "5五将棋",
@@ -562,6 +585,7 @@ window.GAMES = [
   },
   {
     id: 'daifugo',
+    icon: { sq: 'img/icon/daifugo.webp', wide: 'img/icon/daifugo-wide.webp' },
     old: true,
     roomKind: 'peerN',
     title: "大富豪",
@@ -584,6 +608,7 @@ window.GAMES = [
   },
   {
     id: 'shichinarabe',
+    icon: { sq: 'img/icon/shichinarabe.webp', wide: 'img/icon/shichinarabe-wide.webp' },
     old: true,
     roomKind: 'peerN',
     title: "七並べ",
@@ -606,6 +631,7 @@ window.GAMES = [
   },
   {
     id: 'shinkei',
+    icon: { sq: 'img/icon/shinkei.webp', wide: 'img/icon/shinkei-wide.webp' },
     old: true,
     roomKind: 'peerN',
     title: "神経衰弱",
@@ -628,6 +654,7 @@ window.GAMES = [
   },
   {
     id: 'speed',
+    icon: { sq: 'img/icon/speed.webp', wide: 'img/icon/speed-wide.webp' },
     old: true,
     roomKind: 'peer2',
     title: "スピード",
@@ -650,6 +677,7 @@ window.GAMES = [
   },
   {
     id: 'sensou',
+    icon: { sq: 'img/icon/sensou.webp', wide: 'img/icon/sensou-wide.webp' },
     old: true,
     roomKind: 'peer2',
     title: "戦争",
@@ -672,6 +700,7 @@ window.GAMES = [
   },
   {
     id: 'burst',
+    icon: { sq: 'img/icon/burst.webp', wide: 'img/icon/burst-wide.webp' },
     roomKind: 'peer2',
     title: "{title}",
     mark: "爆",
@@ -693,6 +722,7 @@ window.GAMES = [
   },
   {
     id: 'butashippo',
+    icon: { sq: 'img/icon/butashippo.webp', wide: 'img/icon/butashippo-wide.webp' },
     old: true,
     roomKind: 'peerN',
     title: "ぶたのしっぽ",
@@ -715,6 +745,7 @@ window.GAMES = [
   },
   {
     id: 'takoyaki',
+    icon: { sq: 'img/icon/takoyaki.webp', wide: 'img/icon/takoyaki-wide.webp' },
     old: true,
     roomKind: 'peerN',
     title: "たこやき",
@@ -737,6 +768,7 @@ window.GAMES = [
   },
   {
     id: 'blackjack',
+    icon: { sq: 'img/icon/blackjack.webp', wide: 'img/icon/blackjack-wide.webp' },
     old: true,
     roomKind: 'peerN',
     title: "ブラックジャック",
@@ -759,6 +791,7 @@ window.GAMES = [
   },
   {
     id: 'lastone',
+    icon: { sq: 'img/icon/lastone.webp', wide: 'img/icon/lastone-wide.webp' },
     old: true,
     roomKind: 'peerN',
     title: "{title}",
@@ -781,6 +814,7 @@ window.GAMES = [
   },
   {
     id: 'holdem',
+    icon: { sq: 'img/icon/holdem.webp', wide: 'img/icon/holdem-wide.webp' },
     old: true,
     roomKind: 'peerN',
     title: "テキサスホールデム",
@@ -803,6 +837,7 @@ window.GAMES = [
   },
   {
     id: 'hannin',
+    icon: { sq: 'img/icon/hannin.webp', wide: 'img/icon/hannin-wide.webp' },
     roomKind: 'peerN',
     title: "{title}",
     mark: "🕺",
@@ -824,6 +859,7 @@ window.GAMES = [
   },
   {
     id: 'koibumi',
+    icon: { sq: 'img/icon/koibumi.webp', wide: 'img/icon/koibumi-wide.webp' },
     roomKind: 'peerN',
     title: "{title}",
     mark: "💌",
@@ -845,6 +881,7 @@ window.GAMES = [
   },
   {
     id: 'jinro',
+    icon: { sq: 'img/icon/jinro.webp', wide: 'img/icon/jinro-wide.webp' },
     roomKind: 'peerN',
     title: "人狼",
     mark: "🐺",
@@ -866,6 +903,7 @@ window.GAMES = [
   },
   {
     id: 'wordwolf',
+    icon: { sq: 'img/icon/wordwolf.webp', wide: 'img/icon/wordwolf-wide.webp' },
     roomKind: 'peerN',
     title: "ワードウルフ",
     mark: "狼",
@@ -887,6 +925,7 @@ window.GAMES = [
   },
   {
     id: 'kabusekko',
+    icon: { sq: 'img/icon/kabusekko.webp', wide: 'img/icon/kabusekko-wide.webp' },
     roomKind: 'peer2',
     title: "{title}",
     mark: "◓",
@@ -908,6 +947,7 @@ window.GAMES = [
   },
   {
     id: 'domino',
+    icon: { sq: 'img/icon/domino.webp', wide: 'img/icon/domino-wide.webp' },
     old: true,
     roomKind: 'peerN',
     title: "ドミノ",
@@ -930,6 +970,7 @@ window.GAMES = [
   },
   {
     id: 'diamond',
+    icon: { sq: 'img/icon/diamond.webp', wide: 'img/icon/diamond-wide.webp' },
     old: true,
     roomKind: 'peerN',
     title: "ダイヤモンドゲーム",
@@ -952,6 +993,7 @@ window.GAMES = [
   },
   {
     id: 'ludo',
+    icon: { sq: 'img/icon/ludo.webp', wide: 'img/icon/ludo-wide.webp' },
     old: true,
     roomKind: 'peerN',
     title: "ルド",
@@ -974,6 +1016,7 @@ window.GAMES = [
   },
   {
     id: 'backgammon',
+    icon: { sq: 'img/icon/backgammon.webp', wide: 'img/icon/backgammon-wide.webp' },
     old: true,
     roomKind: 'peer2',
     title: "バックギャモン",
@@ -996,6 +1039,7 @@ window.GAMES = [
   },
   {
     id: 'koikoi',
+    icon: { sq: 'img/icon/koikoi.webp', wide: 'img/icon/koikoi-wide.webp' },
     old: true,
     roomKind: 'peer2',
     title: "花札こいこい",
@@ -1018,6 +1062,7 @@ window.GAMES = [
   },
   {
     id: 'odaiate',
+    icon: { sq: 'img/icon/odaiate.webp', wide: 'img/icon/odaiate-wide.webp' },
     roomKind: 'peerN',
     title: "{title}",
     mark: "？",
@@ -1042,6 +1087,7 @@ window.GAMES = [
   },
   {
     id: 'kyoku',
+    icon: { sq: 'img/icon/kyoku.webp', wide: 'img/icon/kyoku-wide.webp' },
     roomKind: 'peerN',
     title: "{title}",
     mark: "♪",
@@ -1069,6 +1115,7 @@ window.GAMES = [
   },
   {
     id: 'batsu',
+    icon: { sq: 'img/icon/batsu.webp', wide: 'img/icon/batsu-wide.webp' },
     roomKind: 'peerN',
     title: "{title}",
     mark: "罰",
@@ -1092,6 +1139,7 @@ window.GAMES = [
   },
   {
     id: 'kokoro',
+    icon: { sq: 'img/icon/kokoro.webp', wide: 'img/icon/kokoro-wide.webp' },
     roomKind: 'peerN',
     title: "{title}",
     mark: "心",
@@ -1115,6 +1163,7 @@ window.GAMES = [
   },
   {
     id: 'oogiri',
+    icon: { sq: 'img/icon/oogiri.webp', wide: 'img/icon/oogiri-wide.webp' },
     roomKind: 'peerN',
     title: "{title}",
     mark: "笑",
@@ -1141,6 +1190,7 @@ window.GAMES = [
   },
   {
     id: 'hitomoji',
+    icon: { sq: 'img/icon/hitomoji.webp', wide: 'img/icon/hitomoji-wide.webp' },
     roomKind: 'peerN',
     title: "{title}",
     mark: "字",
@@ -1168,6 +1218,7 @@ window.GAMES = [
   },
   {
     id: 'kishou',
+    icon: { sq: 'img/icon/kishou.webp', wide: 'img/icon/kishou-wide.webp' },
     roomKind: 'peerN',
     title: "{title}",
     mark: "話",
@@ -1191,6 +1242,7 @@ window.GAMES = [
   },
   {
     id: 'nukiuchi',
+    icon: { sq: 'img/icon/nukiuchi.webp', wide: 'img/icon/nukiuchi-wide.webp' },
     roomKind: 'peerN',
     title: "{title}",
     mark: "試",
@@ -1218,6 +1270,7 @@ window.GAMES = [
   },
   {
     id: 'xeno',
+    icon: { sq: 'img/icon/xeno.webp', wide: 'img/icon/xeno-wide.webp' },
     roomKind: 'peerN',
     title: "{title}",
     mark: "🌟",

@@ -75,7 +75,7 @@
   const head = (title, sub = '', backAttr = 'data-back') =>
     `<header class="screen-head"><button class="btn small back" ${backAttr}>← もどる</button>
      <div class="head-text"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}</div></header>`;
-  const gameMark = (g, size = '') => g.icon ? `<img class="game-mark ${size}" src="${esc(g.icon.sq)}" alt="">` : `<div class="game-mark ${size}" style="--c:${esc(g.color || '#777')}">${esc(g.mark || g.title[0])}</div>`;
+  const gameMark = (g, size = '') => g.icon ? `<img class="game-mark ${size}" src="${esc(g.icon.sq)}" alt="" loading="lazy">` : `<div class="game-mark ${size}" style="--c:${esc(g.color || '#777')}">${esc(g.mark || g.title[0])}</div>`;
   // ランチャー（サイバー風）のときはゲームの絵、ノートのときは文字のマーク
   const gameFace = (g, size = '') => isLauncher() ? Art.thumb(g, `cy-thumb ${size}`) : gameMark(g, size);
   const statusBadge = (g) => g.status === 'open' ? '<span class="pill ok">遊べる</span>' : '<span class="pill">準備中</span>';

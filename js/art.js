@@ -3,7 +3,7 @@
  *  Art.nav[name]   … アイコン（ランチャー風の画面で使う）
  *  Art.house       … ロゴの家
  *  Art.hero        … ホームの大きな絵
- *  Art.thumb(game) … ゲームのカードの絵（ゲームごとに描き分け。知らないゲームは文字1つ）
+ *  Art.thumb(game) … ゲームのカードの絵（icon の画像。ないゲームは文字1つ）
  */
 window.Art = (function () {
   'use strict';
@@ -53,44 +53,9 @@ window.Art = (function () {
   </svg>`;
 
   // ゲームごとの小さな絵
-  const T = {
-    barricade: (() => {
-      let s = '<rect width="160" height="100" fill="#f2e4d4"/>';
-      for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) s += `<rect x="${41 + x * 16}" y="${11 + y * 16}" width="13" height="13" rx="2" fill="${y === 0 ? '#ecc3bd' : y === 4 ? '#c7d5e6' : '#e6d2bb'}"/>`;
-      return s + '<rect x="56" y="40" width="29" height="3" rx="1.5" fill="#8c5d42"/><rect x="102" y="43" width="3" height="29" rx="1.5" fill="#8c5d42"/><rect x="40" y="56" width="29" height="3" rx="1.5" fill="#8c5d42"/>'
-        + '<circle cx="79.5" cy="17.5" r="5" fill="#5a7fa8"/><circle cx="79.5" cy="81.5" r="5" fill="#d0645a"/>';
-    })(),
-    connections: (() => {
-      let s = '<rect width="160" height="100" fill="#dfe8f1"/>';
-      const R = '#d0645a', W = '#ffffff';
-      s += `<path d="M56 22V46M88 46V70M72 34H104M40 58H72" stroke="${R}" stroke-width="5" stroke-linecap="round"/>`;
-      s += `<path d="M56 34H88M104 58H120M72 70V82" stroke="${W}" stroke-width="5" stroke-linecap="round"/>`;
-      for (let y = 0; y < 5; y++) for (let x = 0; x < 6; x++) {
-        const cx = 40 + x * 16, cy = 22 + y * 12 * 1.0;
-        s += `<circle cx="${cx}" cy="${cy}" r="3.2" fill="${(x + y) % 2 ? W : R}" stroke="#9aaec4" stroke-width="${(x + y) % 2 ? 1 : 0}"/>`;
-      }
-      return s;
-    })(),
-    'kieru-sanmoku': `<rect width="160" height="100" fill="#e2eedb"/>
-      <path d="M68 16v68M92 16v68M44 40h72M44 64h72" stroke="#55604f" stroke-width="3" stroke-linecap="round"/>
-      <g fill="none" stroke="#5a7fa8" stroke-width="4"><circle cx="56" cy="28" r="7" opacity=".28"/><circle cx="80" cy="52" r="7"/><circle cx="104" cy="76" r="7"/></g>
-      <g stroke="#d0645a" stroke-width="4" stroke-linecap="round"><path d="M98 22l12 12M110 22 98 34"/><path d="M50 70l12 12M62 70 50 82"/></g>`,
-    wakka: (() => {
-      let s = '<rect width="160" height="100" fill="#2f4a3a"/><rect x="44" y="6" width="88" height="88" rx="10" fill="#c09160"/>';
-      const ring = (x, y, r, c, w) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
-      for (let i = 0; i < 9; i++) s += `<circle cx="${59 + (i % 3) * 29}" cy="${21 + Math.floor(i / 3) * 29}" r="12.5" fill="#8a5c30"/>`;
-      s += ring(59, 21, 4, '#e4572e', 3) + ring(88, 50, 7.5, '#e4572e', 2.6) + ring(117, 79, 11, '#e4572e', 2.4);
-      s += ring(88, 21, 11, '#2f6fde', 2.4) + ring(59, 79, 7.5, '#e8b10e', 2.6) + ring(117, 21, 4, '#3a9d5d', 3) + ring(117, 21, 11, '#3a9d5d', 2.4);
-      return s;
-    })(),
-    kakushi: `<rect width="160" height="100" fill="#2b2340"/>
-      <g transform="rotate(-8 60 50)"><rect x="40" y="22" width="34" height="50" rx="5" fill="#f7f1e3" stroke="#c99a3a" stroke-width="2"/><text x="57" y="56" font-family="Zen Maru Gothic, sans-serif" font-size="26" font-weight="700" text-anchor="middle" fill="#3a2d1c">4</text></g>
-      <g transform="rotate(7 100 50)"><rect x="84" y="24" width="34" height="50" rx="5" fill="#5b4a8a" stroke="#8f7fc4" stroke-width="2"/><text x="101" y="58" font-family="Zen Maru Gothic, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#e8e0ff">?</text></g>`,
-  };
-
   function thumb(g, cls = '') {
-    if (g.icon) return `<div class="thumb ${cls}"><img src="${esc(g.icon.wide)}" alt=""></div>`;
-    const inner = T[g.id] || `<rect width="160" height="100" fill="${esc(g.color || '#8a8478')}"/>
+    if (g.icon) return `<div class="thumb ${cls}"><img src="${esc(g.icon.wide)}" alt="" loading="lazy"></div>`;
+    const inner = `<rect width="160" height="100" fill="${esc(g.color || '#8a8478')}"/>
       <text x="80" y="64" font-family="Zen Maru Gothic, sans-serif" font-size="40" font-weight="700" text-anchor="middle" fill="#fff">${esc(g.mark || g.title[0])}</text>`;
     return `<div class="thumb ${cls}"><svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${inner}</svg></div>`;
   }
