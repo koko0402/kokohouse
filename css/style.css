@@ -253,12 +253,14 @@ textarea.input { resize: vertical; line-height: var(--line-h); border: 2px solid
   font-family: var(--hand); font-size: 34px; color: #fff;
   background: var(--c); border: 2px solid var(--ink); border-radius: 46% 54% 52% 48% / 52% 46% 54% 48%;
 }
+img.game-mark { object-fit: cover; background: none; }
 .game-mark.lg { width: 96px; height: 96px; font-size: 52px; }
 .game-hero { display: flex; gap: 16px; align-items: center; }
 .game-hero p { color: var(--muted); line-height: 1.7; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; }
+.video { display: block; width: 100%; max-width: 640px; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; background: #000; margin-bottom: 10px; }
 .rules { margin: 0; padding-left: 1.6em; line-height: var(--line-h); }
 
 /* ---------- 部屋 ---------- */
@@ -624,9 +626,9 @@ body.ui-launcher .cy-menu .cy-play:hover, body.ui-launcher .cy-menu .cy-play:foc
 
 /* ---------- ゲームをえらぶ（サイバー風） ---------- */
 .thumb { position: relative; overflow: hidden; background: #1d1545; }
-.thumb svg { display: block; width: 100%; height: 100%; }
+.thumb svg, .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 body.ui-launcher .cy-thumb { width: 100%; aspect-ratio: 16 / 9; flex: none; }
-body.ui-launcher .cy-thumb svg { filter: brightness(.82) saturate(.9); transition: filter .2s, transform .3s; }
+body.ui-launcher .cy-thumb svg, body.ui-launcher .cy-thumb img { filter: brightness(.82) saturate(.9); transition: filter .2s, transform .3s; }
 /* うすい走査線と下のかげ */
 body.ui-launcher .cy-thumb::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -654,7 +656,7 @@ body.ui-launcher .screen-gameSelect .gc-text::after {
   opacity: .5; transition: transform .15s, opacity .15s;
 }
 body.ui-launcher .screen-gameSelect .game-card:hover, body.ui-launcher .screen-gameSelect .game-card:focus-visible { transform: translateY(-3px); }
-body.ui-launcher .screen-gameSelect .game-card:hover .cy-thumb svg, body.ui-launcher .screen-gameSelect .game-card:focus-visible .cy-thumb svg { filter: none; transform: scale(1.04); }
+body.ui-launcher .screen-gameSelect .game-card:hover .cy-thumb :is(svg, img), body.ui-launcher .screen-gameSelect .game-card:focus-visible .cy-thumb :is(svg, img) { filter: none; transform: scale(1.04); }
 body.ui-launcher .screen-gameSelect .game-card:hover .gc-text::after, body.ui-launcher .screen-gameSelect .game-card:focus-visible .gc-text::after { opacity: 1; transform: translateX(3px); text-shadow: 0 0 8px var(--cy-cyan); }
 
 /* 部屋・ルールの画面の大きな絵 */
@@ -663,7 +665,7 @@ body.ui-launcher .game-hero .cy-thumb {
   aspect-ratio: 16 / 7; border: 1px solid var(--cy-edge); box-shadow: 0 0 20px rgba(138, 92, 255, .3);
   clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
 }
-body.ui-launcher .game-hero .cy-thumb svg { filter: brightness(.92); }
+body.ui-launcher .game-hero .cy-thumb :is(svg, img) { filter: brightness(.92); }
 @media (max-width: 520px) {
   body.ui-launcher .screen-gameSelect .game-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
   body.ui-launcher .screen-gameSelect .game-card { --cut: 12px; }

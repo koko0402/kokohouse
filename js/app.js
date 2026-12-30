@@ -75,7 +75,7 @@
   const head = (title, sub = '', backAttr = 'data-back') =>
     `<header class="screen-head"><button class="btn small back" ${backAttr}>← もどる</button>
      <div class="head-text"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}</div></header>`;
-  const gameMark = (g, size = '') => `<div class="game-mark ${size}" style="--c:${esc(g.color || '#777')}">${esc(g.mark || g.title[0])}</div>`;
+  const gameMark = (g, size = '') => g.icon ? `<img class="game-mark ${size}" src="${esc(g.icon.sq)}" alt="">` : `<div class="game-mark ${size}" style="--c:${esc(g.color || '#777')}">${esc(g.mark || g.title[0])}</div>`;
   // ランチャー（サイバー風）のときはゲームの絵、ノートのときは文字のマーク
   const gameFace = (g, size = '') => isLauncher() ? Art.thumb(g, `cy-thumb ${size}`) : gameMark(g, size);
   const statusBadge = (g) => g.status === 'open' ? '<span class="pill ok">遊べる</span>' : '<span class="pill">準備中</span>';
@@ -784,6 +784,7 @@
           <h3 class="section-title">ルール</h3>
           <ol class="rules">${(g.rules || []).map((r) => `<li>${esc(r)}</li>`).join('') || '<li>準備中</li>'}</ol>
           <h3 class="section-title">参考動画</h3>
+          ${vids.filter((v) => v.yt).map((v) => `<iframe class="video" src="https://www.youtube-nocookie.com/embed/${esc(v.yt)}?rel=0&playsinline=1${v.end ? `&end=${+v.end}` : ''}" title="${esc(v.title)}" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`).join('')}
           ${vids.length ? `<div class="list">${vids.map((v) => `<a class="list-item clickable" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">▶ <span class="li-main">${esc(v.title || v.url)}</span><span class="li-side">ひらく</span></a>`).join('')}</div>` : '<p class="muted">まだないよ。</p>'}
         </section>
         <div class="row wrap">

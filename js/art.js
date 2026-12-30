@@ -54,13 +54,6 @@ window.Art = (function () {
 
   // ゲームごとの小さな絵
   const T = {
-    ito: `<rect width="160" height="100" fill="#f4dfe4"/>
-      <g font-family="Zen Maru Gothic, sans-serif" font-weight="700" font-size="20" text-anchor="middle" fill="#c0566f">
-        <g transform="rotate(-14 80 120)"><rect x="40" y="24" width="34" height="50" rx="5" fill="#fff" stroke="#d98a9e" stroke-width="2"/><text x="57" y="56">12</text></g>
-        <g><rect x="63" y="20" width="34" height="50" rx="5" fill="#fff" stroke="#d98a9e" stroke-width="2"/><text x="80" y="52">57</text></g>
-        <g transform="rotate(14 80 120)"><rect x="86" y="24" width="34" height="50" rx="5" fill="#fff" stroke="#d98a9e" stroke-width="2"/><text x="103" y="56">93</text></g>
-      </g>
-      <path d="M44 86 C70 92 92 92 116 86" stroke="#c0566f" stroke-width="2" fill="none" stroke-dasharray="3 4"/>`,
     barricade: (() => {
       let s = '<rect width="160" height="100" fill="#f2e4d4"/>';
       for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) s += `<rect x="${41 + x * 16}" y="${11 + y * 16}" width="13" height="13" rx="2" fill="${y === 0 ? '#ecc3bd' : y === 4 ? '#c7d5e6' : '#e6d2bb'}"/>`;
@@ -101,6 +94,7 @@ window.Art = (function () {
   };
 
   function thumb(g, cls = '') {
+    if (g.icon) return `<div class="thumb ${cls}"><img src="${esc(g.icon.wide)}" alt=""></div>`;
     const inner = T[g.id] || `<rect width="160" height="100" fill="${esc(g.color || '#8a8478')}"/>
       <text x="80" y="64" font-family="Zen Maru Gothic, sans-serif" font-size="40" font-weight="700" text-anchor="middle" fill="#fff">${esc(g.mark || g.title[0])}</text>`;
     return `<div class="thumb ${cls}"><svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${inner}</svg></div>`;

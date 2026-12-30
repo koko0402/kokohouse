@@ -5,13 +5,14 @@
  *  title    : 表示名
  *  mark     : カードに出す1文字
  *  color    : カードの色
+ *  icon     : 絵を使うとき { sq: 正方形の画像, wide: 横長（16:9）の画像 }。なければ mark の文字
  *  players  : [最少人数, 最大人数]
  *  modes    : 'near'（近く＝同じ場所） / 'online'（オンライン）
  *  status   : 'open'（遊べる） / 'soon'（準備中）
  *  origin   : 元ネタ
  *  summary  : ひとことで言うと
  *  rules    : ルール（1行ずつ）
- *  videos   : 参考動画 [{ title, url }]
+ *  videos   : 参考動画 [{ title, url }]。yt（YouTubeの動画ID）と end（何秒まで）を書くと、ルールの画面でそのまま見られる
  *  path     : ゲーム本体のHTML（例 'games/xxx/index.html'）。公開ずみのゲームならそのURLでもOK。null なら「準備中」表示
  *  ownRoom  : true なら、部屋づくりはゲームの中でやる（kokohouse の部屋は使わず、すぐゲームを開く）
  *  odai     : true なら「案箱」に出す（最初から入れておくお題は js/data/odai.js）
@@ -29,6 +30,7 @@ window.GAMES = [
     title: 'ito',
     mark: 'い',
     color: '#e0607e',
+    icon: { sq: 'img/icon/ito.webp', wide: 'img/icon/ito-wide.webp' },
     cat: 'party',
     players: [2, 10],
     modes: ['near', 'online'],
@@ -42,7 +44,7 @@ window.GAMES = [
       'お題にそって、数字の大きさがわかるような答えを書く（例：お題「動物の強さ」で 90 なら「ライオン」）',
       'みんなの答えから小さい順を当てる。まちがえるとハートが減る',
     ],
-    videos: [],
+    videos: [{ title: 'ルール説明（めめんともり）', url: 'https://www.youtube.com/watch?v=uC50LFMapMI', yt: 'uC50LFMapMI', end: 56 }],
     path: 'games/ito/index.html',
     ownRoom: true,
     odai: true,
