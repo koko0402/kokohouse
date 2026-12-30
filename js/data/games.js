@@ -20,6 +20,7 @@
  *  box      : 案箱で入れるものの欄 [{ k: theme|sub|ans|ret|low|high, label, ph, max, need, maru, half, pick }]
  *             'illust' なら、文字ではなくイラストを入れる「イラスト箱」になる
  *  cat      : 'party'（みんなでしゃべる） / 'board'（盤） / 'card'（カード） / 'dice'（サイコロ）
+ *  old      : true なら、一覧では「昔遊び」のフォルダの中に出す（アソビ大全にある盤・カードのゲーム）
  *  roomKind : kokohouse の部屋からゲームの部屋へ入る方法
  *             'ito'（4けたの部屋ID） / 'wau'（6文字の部屋ID） / 'peer2'（2人用・オンラインはホストと2番目の人）
  *             'peerN'（players の最大人数まで。オンラインは部屋に入った順に席がうまる）
@@ -169,6 +170,7 @@ window.GAMES = [
   },
   {
     id: 'reversi',
+    old: true,
     roomKind: 'peer2',
     title: "リバーシ",
     mark: "◐",
@@ -190,6 +192,7 @@ window.GAMES = [
   },
   {
     id: 'yonmoku',
+    old: true,
     roomKind: 'peer2',
     title: "おとして四目",
     mark: "四",
@@ -210,6 +213,7 @@ window.GAMES = [
   },
   {
     id: 'gomoku',
+    old: true,
     roomKind: 'peer2',
     title: "五目ならべ",
     mark: "五",
@@ -231,6 +235,7 @@ window.GAMES = [
   },
   {
     id: 'sentori',
+    old: true,
     roomKind: 'peerN',
     title: "線とりはこ",
     mark: "□",
@@ -252,6 +257,7 @@ window.GAMES = [
   },
   {
     id: 'hitblow',
+    old: true,
     roomKind: 'peer2',
     title: "ヒット＆ブロー",
     mark: "●",
@@ -273,6 +279,7 @@ window.GAMES = [
   },
   {
     id: 'mancala',
+    old: true,
     roomKind: 'peer2',
     title: "マンカラ",
     mark: "◎",
@@ -294,6 +301,7 @@ window.GAMES = [
   },
   {
     id: 'muhle',
+    old: true,
     roomKind: 'peer2',
     title: "ミューレ",
     mark: "⊡",
@@ -315,6 +323,7 @@ window.GAMES = [
   },
   {
     id: 'hex',
+    old: true,
     roomKind: 'peer2',
     title: "ヘックス",
     mark: "⬡",
@@ -336,6 +345,7 @@ window.GAMES = [
   },
   {
     id: 'checkers',
+    old: true,
     roomKind: 'peer2',
     title: "チェッカー",
     mark: "◉",
@@ -357,6 +367,7 @@ window.GAMES = [
   },
   {
     id: 'usagi',
+    old: true,
     roomKind: 'peer2',
     title: "うさぎと猟犬",
     mark: "兎",
@@ -420,6 +431,7 @@ window.GAMES = [
   },
   {
     id: 'mahjong',
+    old: true,
     roomKind: 'peerN',
     title: "{title}",
     mark: "中",
@@ -462,6 +474,7 @@ window.GAMES = [
   },
   {
     id: 'yacht',
+    old: true,
     roomKind: 'peerN',
     title: "ヨット",
     mark: "⚄",
@@ -483,6 +496,7 @@ window.GAMES = [
   },
   {
     id: 'chess',
+    old: true,
     roomKind: 'peer2',
     title: "チェス",
     mark: "♞",
@@ -504,6 +518,7 @@ window.GAMES = [
   },
   {
     id: 'shogi',
+    old: true,
     roomKind: 'peer2',
     title: "将棋",
     mark: "将",
@@ -525,6 +540,7 @@ window.GAMES = [
   },
   {
     id: 'mini-shogi',
+    old: true,
     roomKind: 'peer2',
     title: "5五将棋",
     mark: "歩",
@@ -546,6 +562,7 @@ window.GAMES = [
   },
   {
     id: 'daifugo',
+    old: true,
     roomKind: 'peerN',
     title: "大富豪",
     mark: "富",
@@ -567,6 +584,7 @@ window.GAMES = [
   },
   {
     id: 'shichinarabe',
+    old: true,
     roomKind: 'peerN',
     title: "七並べ",
     mark: "7",
@@ -588,6 +606,7 @@ window.GAMES = [
   },
   {
     id: 'shinkei',
+    old: true,
     roomKind: 'peerN',
     title: "神経衰弱",
     mark: "？",
@@ -609,6 +628,7 @@ window.GAMES = [
   },
   {
     id: 'speed',
+    old: true,
     roomKind: 'peer2',
     title: "スピード",
     mark: "速",
@@ -630,6 +650,7 @@ window.GAMES = [
   },
   {
     id: 'sensou',
+    old: true,
     roomKind: 'peer2',
     title: "戦争",
     mark: "戦",
@@ -672,6 +693,7 @@ window.GAMES = [
   },
   {
     id: 'butashippo',
+    old: true,
     roomKind: 'peerN',
     title: "ぶたのしっぽ",
     mark: "豚",
@@ -693,6 +715,7 @@ window.GAMES = [
   },
   {
     id: 'takoyaki',
+    old: true,
     roomKind: 'peerN',
     title: "たこやき",
     mark: "蛸",
@@ -714,6 +737,7 @@ window.GAMES = [
   },
   {
     id: 'blackjack',
+    old: true,
     roomKind: 'peerN',
     title: "ブラックジャック",
     mark: "21",
@@ -735,6 +759,7 @@ window.GAMES = [
   },
   {
     id: 'lastone',
+    old: true,
     roomKind: 'peerN',
     title: "{title}",
     mark: "1",
@@ -756,6 +781,7 @@ window.GAMES = [
   },
   {
     id: 'holdem',
+    old: true,
     roomKind: 'peerN',
     title: "テキサスホールデム",
     mark: "♠",
@@ -882,6 +908,7 @@ window.GAMES = [
   },
   {
     id: 'domino',
+    old: true,
     roomKind: 'peerN',
     title: "ドミノ",
     mark: "⚃",
@@ -903,6 +930,7 @@ window.GAMES = [
   },
   {
     id: 'diamond',
+    old: true,
     roomKind: 'peerN',
     title: "ダイヤモンドゲーム",
     mark: "✶",
@@ -924,6 +952,7 @@ window.GAMES = [
   },
   {
     id: 'ludo',
+    old: true,
     roomKind: 'peerN',
     title: "ルド",
     mark: "⚀",
@@ -945,6 +974,7 @@ window.GAMES = [
   },
   {
     id: 'backgammon',
+    old: true,
     roomKind: 'peer2',
     title: "バックギャモン",
     mark: "◢",
@@ -966,6 +996,7 @@ window.GAMES = [
   },
   {
     id: 'koikoi',
+    old: true,
     roomKind: 'peer2',
     title: "花札こいこい",
     mark: "花",

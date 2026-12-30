@@ -725,6 +725,15 @@ body.ui-launcher .odai-item.mine .odai-text::before { color: var(--cy-cyan); bor
 body.ui-launcher .screen-roomLobby .game-card.on { --edge: linear-gradient(100deg, var(--cy-pink), var(--cy-cyan)); filter: drop-shadow(0 0 10px rgba(255, 90, 217, .5)); }
 
 /* ゲーム一覧の種類ごとの見出し */
+.folder-card { display: flex; align-items: center; gap: 14px; width: 100%; margin-bottom: 8px; text-align: left; }
+.folder-mark { width: 56px; height: 46px; flex: none; fill: #d9a866; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.folder-mark .front { fill: #f0c987; }
+.folder-name { flex: 1; font-size: 20px; font-weight: 700; }
+.folder-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 18px; }
+.screen-roomLobby .folder-card.on { box-shadow: 0 0 0 3px var(--blue), 0 4px 12px rgba(0, 0, 0, .12); }
+body.ui-launcher .folder-mark { fill: #2a1c5e; stroke: var(--cy-cyan); }
+body.ui-launcher .folder-mark .front { fill: #3b2a80; }
+body.ui-launcher .screen-roomLobby .folder-card.on { --edge: linear-gradient(100deg, var(--cy-pink), var(--cy-cyan)); }
 .cat-head { display: flex; align-items: baseline; gap: 8px; margin: 26px 0 12px; font-size: 17px; }
 .cat-head:first-child { margin-top: 4px; }
 .cat-head .muted { font-weight: 400; }

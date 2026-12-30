@@ -447,16 +447,28 @@
     return xs.length ? `<h3 class="cat-head">${name}<span class="muted small">${xs.length}</span></h3><div class="game-grid">${xs.map(card).join('')}</div>` : '';
   }).join('');
 
-  Screens.gameSelect = ({ mode }) => {
+  // 「昔遊び」のフォルダ。外の一覧にはフォルダを1つ出し、中に入ると old のゲームだけが並ぶ
+  const OLD = '昔遊び';
+  const oldFolder = (list, attr, on = false) => {
+    const xs = list.filter((g) => g.old);
+    return xs.length ? `<button class="card folder-card${on ? ' on' : ''}" ${attr}>
+        <svg class="folder-mark" viewBox="0 0 64 52" aria-hidden="true"><path d="M4 10a5 5 0 0 1 5-5h14l6 7h26a5 5 0 0 1 5 5v26a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path class="front" d="M4 21h56v22a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/></svg>
+        <span class="folder-name">${OLD}</span><span class="pill">${xs.length}こ</span></button>` : '';
+  };
+  const gameList = (list, card, { old = false, attr = '', on = false } = {}) =>
+    (old ? '' : oldFolder(list, attr, on)) + byCat(list.filter((g) => !!g.old === old), card);
+  const goAttr = (name, params) => `data-go="${name}" data-params='${esc(JSON.stringify(params))}'`;
+
+  Screens.gameSelect = ({ mode, old = false }) => {
     const list = GAMES.filter((g) => g.modes.includes(mode));
     return {
-      html: `${head('ゲームをえらぶ', `${MODE[mode]}で遊べるゲーム`)}
-        ${byCat(list, (g) => `
+      html: `${head(old ? OLD : 'ゲームをえらぶ', `${MODE[mode]}で遊べるゲーム`)}
+        ${gameList(list, (g) => `
             <button class="card game-card" data-go="roomMenu" data-params='${esc(JSON.stringify({ mode, gameId: g.id }))}'>
               ${gameFace(g)}
               <div class="gc-text"><h3>${esc(g.title)}</h3><p>${esc(g.summary || '')}</p>
               <div class="pills"><span class="pill">${players(g)}</span>${statusBadge(g)}</div></div>
-            </button>`) || '<p class="empty panel">まだゲームがないよ。</p>'}`,
+            </button>`, { old, attr: goAttr('gameSelect', { mode, old: true }) }) || '<p class="empty panel">まだゲームがないよ。</p>'}`,
     };
   };
 
@@ -736,17 +748,19 @@
   };
 
   /* ---------- ゲーム説明 ---------- */
-  Screens.guide = ({ tab = 'games', gameId = '' } = {}) => {
+  const guideCard = (g) => `
+      <button class="card game-card" data-go="guideDetail" data-params='${esc(JSON.stringify({ gameId: g.id }))}'>
+        ${gameMark(g)}<div class="gc-text"><h3>${esc(g.title)}</h3><p>${esc(g.summary || '')}</p>
+        <div class="pills"><span class="pill">${players(g)}</span>${g.modes.map((m) => `<span class="pill">${MODE[m]}</span>`).join('')}${statusBadge(g)}</div></div>
+      </button>`;
+  Screens.guide = ({ tab = 'games', gameId = '', old = false } = {}) => {
+    if (old) return { html: head(OLD) + gameList(GAMES, guideCard, { old }) };
     let cur = tab;
     const body = (el) => {
       $$('[data-tab]', el).forEach((b) => b.classList.toggle('on', b.dataset.tab === cur));
       const box = $('[data-body]', el);
       if (cur === 'games') {
-        box.innerHTML = byCat(GAMES, (g) => `
-          <button class="card game-card" data-go="guideDetail" data-params='${esc(JSON.stringify({ gameId: g.id }))}'>
-            ${gameMark(g)}<div class="gc-text"><h3>${esc(g.title)}</h3><p>${esc(g.summary || '')}</p>
-            <div class="pills"><span class="pill">${players(g)}</span>${g.modes.map((m) => `<span class="pill">${MODE[m]}</span>`).join('')}${statusBadge(g)}</div></div>
-          </button>`);
+        box.innerHTML = gameList(GAMES, guideCard, { attr: goAttr('guide', { old: true }) });
         return;
       }
       const fb = Store.feedback();
@@ -1013,6 +1027,7 @@
 
   Screens.roomLobby = () => {
     let off = null;
+    let inOld = false; // 「昔遊び」のフォルダを開いているか
     const fits = (g, n) => n >= g.players[0] && n <= g.players[1];
     const paint = (el) => {
       const r = Room.get(), meId = Store.me().id;
@@ -1037,12 +1052,12 @@
       // ゲーム
       const n = r.members.length;
       $('[data-pick-hint]', el).textContent = r.isHost ? 'えらぶと、部屋のみんなの画面でそのゲームが始まるよ' : 'ゲームはホストがえらぶよ';
-      $('[data-games]', el).innerHTML = byCat(GAMES.filter((x) => x.status === 'open' && x.path), (x) => `
+      $('[data-games]', el).innerHTML = (inOld ? `<div class="folder-head"><button class="btn small" data-old="">← もどる</button><b>${OLD}</b></div>` : '') + gameList(GAMES.filter((x) => x.status === 'open' && x.path), (x) => `
         <button class="card game-card${r.game === x.id ? ' on' : ''}" ${r.isHost ? `data-pick="${esc(x.id)}"` : 'disabled'}>
           ${gameFace(x)}
           <div class="gc-text"><h3>${esc(x.title)}</h3>
           <div class="pills"><span class="pill${fits(x, n) ? '' : ' warn'}">${players(x)}</span>${x.modes.includes(r.mode) ? '' : `<span class="pill warn">${r.mode === 'near' ? 'オンライン向け' : '近く向け'}</span>`}</div></div>
-        </button>`);
+        </button>`, { old: inOld, attr: 'data-old="1"', on: !!(r.game && (gameById(r.game) || {}).old) });
     };
     return {
       html: `${head('部屋', 'ゲームをえらんで、みんなで遊ぼう')}
@@ -1065,6 +1080,8 @@
         paint(el);
         off = Room.onChange(() => paint(el));
         el.addEventListener('click', async (e) => {
+          const box = e.target.closest('[data-old]');
+          if (box) { inOld = !!box.dataset.old; paint(el); $('[data-games]', el).scrollIntoView({ block: 'start' }); return; }
           const pick = e.target.closest('[data-pick]');
           if (pick) {
             const g = gameById(pick.dataset.pick), n = Room.get().members.length;
