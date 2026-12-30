@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#2c2f36">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
-<title>ミューレ</title>
+<meta name="apple-mobile-web-app-title" content="ナインメンズモリス">
+<title>ナインメンズモリス</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="kit.css">
 <style>
@@ -17,6 +17,9 @@
   .left { display: flex; justify-content: space-between; margin: 8px 0 0; font-weight: 700; flex-wrap: wrap; gap: 6px; }
   .pips { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: middle; }
   .pips i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .top { flex-wrap: wrap; gap: 4px 8px; }
+  .top a { padding-right: 0; }
+  .top h1 { font-size: clamp(17px, 5.4vw, 22px); }
 </style>
 </head>
 <body>
@@ -47,7 +50,7 @@ function movesOf(S, p) {
   return out;
 }
 Kit.start({
-  id: 'muhle', title: 'ミューレ', min: 2, max: 2,
+  id: 'muhle', title: 'ナインメンズモリス', min: 2, max: 2,
   names: () => NAME, colors: ['#e9e2d0', '#26262b'],
   setup: () => ({ b: Array(24).fill(-1), hand: [9, 9], p: 0, sel: null, take: false, win: null }),
   actor: S => (S.win !== null ? null : S.p),

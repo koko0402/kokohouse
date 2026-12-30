@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#f6f3ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
-<title>橋つなぎ</title>
+<meta name="apple-mobile-web-app-title" content="Connections">
+<title>Connections</title>
 <link rel="stylesheet" href="style.css">
 <style>
   /* 木の机・黒い盤・赤とクリームの突起・八角形のタイル */
@@ -34,7 +34,7 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><a href="../../index.html" target="_top">← kokohouse</a><h1>橋つなぎ</h1></div>
+  <div class="top"><a href="../../index.html" target="_top">← kokohouse</a><h1>Connections</h1></div>
   <p class="turn" id="turn"></p>
   <div class="frame"><svg id="svg" viewBox="0 -26 440 492"></svg></div>
   <div class="bar"><button class="btn" id="reset">最初から</button></div>
@@ -112,7 +112,7 @@ function draw() {
   let s = `<rect x="0" y="-26" width="440" height="492" fill="#1a1a1a"/>`;
   for (const y of [-22, 444]) {
     s += `<rect x="170" y="${y}" width="100" height="18" rx="3" fill="var(--p1)"/>
-      <text x="220" y="${y + 13.5}" fill="#fff" font-size="12" font-weight="800" text-anchor="middle" letter-spacing="2">橋つなぎ</text>`;
+      <text x="220" y="${y + 13.5}" fill="#fff" font-size="12" font-weight="800" text-anchor="middle" letter-spacing=".4">Connections</text>`;
   }
   for (const k in bridge) {
     const [r, c] = k.split(',').map(Number);

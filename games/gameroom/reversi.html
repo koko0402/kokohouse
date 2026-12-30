@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#1d5a3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
-<title>リバーシ</title>
+<meta name="apple-mobile-web-app-title" content="オセロ">
+<title>オセロ</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="kit.css">
 <style>
@@ -42,7 +42,7 @@ const legal = (b, p) => Kit.range(64).filter(i => flips(b, p, i).length);
 const count = (b, p) => b.filter(x => x === p).length;
 
 Kit.start({
-  id: 'reversi', title: 'リバーシ', min: 2, max: 2,
+  id: 'reversi', title: 'オセロ', min: 2, max: 2,
   names: () => NAME,
   setup: () => { const b = Array(64).fill(-1); b[27] = b[36] = 1; b[28] = b[35] = 0; return { b, p: 0, over: false, last: null, pass: false }; },
   actor: S => (S.over ? null : S.p),

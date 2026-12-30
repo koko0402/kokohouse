@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#2f4a3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
-<title>ゲーム部屋</title>
+<meta name="apple-mobile-web-app-title" content="オートリオ">
+<title>オートリオ</title>
 <link rel="stylesheet" href="style.css">
 <style>
   /* 緑のフェルトに、木の盤と色つきの輪 */
@@ -25,7 +25,7 @@
   }
   .tray { max-width: 440px; margin: 0 auto 12px; }
   .tray svg { display: block; width: 100%; height: auto; touch-action: manipulation; user-select: none; }
-  .stock { display: grid; gap: 8px; max-width: 440px; margin: 0 auto; }
+  .stock { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-width: 440px; margin: 0 auto; }
   .row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(0,0,0,.16); border: 2px solid transparent; }
   .row.now { border-color: currentColor; background: rgba(0,0,0,.28); }
   .row .who { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -35,6 +35,11 @@
   .sz svg { width: 24px; height: 24px; }
   .count { font-size: 13px; opacity: .85; }
   .players { display: inline-flex; gap: 6px; }
+  @media (max-width: 432px) {
+    .stock .row { flex-wrap: wrap; gap: 6px; }
+    .stock .who { flex-basis: 100%; }
+    .stock .sz { flex: 1; justify-content: center; padding-inline: 2px; }
+  }
 </style>
 </head>
 <body>

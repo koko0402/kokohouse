@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#f3efe2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
-<title>線とりはこ</title>
+<meta name="apple-mobile-web-app-title" content="ドット＆ボックス">
+<title>ドット＆ボックス</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="kit.css">
 <style>
@@ -18,6 +18,9 @@
   .bd { max-width: 480px; margin: 0 auto; }
   .score { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; font-weight: 800; margin-top: 8px; }
   .score span { display: inline-flex; gap: 6px; align-items: center; }
+  .top { flex-wrap: wrap; gap: 4px 8px; }
+  .top a { padding-right: 0; }
+  .top h1 { font-size: clamp(17px, 5.4vw, 22px); }
 </style>
 </head>
 <body>
@@ -30,7 +33,7 @@ const D = 5, C = D - 1, U = 80, O = 24;
 const COL = ['#e4572e', '#2f6fde', '#2e9e6a', '#c58b1a'];
 const boxSides = (S, x, y) => [S.h[y * C + x], S.h[(y + 1) * C + x], S.v[y * D + x], S.v[y * D + x + 1]].filter(z => z !== -1).length;
 Kit.start({
-  id: 'sentori', title: '線とりはこ', min: 2, max: 4,
+  id: 'sentori', title: 'ドット＆ボックス', min: 2, max: 4,
   colors: COL,
   setup: () => ({ h: Array(D * C).fill(-1), v: Array(C * D).fill(-1), box: Array(C * C).fill(-1), p: 0, over: false }),
   actor: S => (S.over ? null : S.p),

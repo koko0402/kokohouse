@@ -65,9 +65,9 @@
 |---|---|---|
 | ito | `games/ito/`（ito-fee6d.web.app の中身を kokohouse に入れて改造。数字をかくす・お題箱・kokohouse のアイコン。追加分は `games/ito/js/kokohouse.js`） | オンラインは Firebase（本家と同じ部屋につながる） |
 | そういうお前はどうなんだ | `games/what-about-you/`（what-about-you-game.web.app の中身を kokohouse に入れたもの。kokohouse の名前とアイコンが最初から入る） | オンラインは Firebase（本家と同じ部屋につながる） |
-| バリケード / 橋つなぎ / 消える三目並べ | `games/gameroom/*.html` | GitHub `koko0402/koko-gameroom`（オンラインは PeerJS、`online.js` と `style.css` を共有） |
-| わっかならべ / かくし札 | `games/gameroom/wakka.html` / `kakushi.html` | kokohouse で作ったもの（同じ `online.js`。わっかならべは4人まで） |
-| 定番の盤・カードのゲーム（リバーシ、将棋、チェスなど） | `games/gameroom/*.html` | kokohouse で作ったもの。共通の骨組み `kit.js` / `kit.css` を使う（オンラインは入った人が操作だけ送り、部屋を作った人が盤面を配る）。将棋2つは `shogi-core.js` を共有 |
+| コリドール / Connections / 消える三目並べ | `games/gameroom/*.html` | GitHub `koko0402/koko-gameroom`（オンラインは PeerJS、`online.js` と `style.css` を共有） |
+| オートリオ / ロジカル真王 | `games/gameroom/wakka.html` / `kakushi.html` | kokohouse で作ったもの（同じ `online.js`。オートリオは4人まで） |
+| 定番の盤・カードのゲーム（オセロ、将棋、チェスなど） | `games/gameroom/*.html` | kokohouse で作ったもの。共通の骨組み `kit.js` / `kit.css` を使う（オンラインは入った人が操作だけ送り、部屋を作った人が盤面を配る）。将棋2つは `shogi-core.js` を共有 |
 
 ## これからやること（メモ）
 

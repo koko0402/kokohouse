@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#4a3420">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
-<title>五目ならべ</title>
+<meta name="apple-mobile-web-app-title" content="五目並べ">
+<title>五目並べ</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="kit.css">
 <style>
@@ -36,7 +36,7 @@ function five(b, i) {
   return null;
 }
 Kit.start({
-  id: 'gomoku', title: '五目ならべ', min: 2, max: 2,
+  id: 'gomoku', title: '五目並べ', min: 2, max: 2,
   names: () => NAME,
   setup: () => ({ b: Array(N * N).fill(-1), p: 0, win: null, line: [], last: null }),
   actor: S => (S.win !== null ? null : S.p),

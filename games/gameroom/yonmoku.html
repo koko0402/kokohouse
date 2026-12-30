@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#20357a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ゲーム部屋">
-<title>おとして四目</title>
+<meta name="apple-mobile-web-app-title" content="四目並べ">
+<title>四目並べ</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="kit.css">
 <style>
@@ -35,7 +35,7 @@ function four(b, i) {
   return null;
 }
 Kit.start({
-  id: 'yonmoku', title: 'おとして四目', min: 2, max: 2,
+  id: 'yonmoku', title: '四目並べ', min: 2, max: 2,
   names: () => NAME, colors: COL,
   setup: () => ({ b: Array(W * H).fill(-1), p: 0, win: null, line: [], last: null }),
   actor: S => (S.win !== null ? null : S.p),

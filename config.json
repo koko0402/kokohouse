@@ -59,7 +59,7 @@
     }
   },
   "koibumi": {
-    "title": "こいぶみ",
+    "title": "ラブレター",
     "terms": {
       "token": "♥",
       "tokenEmpty": "♡"
@@ -100,7 +100,7 @@
     }
   },
   "kakushi": {
-    "title": "かくし札",
+    "title": "ロジカル真王",
     "cards": {
       "0": {
         "name": "まもり",
@@ -155,10 +155,10 @@
     }
   },
   "lastone": {
-    "title": "ラストワン",
+    "title": "UNO",
     "terms": {
-      "call": "ラストワン",
-      "back": "LAST ONE"
+      "call": "ウノ",
+      "back": "UNO"
     },
     "cards": {
       "s": {
@@ -184,10 +184,10 @@
     }
   },
   "kabusekko": {
-    "title": "かぶせっこ"
+    "title": "ゴブレットゴブラーズ"
   },
   "wakka": {
-    "title": "わっかならべ"
+    "title": "オートリオ"
   },
   "kokoro": {
     "title": "心を合わせて"
@@ -221,7 +221,7 @@
     "title": "曲あて"
   },
   "odaiate": {
-    "title": "お題あて"
+    "title": "アキネーター"
   },
   "burst": {
     "title": "バースト"
