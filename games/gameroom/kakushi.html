@@ -41,7 +41,7 @@
     position: relative; display: grid; place-items: center; flex: none; padding: 0;
     width: 60px; aspect-ratio: 2 / 3; border-radius: 7px; overflow: hidden;
     background: #102322; border: 1px solid #ebdebd85; box-shadow: 0 2px 4px #0005;
-    color: #fff8ec; line-height: 1;
+    color: #fff8ec; line-height: 1; container-type: inline-size;
   }
   .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .card b {
@@ -51,7 +51,7 @@
   }
   .card i {
     position: absolute; inset: auto 0 0; padding: 24% 0 7%; text-align: center;
-    font: 700 11px/1 system-ui; text-shadow: 0 1px 3px #000;
+    font: 700 min(11px, calc(94cqw / var(--n, 1)))/1 system-ui; white-space: nowrap; text-shadow: 0 1px 3px #000;
     background: linear-gradient(transparent, #080f17ec 70%);
   }
   .card.back { background: #092a2c url("../../img/kakushi/back.webp") center / cover; }
@@ -68,7 +68,7 @@
   .deck { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px clamp(5px, 1.6vw, 12px); padding: 8px 0; }
   .deck .card { width: 100%; }
   .deck .card b { font-size: clamp(16px, 4.7vw, 24px); }
-  .deck .card i { font-size: clamp(10px, 2.85vw, 15px); }
+  .deck .card i { font-size: min(clamp(10px, 2.85vw, 15px), calc(94cqw / var(--n, 1))); }
   .deck .card.on { outline: 2px solid var(--gold); outline-offset: 1px; transform: translateY(-4px); }
   .deck .card.on::after { content: '✓'; position: absolute; top: 0; right: 0; padding: 3px; border-radius: 0 0 0 6px; font: bold 12px/1 system-ui; background: var(--gold); color: #15211e; }
   .panel p { margin: 0 0 8px; }
@@ -230,14 +230,14 @@ function useCard(p, n, a = {}) {
     }
     if (n === 6) {
       const seen = randomFrom(S.hand[o], 2).sort((x, y) => x - y);
-      if (seen.length) S.memo[p].push(`のぞき：相手の手札に ${seen.join(' と ')} がある`);
+      if (seen.length) S.memo[p].push(`${CARDS[6][0]}：相手の手札に ${seen.join(' と ')} がある`);
       say(`${who(p)}が手札を${seen.length}枚のぞいた`);
     }
     if (n === 7 && a.slot !== undefined && a.card !== undefined && S.hand[p].includes(a.card)) {
       const old = S.hidden[p][a.slot];
       S.hidden[p][a.slot] = a.card;
       S.hand[p] = S.hand[p].filter(x => x !== a.card).concat(old).sort((x, y) => x - y);
-      say(`${who(p)}が隠し札を1枚すりかえた`);
+      say(`${who(p)}が隠し札を1枚入れかえた`);
     }
     if (n === 8) S.noEffect[o] = true;
     if (n === 9 && a.card !== undefined && hiddenCount(p) === 1 && S.hand[p].includes(a.card) && !onField(o, a.card)) {
@@ -283,7 +283,7 @@ function face(p) {
 }
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const item = n => N.raw.cards?.[n]?.item || '';
-const faceArt = n => `${N.icon(n)}<b>${n}</b><i>${esc(CARDS[n][0])}</i>`;
+const faceArt = n => `${N.icon(n)}<b>${n}</b><i style="--n:${CARDS[n][0].length}">${esc(CARDS[n][0])}</i>`;
 const card = (n, cls = '') => `<span class="card ${cls}">${faceArt(n)}</span>`;
 const back = (cls = '') => `<span class="card back ${cls}" role="img" aria-label="伏せ札"></span>`;
 const choose = (n, action, selected, disabled = false) =>
@@ -445,7 +445,7 @@ game.addEventListener('click', e => {
 });
 
 document.getElementById('reset').onclick = () => { if (Online.active && Online.me !== 0) return; reset(); };
-document.getElementById('rulecards').innerHTML = CARDS.map((c, i) => `<li><button class="card" data-inspect="${i}" aria-label="${esc(c[0])}を拡大">${faceArt(i)}</button><span><b>${esc(c[0])} ・ ${esc(item(i))}</b><br>${esc(c[1])}</span></li>`).join('');
+document.getElementById('rulecards').innerHTML = CARDS.map((c, i) => `<li><button class="card" data-inspect="${i}" aria-label="${esc(c[0])}を拡大">${faceArt(i)}</button><span><b>${esc([c[0], item(i)].filter(Boolean).join(' ・ '))}</b><br>${esc(c[1])}</span></li>`).join('');
 
 document.getElementById('rulecards').onclick = e => {
   const btn = e.target.closest('[data-inspect]');

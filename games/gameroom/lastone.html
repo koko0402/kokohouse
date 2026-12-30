@@ -47,7 +47,7 @@
 <script src="kit.js"></script>
 <script src="../../js/names.js"></script>
 <script>
-// カードの表：4色 ×（0 が1枚、1〜9・とばし・はんてん・+2 が2枚ずつ）＋ 色かえ4枚・色かえ+4 が4枚
+// カードの表：4色 ×（0 が1枚、1〜9・スキップ・リバース・ドロー2 が2枚ずつ）＋ ワイルド4枚・ワイルドドロー4 が4枚
 const CARDS = [];
 for (let c = 0; c < 4; c++) for (const v of ['0', ...'123456789'.split('').flatMap(x => [x, x]), 's', 's', 'r', 'r', 'd', 'd']) CARDS.push({ c, v });
 for (let k = 0; k < 4; k++) CARDS.push({ c: 4, v: 'w' }, { c: 4, v: 'w4' });
@@ -130,7 +130,7 @@ Kit.start({
     }
     if (a.t === 'keep' && S.drew !== null) { S.drew = null; sortH(h); Kit.log(S, `${Kit.name(p)}は1枚ひいた`); return next(S, p, 1); }
     if (a.t !== 'play' || !h.includes(a.v) || !ok(S, a.v) || (S.drew !== null && a.v !== S.drew)) return;
-    // 色かえ+4 は、場の色と同じ色の札を持っていないときだけ出していい（持っていたらチャレンジで見つかる）
+    // ワイルドドロー4 は、場の色と同じ色の札を持っていないときだけ出していい（持っていたらチャレンジで見つかる）
     const guilty = CARDS[a.v].v === 'w4' && h.some(i => i !== a.v && CARDS[i].c === S.col);
     h.splice(h.indexOf(a.v), 1);
     S.used.push(S.top); S.top = a.v; S.drew = null; sortH(h);

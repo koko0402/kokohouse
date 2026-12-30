@@ -91,7 +91,7 @@ const N = Names.game('xeno');
 document.title = N.title;
 // 数字, 名前, 絵, 枚数, 色, 効果
 const K = [null,
-  [1, N.name(1), N.emoji(1), 2, '#7aa95c', 'はじめに出た1枚は何もおきない。場に2枚目が出たら、{9}と同じ効果（ただし、{10}を捨てさせてもうまれかわる）'],
+  [1, N.name(1), N.emoji(1), 2, '#7aa95c', 'はじめに出た1枚は何もおきない。場に2枚目が出たら、{9}と同じ効果（ただし、{10}を捨てさせても転生する）'],
   [2, N.name(2), N.emoji(2), 2, '#5b7fb8', 'ほかの人の札を言い当てる。当たったらその人は脱落'],
   [3, N.name(3), N.emoji(3), 2, '#8a6d4b', 'ほかの人の札をこっそり見る'],
   [4, N.name(4), N.emoji(4), 2, '#e3a0b8', '次の自分の番まで、ほかの人の札の効果を受けない'],
@@ -100,7 +100,7 @@ const K = [null,
   [7, N.name(7), N.emoji(7), 2, '#8b5cc2', '次の自分の番は、山から3枚ひいて1枚えらべる（残りは山にもどしてまぜる）'],
   [8, N.name(8), N.emoji(8), 2, '#3fa37a', 'ほかの人と札を交換する'],
   [9, N.name(9), N.emoji(9), 1, '#c2452f', 'ほかの人に山から1枚ひかせて、2枚ともみんなに見せる。どちらか1枚をえらんで捨てさせる'],
-  [10, N.name(10), N.emoji(10), 1, '#d9a520', '出せない。捨てさせられたら脱落。でも、{9}以外で捨てさせられたら、よけておいた札でうまれかわる'],
+  [10, N.name(10), N.emoji(10), 1, '#d9a520', '出せない。捨てさせられたら脱落。でも、{9}以外で捨てさせられたら、よけておいた札で転生する'],
 ].map(k => k && [k[0], k[1], k[2], k[3], k[4], N.fmt(k[5])]);
 const NM = v => K[v][1];
 const NEED = [2, 3, 5, 6, 8, 9];
@@ -157,14 +157,14 @@ function knock(S, q, why) {
   S.out[q] = true; S.used[q].push(...S.hand[q]); S.hand[q] = [];
   Kit.log(S, `${Kit.name(q)}は脱落（${why}）`);
 }
-// q の札 c を捨てさせる（効果はおきない）。10 ならうまれかわるか脱落
+// q の札 c を捨てさせる（効果はおきない）。10 なら転生するか脱落
 function drop(S, q, c, king) {
   const h = S.hand[q];
   h.splice(h.indexOf(c), 1); S.used[q].push(c);
   if (c !== 10) return;
   if (!king && S.reborn !== null) {
     S.used[q].push(...h); S.hand[q] = [S.reborn]; S.reborn = null;
-    Kit.log(S, `${Kit.name(q)}の ${NM(10)} がうまれかわった！（手札を全部捨てて、よけておいた札をとった）`);
+    Kit.log(S, `${Kit.name(q)}の ${NM(10)} が転生した！（手札を全部捨てて、よけておいた札をとった）`);
   } else knock(S, q, `${NM(10)}が見つかった`);
 }
 function finish(S) {

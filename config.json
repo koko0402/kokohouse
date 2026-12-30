@@ -3,7 +3,7 @@
   "xeno": {
     "title": "xeno",
     "terms": {
-      "reborn": "うまれかわり札"
+      "reborn": "転生札"
     },
     "cards": {
       "1": {
@@ -66,36 +66,36 @@
     },
     "cards": {
       "1": {
-        "name": "たんてい",
-        "emoji": "🔍"
+        "name": "兵士",
+        "emoji": "💂"
       },
       "2": {
-        "name": "のぞきあな",
-        "emoji": "🕳️"
+        "name": "道化",
+        "emoji": "🤡"
       },
       "3": {
-        "name": "うでずもう",
-        "emoji": "💪"
+        "name": "騎士",
+        "emoji": "🏇"
       },
       "4": {
-        "name": "おまもり",
-        "emoji": "🧿"
+        "name": "僧侶",
+        "emoji": "🙏"
       },
       "5": {
-        "name": "つむじかぜ",
-        "emoji": "🌀"
+        "name": "魔術師",
+        "emoji": "🧙"
       },
       "6": {
-        "name": "いれかえ",
-        "emoji": "🔁"
+        "name": "将軍",
+        "emoji": "🎖️"
       },
       "7": {
-        "name": "ねこ",
-        "emoji": "🐈"
+        "name": "大臣",
+        "emoji": "🎩"
       },
       "8": {
-        "name": "こいぶみ",
-        "emoji": "💌"
+        "name": "姫",
+        "emoji": "👸"
       }
     }
   },
@@ -103,53 +103,43 @@
     "title": "ロジカル真王",
     "cards": {
       "0": {
-        "name": "まもり",
-        "item": "盾",
+        "name": "守護の盾",
         "image": "img/kakushi/0.webp"
       },
       "1": {
-        "name": "さらし",
-        "item": "剣",
+        "name": "破壊の剣",
         "image": "img/kakushi/1.webp"
       },
       "2": {
-        "name": "れんだ",
-        "item": "銃砲",
+        "name": "連撃の銃砲",
         "image": "img/kakushi/2.webp"
       },
       "3": {
-        "name": "もどし",
-        "item": "首飾り",
+        "name": "循環の首飾り",
         "image": "img/kakushi/3.webp"
       },
       "4": {
-        "name": "たかさ",
-        "item": "杖",
+        "name": "真実の杖",
         "image": "img/kakushi/4.webp"
       },
       "5": {
-        "name": "くらべ",
-        "item": "指輪",
+        "name": "比較の指輪",
         "image": "img/kakushi/5.webp"
       },
       "6": {
-        "name": "のぞき",
-        "item": "冠",
+        "name": "予知の冠",
         "image": "img/kakushi/6.webp"
       },
       "7": {
-        "name": "すりかえ",
-        "item": "外套",
+        "name": "交換の外套",
         "image": "img/kakushi/7.webp"
       },
       "8": {
-        "name": "かわし",
-        "item": "鎧",
+        "name": "回避の鎧",
         "image": "img/kakushi/8.webp"
       },
       "9": {
-        "name": "ふっかつ",
-        "item": "玉座",
+        "name": "復活の玉座",
         "image": "img/kakushi/9.webp"
       }
     }
@@ -162,23 +152,23 @@
     },
     "cards": {
       "s": {
-        "name": "とばし",
+        "name": "スキップ",
         "emoji": "⊘"
       },
       "r": {
-        "name": "はんてん",
+        "name": "リバース",
         "emoji": "⇄"
       },
       "d": {
-        "name": "+2",
+        "name": "ドロー2",
         "emoji": "+2"
       },
       "w": {
-        "name": "色かえ",
-        "emoji": "いろ"
+        "name": "ワイルド",
+        "emoji": "W"
       },
       "w4": {
-        "name": "色かえ+4",
+        "name": "ワイルドドロー4",
         "emoji": "+4"
       }
     }
