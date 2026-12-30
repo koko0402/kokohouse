@@ -480,7 +480,7 @@
           <div class="game-hero">${gameFace(g, 'lg')}<p>${esc(g.summary || '')}</p></div>
           ${g.ownRoom && g.path ? `
           <button class="btn big primary" data-go="play" data-params='${esc(JSON.stringify({ mode, gameId }))}'>あそぶ</button>
-          <p class="hint">${mode === 'near' && g.players[1] === 2 ? '1台のスマホを2人の間に置いて、交代で遊べるよ。' : '部屋づくりはゲームの中でやるよ。部屋IDを友達に教えてね。'}</p>` : `
+          <p class="hint">${mode === 'near' && g.players[1] === 2 ? '1台のスマホを2人の間に置いて、交代で遊べるよ。' : mode === 'near' && g.roomKind === 'peerN' ? '1台のスマホで交代で遊べるよ。' : '部屋づくりはゲームの中でやるよ。部屋IDを友達に教えてね。'}</p>` : `
           <button class="btn big primary" data-go="roomCreate" data-params='${esc(JSON.stringify({ mode, gameId }))}'>部屋を作る</button>
           <button class="btn big" data-go="roomFind" data-params='${esc(JSON.stringify({ mode, gameId }))}'>部屋を探す</button>`}
           <button class="btn small ghost" data-go="guideDetail" data-params='${esc(JSON.stringify({ gameId }))}'>ルールを見る</button>

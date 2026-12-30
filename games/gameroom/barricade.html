@@ -8,41 +8,40 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="コリドール">
 <title>コリドール</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=71">
 <style>
   /* barricade.gg 風のダークな画面 */
   :root, :root:not([data-theme="light"]) {
     --table: #000; --board: #161616; --line: #3a3a3a;
-    --ink: #f2f2f2; --sub: #9a9a9a; --p1: #e5484d; --p2: #3b82f6;
+    --ink: #f2f2f2; --sub: #9a9a9a; --p1: #e5484d; --p2: #3b82f6; --p3: #30a46c; --p4: #e2b203;
   }
   body { background: #000; font-family: 'Inter', 'Hiragino Sans', 'Yu Gothic UI', system-ui, sans-serif; }
   .board-box { background: #161616; box-shadow: none; border-radius: 12px; padding: 8px; }
-  .badge {
-    display: flex; justify-content: center; margin: 8px 0;
-  }
-  .badge span {
-    display: inline-flex; align-items: center; gap: 6px;
-    color: #fff; font-weight: 700; font-size: 14px;
-    padding: 2px 12px; border-radius: 6px;
-  }
-  .badge span::before { content: ''; width: 12px; height: 4px; border-radius: 2px; background: #fff; }
-  .badge .p1 { background: var(--p1); }
-  .badge .p2 { background: var(--p2); }
-  /* 2人で向かい合って遊べるように、上(青)と下(赤)に操作パネル */
+  /* 2人のときは向かい合って遊べるように、上(青)と下(赤)に操作パネル。3人以上は下に1つ */
   .pad { background: #161616; border-radius: 12px; padding: 8px; margin: 6px 0; border: 2px solid transparent; transition: opacity .2s;
     display: grid; grid-template-columns: 5.6em 1fr; gap: 8px; align-items: center; }
-  .pad.p1 { border-color: var(--p1); } .pad.p2 { border-color: var(--p2); }
+  .pad { border-color: var(--me); }
   .pad.flip { transform: rotate(180deg); }
   .pad.off { opacity: .35; }
   .pad .head { font-weight: 700; font-size: 13px; line-height: 1.3; }
   .pad .left { display: inline-block; color: #fff; font-size: 12px; padding: 1px 8px; border-radius: 6px; margin-top: 3px; }
-  .pad.p1 .left { background: var(--p1); } .pad.p2 .left { background: var(--p2); }
+  .pad .left { background: var(--me); }
+  .p1 { --me: var(--p1); } .p2 { --me: var(--p2); } .p3 { --me: var(--p3); } .p4 { --me: var(--p4); }
+  .pad.p4 .left { color: #111; }
   .pad .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .pad .row.two { grid-template-columns: 1fr 1fr; }
   .pad .btn { padding: 10px 2px; font-size: 15px; }
   .pad .ok { background: #fff; color: #111; border-color: #fff; }
   .pad .why { color: #ff8a8a; font-size: 11px; }
   #turn { display: none; }
+  /* 3人以上とオンラインのときに、みんなの壁の残りを出す */
+  .strip { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin: 6px 0; }
+  .strip div { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 2px; border-radius: 8px;
+    background: #161616; border: 2px solid transparent; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .strip div::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--me); }
+  .strip .now { border-color: var(--me); }
+  .strip:empty, #rest:empty { display: none; }
+  #rest { margin: 4px 0; font-size: 13px; color: var(--sub); }
   .board-box svg { cursor: pointer; }
 </style>
 </head>
@@ -50,33 +49,51 @@
 <div class="wrap">
   <div class="top"><a href="../../index.html" target="_top">← kokohouse</a><h1>コリドール</h1></div>
   <p class="turn" id="turn"></p>
+  <div class="strip" id="strip"></div>
+  <p id="rest"></p>
   <div class="pad p2 flip" id="pad1"></div>
   <div class="board-box"><svg id="svg" viewBox="0 0 460 460"></svg></div>
   <div class="pad p1" id="pad0"></div>
-  <div class="bar"><button class="btn" id="reset">最初から</button></div>
+  <div class="bar"><button class="btn" id="reset">最初から</button><span class="bar" id="count" style="margin:0"></span></div>
   <details class="rules" open>
     <summary>ルール</summary>
     <ul>
-      <li>赤は上の端(赤い列)、青は下の端(青い列)にたどり着いたら勝ち。</li>
-      <li>自分の番は「コマを1マス動かす」か「壁を1枚置く」のどちらか。壁は1人10枚。</li>
+      <li>自分のコマは、盤の辺のまん中から始まる。向かい側の、自分の色の列に最初にたどり着いた人の勝ち。</li>
+      <li>自分の番は「コマを1マス動かす」か「壁を1枚置く」のどちらか。番は時計回り。</li>
+      <li>壁の数は、2人なら10枚ずつ、3人なら6枚ずつ、4人なら5枚ずつ。</li>
       <li>壁は、盤をタップした所に仮置きされる。位置を確かめて「確定」を押すと置ける。</li>
-      <li>スマホを2人の間に置くと、青の操作は上(逆さ向き)、赤の操作は下に出る。</li>
       <li>壁は2マス分の長さ。重ねたり、十字に交差させたりはできない。</li>
-      <li>どちらのコマもゴールに行ける道が必ず残るように置く。ふさぐ置き方はできない。</li>
-      <li>相手のコマが隣にいたら飛び越せる。後ろが壁なら斜めに進める。</li>
+      <li>全員がゴールに行ける道が必ず残るように置く。ふさぐ置き方はできない。</li>
+      <li>ほかのコマが隣にいたら飛び越せる。飛び越せるのは1つだけ。後ろが壁や別のコマなら斜めに進める。</li>
+      <li>2人のときはスマホを間に置く。青の操作は上(逆さ向き)、赤の操作は下に出る。3人と4人のときは、番の人の操作が下に出る。</li>
+      <li>オンラインは、全員が入ってから赤が動かす。赤が動かしたら、その人数で始まる。</li>
     </ul>
   </details>
 </div>
-<script src="../../js/kh-bridge.js"></script>
-<script src="online.js"></script>
+<script src="../../js/kh-bridge.js?v=71"></script>
+<script src="online.js?v=71"></script>
 <script>
-const N = 9, P = 50, S = 40, M = 10;
+const N = 9, P = 50, S = 40, M = 10, MAX = 4;
 const svg = document.getElementById('svg');
-const NAME = ['赤', '青'];
-let pos, walls, left, player, winner, mode = 'move', err = '', pending = null;
+const NAME = ['赤', '青', '緑', '黄'];
+// ゴールの列の色（赤・青・緑・黄）
+const GOAL = [['#5a2427', '#7a3236'], ['#22345a', '#2f4a80'], ['#1d4433', '#2a6349'], ['#4d4014', '#6e5c1e']];
+// 始まる辺。2人は向かい合わせ、3人と4人は時計回り（b 下 → l 左 → t 上 → r 右）
+const SIDES = { 2: ['b', 't'], 3: ['b', 'l', 't'], 4: ['b', 'l', 't', 'r'] };
+const START = { b: [8, 4], l: [4, 0], t: [0, 4], r: [4, 8] };
+const WALLS = { 2: 10, 3: 6, 4: 5 };
+// n 人数、m 動かした回数（0 ならまだ始まってない）、id はゲームごとにちがう数、rest は動けなくて飛ばされた人
+let n = 2, m = 0, id = 0, rest = [], pos, walls, left, player, winner, mode = 'move', err = '', pending = null;
 
-function reset() {
-  pos = [[8, 4], [0, 4]]; walls = []; left = [10, 10]; player = 0; winner = null; err = ''; mode = 'move'; pending = null;
+const seq = k => Array.from({ length: k }, (_, i) => i);
+const col = p => `var(--p${p + 1})`;
+const isGoal = (p, r, c) => ({ b: r === 0, t: r === N - 1, l: c === N - 1, r: c === 0 })[SIDES[n][p]];
+
+function reset(k) {
+  n = Math.max(2, Math.min(MAX, k || n));
+  m = 0; id = Math.floor(Math.random() * 1e9); rest = [];
+  pos = SIDES[n].map(s => START[s].slice()); walls = []; left = seq(n).map(() => WALLS[n]);
+  player = 0; winner = null; err = ''; mode = 'move'; pending = null;
   draw();
 }
 
@@ -89,30 +106,32 @@ function blocked(r, c, dr, dc) {
   return has('v', r, c - 1) || has('v', r - 1, c - 1);
 }
 const inside = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
+const pawnAt = (r, c) => pos.some(q => q[0] === r && q[1] === c);
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 function moves(p) {
-  const [r, c] = pos[p], [or, oc] = pos[1 - p], out = [];
+  const [r, c] = pos[p], out = [];
+  const add = (a, b) => { if (!out.some(q => q[0] === a && q[1] === b)) out.push([a, b]); };
   for (const [dr, dc] of DIRS) {
     const nr = r + dr, nc = c + dc;
     if (!inside(nr, nc) || blocked(r, c, dr, dc)) continue;
-    if (nr === or && nc === oc) {
-      const jr = nr + dr, jc = nc + dc;
-      if (inside(jr, jc) && !blocked(nr, nc, dr, dc)) out.push([jr, jc]);
-      else for (const [sr, sc] of dr ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]]) {
-        const tr = nr + sr, tc = nc + sc;
-        if (inside(tr, tc) && !blocked(nr, nc, sr, sc)) out.push([tr, tc]);
-      }
-    } else out.push([nr, nc]);
+    if (!pawnAt(nr, nc)) { add(nr, nc); continue; }
+    // 飛び越せるのは1つだけ。後ろに別のコマがいたら、壁と同じで斜めに進む
+    const jr = nr + dr, jc = nc + dc;
+    if (inside(jr, jc) && !blocked(nr, nc, dr, dc) && !pawnAt(jr, jc)) add(jr, jc);
+    else for (const [sr, sc] of dr ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]]) {
+      const tr = nr + sr, tc = nc + sc;
+      if (inside(tr, tc) && !blocked(nr, nc, sr, sc) && !pawnAt(tr, tc)) add(tr, tc);
+    }
   }
   return out;
 }
 
 function canReach(p) {
-  const goal = p === 0 ? 0 : N - 1, seen = new Set([pos[p].join()]), q = [pos[p]];
+  const seen = new Set([pos[p].join()]), q = [pos[p]];
   while (q.length) {
     const [r, c] = q.shift();
-    if (r === goal) return true;
+    if (isGoal(p, r, c)) return true;
     for (const [dr, dc] of DIRS) {
       const nr = r + dr, nc = c + dc, k = nr + ',' + nc;
       if (inside(nr, nc) && !blocked(r, c, dr, dc) && !seen.has(k)) { seen.add(k); q.push([nr, nc]); }
@@ -128,22 +147,32 @@ function wallProblem(o, r, c) {
     (o === 'h' ? has('h', r, c - 1) || has('h', r, c + 1) : has('v', r - 1, c) || has('v', r + 1, c));
   if (clash) return 'ほかの壁と重なるから置けない';
   walls.push({ o, r, c });
-  const ok = canReach(0) && canReach(1);
+  const ok = seq(n).every(canReach);
   walls.pop();
   return ok ? '' : 'ゴールまでの道が全部ふさがるから置けない';
 }
+const canWall = () => left[player] > 0 && seq(N - 1).some(r => seq(N - 1).some(c => !wallProblem('h', r, c) || !wallProblem('v', r, c)));
+
 function placeWall(o, r, c) {
   const why = wallProblem(o, r, c);
   if (why) return err = why;
   walls.push({ o, r, c });
   left[player]--; err = ''; endTurn();
 }
-function endTurn() { player = 1 - player; mode = 'move'; pending = null; }
+function endTurn() {
+  m++; mode = 'move'; pending = null; rest = [];
+  // コマと壁に囲まれて何もできない人は飛ばす
+  for (let i = 0; i < n; i++) {
+    player = (player + 1) % n;
+    if (moves(player).length || canWall()) break;
+    rest.push(player);
+  }
+}
 
 function movePawn(r, c) {
-  if (!moves(player).some(m => m[0] === r && m[1] === c)) return;
+  if (!moves(player).some(q => q[0] === r && q[1] === c)) return;
   pos[player] = [r, c]; err = '';
-  if (r === (player === 0 ? 0 : N - 1)) { winner = player; pending = null; } else endTurn();
+  if (isGoal(player, r, c)) { m++; rest = []; winner = player; pending = null; } else endTurn();
 }
 
 const X = c => M + c * P;
@@ -152,57 +181,73 @@ function draw() {
   let s = '';
   const legal = winner === null && mode === 'move' ? moves(player) : [];
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-    const fill = r === 0 ? '#5a2427' : r === N - 1 ? '#22345a' : '#2a2a2a';
-    const edge = r === 0 ? '#7a3236' : r === N - 1 ? '#2f4a80' : '#333';
-    const isLegal = legal.some(m => m[0] === r && m[1] === c);
+    const own = seq(n).filter(p => isGoal(p, r, c));
+    const [fill, edge] = own.length ? GOAL[own[0]] : ['#2a2a2a', '#333'];
+    const isLegal = legal.some(q => q[0] === r && q[1] === c);
     s += `<rect x="${X(c)}" y="${X(r)}" width="${S}" height="${S}" rx="3" fill="${fill}" stroke="${edge}" stroke-width="1.5"
       ${isLegal ? `style="cursor:pointer" data-r="${r}" data-c="${c}"` : ''}/>`;
-    if (isLegal) s += `<circle cx="${X(c) + S / 2}" cy="${X(r) + S / 2}" r="6" fill="var(--${player ? 'p2' : 'p1'})" opacity=".55" pointer-events="none"/>`;
+    // 角は2人のゴールなので、斜めに半分ずつぬる（右と左の列が2人目の色）
+    if (own.length > 1) {
+      const side = own.find(p => 'lr'.includes(SIDES[n][p])), base = own.find(p => p !== side);
+      const x0 = X(c), y0 = X(r), xo = c ? x0 + S : x0, xi = c ? x0 : x0 + S, yo = r ? y0 + S : y0, yi = r ? y0 : y0 + S;
+      s += `<path d="M${xi} ${yo}H${xo}L${xi} ${yi}Z" fill="${GOAL[base][0]}" pointer-events="none"/>
+        <path d="M${xo} ${yo}V${yi}H${xi}Z" fill="${GOAL[side][0]}" pointer-events="none"/>`;
+    }
+    if (isLegal) s += `<circle cx="${X(c) + S / 2}" cy="${X(r) + S / 2}" r="6" fill="${col(player)}" opacity=".55" pointer-events="none"/>`;
   }
   pos.forEach(([r, c], p) => {
-    s += `<circle cx="${X(c) + S / 2}" cy="${X(r) + S / 2}" r="12" fill="var(--${p ? 'p2' : 'p1'})" pointer-events="none"/>`;
+    s += `<circle cx="${X(c) + S / 2}" cy="${X(r) + S / 2}" r="12" fill="${col(p)}" pointer-events="none"/>`;
   });
   for (const w of walls) {
-    const col = '#e6e6e6';
-    if (w.o === 'h') s += `<rect x="${X(w.c)}" y="${X(w.r) + S + 1}" width="${P + S}" height="8" rx="4" fill="${col}"/>`;
-    else s += `<rect x="${X(w.c) + S + 1}" y="${X(w.r)}" width="8" height="${P + S}" rx="4" fill="${col}"/>`;
+    if (w.o === 'h') s += `<rect x="${X(w.c)}" y="${X(w.r) + S + 1}" width="${P + S}" height="8" rx="4" fill="#e6e6e6"/>`;
+    else s += `<rect x="${X(w.c) + S + 1}" y="${X(w.r)}" width="8" height="${P + S}" rx="4" fill="#e6e6e6"/>`;
   }
   if (pending) {
-    const col = pending.why ? '#888' : `var(--${player ? 'p2' : 'p1'})`, w = pending;
-    if (w.o === 'h') s += `<rect x="${X(w.c)}" y="${X(w.r) + S + 1}" width="${P + S}" height="8" rx="4" fill="${col}" opacity=".85" stroke="#fff" stroke-dasharray="4 3"/>`;
-    else s += `<rect x="${X(w.c) + S + 1}" y="${X(w.r)}" width="8" height="${P + S}" rx="4" fill="${col}" opacity=".85" stroke="#fff" stroke-dasharray="4 3"/>`;
+    const f = pending.why ? '#888' : col(player), w = pending;
+    if (w.o === 'h') s += `<rect x="${X(w.c)}" y="${X(w.r) + S + 1}" width="${P + S}" height="8" rx="4" fill="${f}" opacity=".85" stroke="#fff" stroke-dasharray="4 3"/>`;
+    else s += `<rect x="${X(w.c) + S + 1}" y="${X(w.r)}" width="8" height="${P + S}" rx="4" fill="${f}" opacity=".85" stroke="#fff" stroke-dasharray="4 3"/>`;
   }
   svg.innerHTML = s;
   drawPads();
-  Online.sync();
+  // 入った人は、部屋の盤面をもらうまで自分の盤面を送らない
+  if (Online.me === 0 || synced) Online.sync();
   const t = document.getElementById('turn');
-  const cls = (winner ?? player) === 0 ? 'p1' : 'p2';
   t.className = 'turn' + (winner !== null ? ' win' : '');
-  t.innerHTML = `<span class="dot ${cls}"></span>` + (winner !== null ? `${NAME[winner]}の勝ち` : `${NAME[player]}の番` + (err ? `<span class="note">　${err}</span>` : ''));
+  t.innerHTML = `<span class="dot p${(winner ?? player) + 1}"></span>` + (winner !== null ? `${NAME[winner]}の勝ち` : `${NAME[player]}の番` + (err ? `<span class="note">　${err}</span>` : ''));
 }
 
 function drawPads() {
-  const online = Online.active, me = online ? Online.me : null;
-  for (const p of [0, 1]) {
-    const el = document.getElementById('pad' + p);
-    // オンラインでは自分のパネルだけ、盤の下に向きを直して出す
-    el.style.display = !online || p === me ? '' : 'none';
-    if (online && p === me && el.classList.contains('flip')) { el.classList.remove('flip'); document.querySelector('.board-box').after(el); }
-    const mine = winner === null && player === p;
-    el.classList.toggle('off', !mine);
-    const dis = mine ? '' : 'disabled';
-    const state = winner !== null ? (winner === p ? '勝ち!' : '負け') : mine ? (pending ? (pending.why ? '置けない' : 'ここでいい?') : 'あなたの番') : '相手の番';
-    let h = `<div class="head">${state}<br><span class="left">壁 ${left[p]}</span>` +
-      (mine && pending && pending.why ? `<div class="why">${pending.why}</div>` : '') + `</div>`;
-    // 仮置き中は、ボタンを「確定/やめる」に入れかえる(高さを変えないため)
-    if (mine && pending) {
-      h += `<div class="row two"><button class="btn ok" data-ok="${p}" ${pending.why ? 'disabled' : ''}>確定</button><button class="btn" data-cancel="${p}">やめる</button></div>`;
-    } else {
-      h += `<div class="row">` + [['move', '動かす'], ['h', '横の壁'], ['v', '縦の壁']].map(([m, t]) =>
-        `<button class="btn ${mine && mode === m ? 'on' : ''}" data-mode="${m}" data-p="${p}" ${dis}>${t}</button>`).join('') + `</div>`;
-    }
-    el.innerHTML = h;
+  const online = Online.active, me = online ? Online.me : null, two = n === 2 && !online;
+  // 1台で2人なら上下に1つずつ。それ以外は下に1つ（1台なら番の人、オンラインなら自分）
+  drawPad(document.getElementById('pad1'), two ? 1 : null, true);
+  drawPad(document.getElementById('pad0'), two ? 0 : online ? me : winner ?? player, false);
+  document.getElementById('strip').innerHTML = two ? '' : seq(n).map(p =>
+    `<div class="p${p + 1}${(winner ?? player) === p ? ' now' : ''}">${NAME[p]} ${winner === p ? '勝ち' : `壁${left[p]}`}</div>`).join('');
+  document.getElementById('rest').textContent = rest.length ? `${rest.map(p => NAME[p]).join('と')}は動けないので休み` : '';
+  document.getElementById('count').innerHTML = online ? '' : seq(MAX - 1).map(i => i + 2)
+    .map(k => `<button class="btn${k === n ? ' on' : ''}" data-n="${k}">${k}人</button>`).join('');
+}
+
+function drawPad(el, p, flip) {
+  const show = p !== null && p < n;
+  el.style.display = show ? '' : 'none';
+  if (!show) { el.innerHTML = ''; return; }
+  const mine = winner === null && player === p, both = n === 2 || Online.active;
+  el.className = `pad p${p + 1}${flip ? ' flip' : ''}${mine || !both ? '' : ' off'}`;
+  const dis = mine ? '' : 'disabled';
+  const state = winner !== null ? (both ? (winner === p ? '勝ち!' : n === 2 ? '負け' : `${NAME[winner]}の勝ち`) : `${NAME[winner]}の勝ち`)
+    : mine ? (pending ? (pending.why ? '置けない' : 'ここでいい?') : both ? 'あなたの番' : `${NAME[p]}の番`)
+      : n === 2 ? '相手の番' : `${NAME[player]}の番`;
+  let h = `<div class="head">${state}<br><span class="left">壁 ${left[p]}</span>` +
+    (mine && pending && pending.why ? `<div class="why">${pending.why}</div>` : '') + `</div>`;
+  // 仮置き中は、ボタンを「確定/やめる」に入れかえる(高さを変えないため)
+  if (mine && pending) {
+    h += `<div class="row two"><button class="btn ok" data-ok="${p}" ${pending.why ? 'disabled' : ''}>確定</button><button class="btn" data-cancel="${p}">やめる</button></div>`;
+  } else {
+    h += `<div class="row">` + [['move', '動かす'], ['h', '横の壁'], ['v', '縦の壁']].map(([k, t]) =>
+      `<button class="btn ${mine && mode === k ? 'on' : ''}" data-mode="${k}" data-p="${p}" ${dis}>${t}</button>`).join('') + `</div>`;
   }
+  el.innerHTML = h;
 }
 
 // タップした所から一番近い壁の位置を出す(小さいスマホでも狙いやすいように)
@@ -234,12 +279,28 @@ document.querySelectorAll('.pad').forEach(pad => pad.addEventListener('click', e
   if (d.cancel !== undefined) pending = null;
   draw();
 }));
-document.getElementById('reset').onclick = reset;
-Online.init({ game: 'barricade', names: NAME,
-  getState: () => ({ pos, walls, left, player, winner }),
-  setState: s => { const turnChanged = s.player !== player; ({ pos, walls, left, player, winner } = s); err = ''; if (turnChanged) { mode = 'move'; pending = null; } draw(); },
+
+let synced = false;
+// kokohouse の部屋から来たときの人数。全員がつながる前でも、この人数で始める
+const want = +new URLSearchParams(location.search).get('khn') || 2;
+document.getElementById('reset').onclick = () => {
+  if (Online.active && Online.me === 0) { Online.compact(); reset(Online.count()); }
+  else if (!Online.watching()) reset();
+};
+document.getElementById('count').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) reset(+b.dataset.n); });
+Online.init({ game: 'barricade', names: NAME, max: MAX,
+  seats: () => (m ? n : MAX),
+  onConnect: () => { if (Online.me === 0 && !m) reset(Math.max(want, Online.count())); },
+  onPeople: () => drawPads(),
+  getState: () => ({ n, m, id, rest, pos, walls, left, player, winner }),
+  setState: s => {
+    const turnChanged = s.player !== player || s.id !== id;
+    ({ n, m, id, rest, pos, walls, left, player, winner } = s);
+    synced = true; err = ''; if (turnChanged) { mode = 'move'; pending = null; }
+    draw();
+  },
   turn: () => winner === null ? player : null });
-reset();
+reset(want);
 </script>
 </body>
 </html>

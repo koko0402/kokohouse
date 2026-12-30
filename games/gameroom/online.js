@@ -15,6 +15,17 @@ const Online = (() => {
   const blobs = {};
   const api = { active: false, me: null, people: [null, null] };
   const max = () => cfg.max || 2;
+  // いま座れる人数。始まったあとに席をふやさないゲームは、cfg.seats でその数を返す
+  const limit = () => (cfg.seats ? cfg.seats() : max());
+  // 読み直して入り直した人を、元の席にもどすための印（このタブだけ）
+  const tabId = () => {
+    try {
+      let v = sessionStorage.getItem('kokogr:tab');
+      if (!v) sessionStorage.setItem('kokogr:tab', v = Math.random().toString(36).slice(2, 12));
+      return v;
+    } catch (e) { return ''; }
+  };
+  const idOf = c => (c && c.metadata && c.metadata.id) || '';
   const openConns = () => seats.concat(watchers).filter(c => c && c.open);
   api.count = () => api.me === 0 ? 1 + seats.filter(c => c && c.open).length : api.people.filter(Boolean).length || 2;
 
@@ -70,13 +81,15 @@ const Online = (() => {
   // 部屋を作った人の側：入ってきた人に席をわりあてる
   function seatFor(c) {
     if (max() === 2) { if (seats[1]) seats[1].close(); return 1; } // 2人用は入り直しを優先（前と同じ動き）
-    for (let n = 1; n < max(); n++) if (!seats[n] || !seats[n].open) return n;
+    const back = idOf(c) ? seats.findIndex(x => idOf(x) === idOf(c)) : -1;
+    if (back > 0) { if (seats[back].open) seats[back].close(); return back; }
+    for (let n = 1; n < limit(); n++) if (!seats[n] || !seats[n].open) return n;
     return null;
   }
   function hostWire(c) {
-    let n = null;
+    const at = () => { const i = seats.indexOf(c); return i > 0 ? i : null; };
     c.on('open', () => {
-      n = seatFor(c);
+      const n = seatFor(c);
       if (n === null) watchers.push(c); else seats[n] = c;
       c.send({ t: 'seat', n });
       Object.keys(blobs).forEach(k => c.send({ t: 'blob', k, d: blobs[k] }));
@@ -89,6 +102,7 @@ const Online = (() => {
       refresh();
     });
     c.on('data', d => {
+      const n = at();
       if (d.t === 'hi' && n !== null) { api.people[n] = cleanPerson(d.p); sharePeople(); refresh(); return; }
       if (d.t === 'act' && n !== null && cfg.onAction) { cfg.onAction(d.a, n); return; }
       if (d.t === 'state' && n !== null) {
@@ -96,7 +110,8 @@ const Online = (() => {
       }
     });
     c.on('close', () => {
-      if (n !== null && seats[n] === c) { api.people[n] = null; sharePeople(); }
+      const n = at();
+      if (n !== null) { api.people[n] = null; sharePeople(); }
       watchers = watchers.filter(x => x !== c);
       api.active = openConns().length > 0;
       set(max() === 2 ? '相手との接続が切れた。相手が同じコードで入り直せば続きから遊べる' : 'だれかの接続が切れた。同じコードで入り直せば続きから遊べる');
@@ -183,7 +198,7 @@ const Online = (() => {
     code = c; api.me = 1;
     peer = new Peer();
     peer.on('open', () => {
-      const x = peer.connect(peerId(c), { reliable: true });
+      const x = peer.connect(peerId(c), { reliable: true, metadata: { id: tabId() } });
       wire(x);
       setTimeout(() => { if (!api.active) set('つながらない。コードが合ってるか、相手が部屋を開いたままか確認して'); }, 10000);
     });
@@ -207,7 +222,7 @@ const Online = (() => {
     if (watching) { box.innerHTML = `<div class="note" style="margin:0"><b>見てるだけ</b>　${status}</div>`; return; }
     if (api.active) {
       const list = Array.from({ length: max() }, (_, i) => i).filter(i => i < 2 || api.people[i] || (api.me === 0 && seats[i] && seats[i].open));
-      const room = api.me === 0 && max() > 2 && api.count() < max() ? `<div class="note" style="margin:0 0 4px">部屋のコード <b style="letter-spacing:.15em">${code}</b>（あと${max() - api.count()}人入れる）</div>` : '';
+      const room = api.me === 0 && max() > 2 && api.count() < limit() ? `<div class="note" style="margin:0 0 4px">部屋のコード <b style="letter-spacing:.15em">${code}</b>（あと${limit() - api.count()}人入れる）</div>` : '';
       box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:6px">${list.map(person).join('<span style="opacity:.6">vs</span>')}</div>
         ${room}<div class="note" style="margin:0"><b>オンライン中</b>　${status}</div>`;
       return;
@@ -248,7 +263,7 @@ const Online = (() => {
     const sp = new URLSearchParams(location.search);
     const kh = (sp.get('khhost') || '').toUpperCase();
     if (sp.get('khwatch')) {
-      set('このゲームは2人用。部屋の最初の2人（ホストと2番目に入った人）が対戦してるよ');
+      set(max() === 2 ? 'このゲームは2人用。部屋の最初の2人（ホストと2番目に入った人）が対戦してるよ' : `このゲームは${max()}人まで。部屋に入った順に${max()}人が遊んでるよ`);
       watching = true; refresh();
       return;
     }
@@ -268,6 +283,15 @@ const Online = (() => {
   api.sync = () => {
     if (!api.active || applying || api.me === null) return;
     if (JSON.stringify(cfg.getState()) !== last) send();
+  };
+  // ぬけた人の席をつめる（部屋を作った人が、新しく始めるときに使う）
+  api.compact = () => {
+    if (api.me !== 0) return;
+    const live = seats.map((c, i) => ({ c, p: api.people[i], i })).filter(x => x.c && x.c.open);
+    if (live.every((x, k) => x.i === k + 1)) return;
+    seats = []; api.people = [api.people[0], null];
+    live.forEach((x, k) => { seats[k + 1] = x.c; api.people[k + 1] = x.p; x.c.send({ t: 'seat', n: k + 1 }); });
+    sharePeople();
   };
   api.isMine = p => !api.active || p === api.me;
   // 操作だけを部屋を作った人に送る（kit.js のゲーム用。盤面は部屋を作った人が決めて配る）
