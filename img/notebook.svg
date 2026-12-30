@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 157" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <title>KOKO HOUSE</title>
+  <style>
+    @media(prefers-reduced-motion:no-preference) {
+      .mark { animation:draw .45s ease-out .2s backwards }
+      @keyframes draw { from {stroke-dashoffset:280} to {stroke-dashoffset:0} }
+    }
+  </style>
+  <path class="mark" stroke="#ffdf53" stroke-width="19" stroke-dasharray="280" d="M22 131Q138 127 280 134"/>
+  <g stroke="#285fae" stroke-width="9" transform="rotate(-3 150 49)">
+    <path d="M55 23l2 46m30-47L57 48l33 20"/>
+    <path d="M121 20c-26 0-29 47-3 48 28 1 29-49 2-48Z"/>
+    <path d="M158 20l-1 47m32-47-31 26 33 23"/>
+    <path d="M222 21c-27-1-30 46-3 48 28 3 31-48 3-48Z"/>
+  </g>
+  <g stroke="#d94743" stroke-width="9.5" transform="rotate(1.4 150 105)">
+    <path d="M28 86l-2 48m2-24 33-1m1-24-1 48"/>
+    <path d="M99 84c-25-2-30 47-3 49 27 1 29-49 3-49Z"/>
+    <path d="M133 84l-1 29c-1 25 35 28 36 2l1-31"/>
+    <path d="M217 90c-13-14-43 0-29 14 6 6 32 4 30 18-2 15-25 16-36 6"/>
+    <path d="M268 86l-33-1-1 48 35-1m-34-23 27-1"/>
+  </g>
+  <g stroke="#293857" stroke-width="3.5">
+    <path d="M32 50 17 42m20-2L26 24m4 36-16 1"/>
+    <path d="M267 21q1 15 15 18-13 1-16 16-1-13-14-17 13-2 15-17Z"/>
+    <path d="m280 13 1 10m-5-5 10-1"/>
+  </g>
+</svg>

@@ -11,6 +11,9 @@ window.Art = (function () {
   const line = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
   const nav = {
+    book: line('<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>'),
+    idea: line('<path d="M9 17c0-3-4-3-4-8a7 7 0 0 1 14 0c0 5-4 5-4 8zM10 21h4M10 10l2 2 2-2M12 12v5"/>'),
+    link: line('<path d="M9 15l6-6M8 9l-3 3a5 5 0 0 0 7 7l3-3M16 15l3-3a5 5 0 0 0-7-7L9 8"/>'),
     title: line('<path d="M3.5 11 12 3.8l8.5 7.2"/><path d="M5.5 9.6V20h4.8v-5.6h3.4V20h4.8V9.6"/>'),
     games: line('<path d="M7 8h10a4.5 4.5 0 0 1 4.4 5.4l-.5 2.5a2.8 2.8 0 0 1-4.9 1.2L14.4 15H9.6L8 17.1a2.8 2.8 0 0 1-4.9-1.2l-.5-2.5A4.5 4.5 0 0 1 7 8z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="15.6" cy="11.2" r=".6" fill="currentColor"/><circle cx="17.4" cy="13" r=".6" fill="currentColor"/>'),
     friends: line('<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.4-3.4 2.8-5.4 6-5.4s5.6 2 6 5.4"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16.2 14.3c2.6-.2 4.5 1.5 4.8 4.4"/>'),

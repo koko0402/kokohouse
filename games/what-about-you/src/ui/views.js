@@ -134,7 +134,7 @@ const caseStrip = (data) => {
 
 const viewTop = () => `
   <div class="top-wrap">
-    <h1 class="top-title">そういうお前は<br>どうなんだ</h1>
+    <h1 class="top-title">そういうお前は<br>どうなんだ？</h1>
     <p class="top-sub">全員容疑者の言い訳ミステリー</p>
     <div class="top-card">
       <button type="button" data-action="CREATE_ROOM" class="btn btn-primary btn-lg">新しく部屋を作る</button>

@@ -4,7 +4,7 @@
  * kokohouse が保存した localStorage をそのまま読める。書きこみはしない。
  *
  *   KH.me()                 … { name, tag, icon } いまログインしている人（いなければ null）
- *   KH.odai(gameId)         … お題箱のお題（自分で足したぶん＋フレンドのぶん＋最初からあるぶん）
+ *   KH.odai(gameId)         … 案箱のお題（自分で足したぶん＋フレンドのぶん＋最初からあるぶん）
  *   KH.odaiMine(gameId)     … 案箱のお題のうち、自分で足したぶんだけ
  *   KH.odaiFriends(gameId)  … フレンドの案箱のお題（by に入れた人の名前）
  *   KH.illust()             … 案箱のイラスト（data URL の配列）

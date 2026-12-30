@@ -42,8 +42,8 @@
 | `js/app.js` | 画面たち |
 | `js/store.js` | データ置き場（オンライン化のときはここを差し替える） |
 | `js/room-live.js` | 部屋（みんなで入って、ホストがゲームをえらぶ）。Supabase Realtime の presence だけで動く |
-| `js/kh-bridge.js` | ゲームから kokohouse の名前・アイコン・お題箱を読む部品（`KH.me()` など） |
-| `js/data/odai.js` | お題箱の最初から入っているお題（〇〇 は参加者の名前になる） |
+| `js/kh-bridge.js` | ゲームから kokohouse の名前・アイコン・案箱を読む部品（`KH.me()` など） |
+| `js/data/odai.js` | 案箱の最初から入っているお題（〇〇 は参加者の名前になる） |
 | `js/icon-editor.js` | 絵をつくる道具（アイコン・じこしょうかい共通：自分で描く / 写真） |
 | `js/auth.js` | Google ログイン（Supabase） |
 | `js/config.js` | Supabase の URL とキー |
@@ -63,8 +63,8 @@
 
 | ゲーム | 場所 | もと |
 |---|---|---|
-| ito | `games/ito/`（ito-fee6d.web.app の中身を kokohouse に入れて改造。数字をかくす・お題箱・kokohouse のアイコン。追加分は `games/ito/js/kokohouse.js`） | オンラインは Firebase（本家と同じ部屋につながる） |
-| そういうお前はどうなんだ | `games/what-about-you/`（what-about-you-game.web.app の中身を kokohouse に入れたもの。kokohouse の名前とアイコンが最初から入る） | オンラインは Firebase（本家と同じ部屋につながる） |
+| ito | `games/ito/`（ito-fee6d.web.app の中身を kokohouse に入れて改造。数字をかくす・案箱・kokohouse のアイコン。追加分は `games/ito/js/kokohouse.js`） | オンラインは Firebase（本家と同じ部屋につながる） |
+| そういうお前はどうなんだ？ | `games/what-about-you/`（what-about-you-game.web.app の中身を kokohouse に入れたもの。kokohouse の名前とアイコンが最初から入る） | オンラインは Firebase（本家と同じ部屋につながる） |
 | コリドール / Connections / 消える三目並べ | `games/gameroom/*.html` | GitHub `koko0402/koko-gameroom`（オンラインは PeerJS、`online.js` と `style.css` を共有） |
 | オートリオ / ロジカル真王 | `games/gameroom/wakka.html` / `kakushi.html` | kokohouse で作ったもの（同じ `online.js`。オートリオは4人まで） |
 | 定番の盤・カードのゲーム（オセロ、将棋、チェスなど） | `games/gameroom/*.html` | kokohouse で作ったもの。共通の骨組み `kit.js` / `kit.css` を使う（オンラインは入った人が操作だけ送り、部屋を作った人が盤面を配る）。将棋2つは `shogi-core.js` を共有 |
@@ -72,7 +72,7 @@
 ## これからやること（メモ）
 
 - [x] 前に作ったゲームを `games/` に置いていく（ito ほか3つ）
-- [x] what about you（そういうお前はどうなんだ）を入れる
+- [x] what about you（そういうお前はどうなんだ？）を入れる
 - [ ] オンライン対応：`js/store.js` をサーバー（例：Supabase の DB＋Realtime）に差し替え
 - [ ] ゲーム側から部屋のメンバーやデータを使うための小さな道具（SDK）
 - [ ] アカウント連携（Google / Discord など）

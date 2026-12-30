@@ -441,7 +441,7 @@
     },
 
     /* ---------- フィードバック ---------- */
-    /* お題箱：自分で足したお題（アカウントごと） */
+    /* 案箱：自分で足したお題（アカウントごと） */
     myOdai(gameId) { const me = this.me(); return (me && me.odai && me.odai[gameId]) || []; },
     addOdai(gameId, item) {
       const id = meId();

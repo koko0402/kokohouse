@@ -206,7 +206,7 @@ body.is-gameover .hp-block .hp-label { color: #ff8f8f; }
   background: rgba(255,255,255,.7); border: 2px solid var(--ink); border-radius: 999px; cursor: pointer;
 }
 .hide-toggle[aria-pressed="true"] { background: var(--ink); color: #fff; }
-/* お題箱 */
+/* 案箱 */
 .odai-btn { margin: 8px 0 4px; }
 /* かくしているあいだも、見たときも、カードの高さが変わらないように */
 .number-card.is-hiding .number-card-value { height: clamp(72px, 26vw, 120px); display: flex; align-items: center; justify-content: center; }

@@ -1,7 +1,7 @@
 /* ============================================================
    kokohouse.js : kokohouse の中で遊ぶときの追加
    　・数字をかくす（となりの人にうっかり見られないように）
-   　・お題箱からお題をひく（〇〇 は部屋にいる人の名前になる）
+   　・案箱からお題をひく（〇〇 は部屋にいる人の名前になる）
    　・kokohouse のアイコンと名前をそのまま使う
    　kokohouse のデータは ../../js/kh-bridge.js（KH）から読む。
    ============================================================ */
@@ -73,7 +73,7 @@ document.addEventListener('contextmenu', e => {
   if (e.target.closest('[data-secret-box]')) e.preventDefault();
 });
 
-/* ---------- お題箱 ---------- */
+/* ---------- 案箱 ---------- */
 function roomNames() {
   const players = (state.lastRoom && state.lastRoom.players) || {};
   return playerArray(players).map(p => p.name).filter(Boolean);
@@ -82,7 +82,7 @@ function roomNames() {
 function drawOdai(ids) {
   if (!window.KH) return;
   const t = KH.pick('ito', roomNames(), el(ids[0]).value);
-  if (!t) { alert('お題箱が空っぽです'); return; }
+  if (!t) { alert('案箱が空っぽです'); return; }
   el(ids[0]).value = t.theme.slice(0, 40);
   el(ids[1]).value = t.low.slice(0, 12);
   el(ids[2]).value = t.high.slice(0, 12);
@@ -153,7 +153,7 @@ Object.assign(ACTIONS, {
   drawOdaiProposal: () => drawOdai(['proposalInput', 'proposalLow', 'proposalHigh'])
 });
 
-// kokohouse のデータが読めるときだけ、お題箱のボタンを出す
+// kokohouse のデータが読めるときだけ、案箱のボタンを出す
 if (window.KH && KH.odai('ito').length) {
   document.querySelectorAll('[data-kh-only]').forEach(b => { b.hidden = false; });
 }
