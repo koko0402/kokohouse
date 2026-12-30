@@ -1212,6 +1212,7 @@ window.GAMES = [
     title: 'そういうお前はどうなんだ',
     mark: '？',
     color: '#3a3a4a',
+    icon: { sq: 'img/icon/what-about-you.webp', wide: 'img/icon/what-about-you-wide.webp' },
     cat: 'party',
     players: [3, 6],
     modes: ['near', 'online'],

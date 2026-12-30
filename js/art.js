@@ -86,11 +86,6 @@ window.Art = (function () {
     kakushi: `<rect width="160" height="100" fill="#2b2340"/>
       <g transform="rotate(-8 60 50)"><rect x="40" y="22" width="34" height="50" rx="5" fill="#f7f1e3" stroke="#c99a3a" stroke-width="2"/><text x="57" y="56" font-family="Zen Maru Gothic, sans-serif" font-size="26" font-weight="700" text-anchor="middle" fill="#3a2d1c">4</text></g>
       <g transform="rotate(7 100 50)"><rect x="84" y="24" width="34" height="50" rx="5" fill="#5b4a8a" stroke="#8f7fc4" stroke-width="2"/><text x="101" y="58" font-family="Zen Maru Gothic, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#e8e0ff">?</text></g>`,
-    'what-about-you': `<rect width="160" height="100" fill="#2e2d35"/>
-      <g opacity=".22" fill="#e8dccb"><rect x="14" y="16" width="26" height="34" rx="3"/><rect x="120" y="50" width="26" height="34" rx="3"/></g>
-      <circle cx="74" cy="46" r="22" fill="#3c3b45" stroke="#e8dccb" stroke-width="5"/>
-      <path d="M90 62 112 84" stroke="#e8dccb" stroke-width="8" stroke-linecap="round"/>
-      <text x="74" y="56" font-family="Zen Maru Gothic, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="#e0675d">?</text>`,
   };
 
   function thumb(g, cls = '') {
