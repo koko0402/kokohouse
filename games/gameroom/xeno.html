@@ -95,8 +95,22 @@
     .zone h2 { margin-bottom: 5px; }
     .zone .choices { margin: 4px 0; }
   }
+  .personal-hand .hand-card .hc { width: clamp(104px, 34vw, 156px); }
+  .personal-hand .hand-card .inspect { color: #ffe5a4; }
+  .personal-hand .hand-card .hc.on { outline-offset: 2px; }
+  .seats .seat .row { grid-column: 1 / -1; }
+  @media (max-height: 600px) {
+    html.kh-stage body .wrap #turn { min-height: 32px; margin-bottom: 3px; }
+    #game .table-facts { margin-bottom: 6px; }
+    #game .personal-hand h2 { margin-bottom: 6px; }
+    #game .personal-hand .eff { margin: 4px 0; font-size: 13px; line-height: 1.4; }
+    .personal-hand .guess .choice { min-height: 44px; padding: 2px 0; line-height: 1.25; }
+    .personal-hand .choices { margin: 4px 0; }
+    .personal-hand .choices .choice { padding-block: 4px; }
+  }
 </style>
-<link rel="stylesheet" href="table.css">
+<link rel="stylesheet" href="table.css?v=74">
+<script src="table.js?v=74"></script>
 </head>
 <body>
 <dialog id="card-detail" aria-labelledby="detail-name">
@@ -105,7 +119,7 @@
   <form method="dialog"><button class="btn" autofocus>閉じる</button></form>
 </dialog>
 <script src="../../js/kh-bridge.js"></script>
-<script src="online.js"></script>
+<script src="online.js?v=74"></script>
 <script src="kit.js"></script>
 <script src="../../js/names.js"></script>
 <script>
@@ -295,8 +309,8 @@ Kit.start({
       const hand = S.out[p] ? '<span class="sub">脱落</span>' : S.hand[p].map(c => hc(show ? c : 0, { sm: true })).join('');
       return `<div class="seat${!end && S.p === p ? ' now' : ''}${S.out[p] ? ' out' : ''}">${Kit.who(p)}${S.guard[p] ? ' ' + N.icon(4, 'mini', '🛡') : ''}${S.sage[p] ? ' ' + N.icon(7, 'mini', '…') : ''}
         ${S.wins.some(Boolean) ? `<span class="w">${'★'.repeat(S.wins[p])}</span>` : ''}
-        <div class="row">${hand}</div>
-        <div class="row">${S.used[p].map(v => hc(v, { sm: true })).join('') || '<span class="sub">捨て札なし</span>'}</div></div>`;
+        <div class="row">${show || S.out[p] ? hand : `手札 ${S.hand[p].length}枚`}</div>
+        <div class="row">${S.used[p].map(v => hc(v, { sm: true })).join('') }</div></div>`;
     }).join('');
     const table = `<div class="table"><div>${hc(0, { sm: true })}<span>山 ${S.deck.length}枚</span></div>
       <div>${S.reborn !== null ? `<span class="side">${hc(end ? S.reborn : 0, { sm: true })}</span>` : '<span class="sub">（使った）</span>'}<span>${Kit.esc(N.term('reborn'))}</span></div>
@@ -315,10 +329,10 @@ Kit.start({
         ctl = `<p class="eff">${Kit.esc(K[v][1])}：${Kit.esc(v === 1 ? (nt ? `2枚目の${NM(1)}。${NM(9)}と同じ効果` : `はじめの${NM(1)}。何もおきない`) : K[v][5])}</p>`;
         if (nt) ctl += `<div class="choices">${T.map(q => `<button class="choice${S.tgt === q ? ' on' : ''}" data-a="tgt:${q}">${Kit.esc(Kit.name(q))}${S.guard[q] ? ' ' + N.icon(4, 'mini', '🛡') : ''}</button>`).join('')}</div>`;
         const ready = !nt || S.tgt !== null;
-        if (v === 2) ctl += ready ? `<p class="eff">何を持っていると思う？</p><div class="guess">${K.slice(1).map(k => `<button class="choice" data-a="go:${k[0]}"><b>${k[0]}</b>${Kit.esc(k[1])}</button>`).join('')}</div>` : '';
-        else ctl += `<div class="choices"><button class="choice on" data-a="go" ${ready ? '' : 'disabled'}>これを出す</button></div>`;
+        if (v === 2) ctl += ready ? `<p class="eff">相手の札を予想</p><div class="guess">${K.slice(1).map(k => `<button class="choice" data-a="go:${k[0]}"><b>${k[0]}</b>${Kit.esc(k[1])}</button>`).join('')}</div>` : '';
+        else ctl += `<div class="choices"><button class="choice on" data-a="go" ${ready ? '' : 'disabled'}>${Kit.esc(NM(v))}を出す</button></div>`;
       }
-      mine = `<div class="zone${my ? ' now' : ''}"><h2>${Kit.who(me)}<small>の手札${my && S.phase === 'play' ? '（1枚えらんで出す）' : ''}</small></h2>
+      mine = `<div class="zone personal-hand"><h2>${my && S.phase === 'play' ? '出す札を選ぶ' : '自分の手札'}${S.guard[me] ? ' ・ 守護中' : ''}</h2>
         ${S.out[me] ? '<p class="sub">脱落した</p>' : `<div class="row">${h.map(x => `<div class="hand-card">
           ${hc(x, { a: my && S.phase === 'play' ? `sel:${x}` : '', on: my && S.sel === x, dis: my && x === 10 })}
           <button class="inspect" data-inspect="${x}" aria-label="${Kit.esc(NM(x))}の効果を見る">効果を見る</button>
@@ -328,13 +342,18 @@ Kit.start({
     }
     const btn = end ? `<div class="choices" style="justify-content:center"><button class="choice on" data-a="next">もう一回</button></div>` : '';
     const list = `<details class="rules" style="margin-top:10px"><summary>札の一覧（全部で18枚）</summary><ul class="list">${K.slice(1).map(k => `<li>${hc(k[0], { sm: true, inspect: true })}<span><b>${Kit.esc(k[1])}</b>（${k[3]}枚）<br>${Kit.esc(k[5])}</span></li>`).join('')}</ul></details>`;
-    return `<div class="seats">${seats}</div>${table}${btn}${mine}<ul class="klog">${S.log.slice(-5).map(t => `<li>${Kit.esc(t)}</li>`).join('')}</ul>${list}`;
+    const field = `<div class="seats">${seats}</div>${table}`;
+    const facts = `<div class="table-facts"><span>山札 ${S.deck.length}枚</span><span>${Kit.esc(N.term('reborn'))} ${S.reborn === null ? '使用済み' : 'あり'}</span><span>${Kit.esc(NM(1))} ${boys(S)}枚</span></div>`;
+    const log = TableUI.history(S.log, Kit.esc);
+    if (end || !has) return field + btn + mine + log + list;
+    const publicCards = S.pk?.open ? field : TableUI.section('board', '場の札・捨て札', field);
+    return facts + mine + log + publicCards + list;
   },
   status(S) {
     if (S.phase === 'end') return S.res.length ? `${Kit.who(S.res[0])}の勝ち！<span class="sub">（${Kit.esc(S.why)}）</span>` : `引き分け<span class="sub">（${Kit.esc(S.why)}）</span>`;
     if (S.phase === 'sage') return `${Kit.who(S.p)}が ${Kit.esc(NM(7))} で札をえらんでいる`;
     if (S.phase === 'pick') return `${Kit.who(S.p)}が ${Kit.esc(Kit.name(S.pk.q))}の札をえらんでいる`;
-    return `${Kit.who(S.p)}の番`;
+    return TableUI.turn(S.p);
   },
   rules: [
     Kit.esc(N.fmt('札は 1〜10 の18枚。1人1枚持って始める。1枚を「{reborn}」として伏せてよけておく')),

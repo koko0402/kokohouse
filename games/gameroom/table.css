@@ -5,9 +5,8 @@
   padding: 8px clamp(10px, 3vw, 18px) max(24px, env(safe-area-inset-bottom));
 }
 .kh-stage .wrap > .top { display: none; }
-.kh-stage .wrap > .top + div:has([data-o]) { order: 1; }
-.kh-stage .wrap > .rules { order: 2; margin-top: 4px; }
-.kh-stage .wrap > .bar { margin: 18px 0 14px; gap: 10px; }
+.kh-stage .wrap > .rules { margin-top: 0; }
+.table-tools .bar { margin: 8px 0 14px; gap: 10px; }
 .kh-stage #reset {
   border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
   border-radius: 12px;
@@ -44,3 +43,59 @@
 .pkpick .pkwho span { max-width: 100%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
 .pkpick .pkwho i { position: absolute; right: -3px; top: -6px; background: var(--gold); color: #291f14; padding: 0 4px; border-radius: 5px; }
 .pklobby .row > button { flex: 1 0 auto; padding: 6px 8px; font-size: 14px; min-height: 44px; }
+
+.table-notice:empty { display: none; }
+.table-connection { overflow-wrap: anywhere; }
+.table-connection b { white-space: normal; overflow-wrap: anywhere; }
+.table-connection > div > span { max-width: 100%; flex-wrap: wrap; }
+.table-tools { margin-top: 16px; }
+.table-tools, .table-section, .kh-stage .wrap details.rules {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  font-size: 14px;
+}
+.table-tools > summary, .table-section > summary, .kh-stage .wrap details.rules > summary {
+  cursor: pointer; color: var(--ink); font-size: 14px; font-weight: 600;
+  display: flex; align-items: center; justify-content: space-between; min-height: 46px;
+  list-style: none; line-height: 1.4; padding-inline: 5px;
+}
+:is(.table-tools,.table-section,.kh-stage .rules) > summary::-webkit-details-marker { display: none; }
+:is(.table-tools,.table-section,.kh-stage .rules) > summary::after {
+  content: ''; width: 7px; height: 7px; margin-right: 6px;
+  border-right: 1.5px solid; border-bottom: 1.5px solid; transform: rotate(45deg);
+}
+:is(.table-tools,.table-section,.kh-stage .rules)[open] > summary::after { transform: rotate(225deg); }
+.table-section .klog { padding-inline-start: 26px; list-style: decimal; }
+.last-play { font-size: 14px; margin: 8px 4px 14px; overflow-wrap: anywhere; }
+.personal-hand { margin: 0 0 12px; }
+.personal-hand h2 { font-size: 15px; margin: 0 0 10px; }
+.personal-hand .choices { justify-content: center; }
+.personal-hand .eff { color: var(--ink); font-size: 14px; line-height: 1.55; }
+.personal-hand button[data-a="go"], .personal-hand button[data-start],
+.personal-hand button[data-a="give"], .personal-hand button[data-a="ok"] {
+  flex: 1; background: var(--action, var(--gold)); border-color: transparent;
+  color: var(--on-action, var(--felt2)); min-height: 46px; border-radius: 10px;
+}
+.personal-hand .row { justify-content: center; }
+.personal-hand button[disabled] { cursor: default; }
+.personal-hand button[data-a="go"]:disabled { opacity: .55; }
+.table-facts { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; margin: 0 0 12px; }
+.table-live #turn { font-weight: 800; }
+.table-live .seats .seat { min-width: 0; overflow-wrap: anywhere; }
+.table-live .seats .kwho { max-width: 100%; }
+.table-live .seats .seat .row { flex-wrap: wrap; }
+.table-live .seats .seat .row:empty { display: none; }
+
+/* 部屋から接続中は1台モードの仮の手札を見せない。 */
+.table-joining .wrap > :not(.top,.table-notice,.rules),
+.table-joining :is(.kcurtain,.curtain), .table-guest [data-a="__new"] { display: none; }
+.table-notice .table-connection { max-width: 100%; }
+.table-joining .table-notice { margin-top: 18px; }
+.personal-hand .choices button { overflow-wrap: anywhere; max-width: 100%; }
+.personal-hand h2, .personal-hand .row { overflow-wrap: anywhere; }
+.personal-hand .row .hc { flex-shrink: 0; }
+
+.table-tools :is(.kcount,.players):not(:empty) { display: flex; flex-wrap: wrap; gap: 6px; }
+.table-tools :is(.kcount,.players):not(:empty)::before {
+  content: '人数を変更してやり直す'; flex-basis: 100%; font-size: 13px;
+}
+.table-tools .bar { flex-direction: column-reverse; align-items: flex-start; }

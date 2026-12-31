@@ -49,12 +49,16 @@
   .zone .kc .e { font-size: 36px; }
   .zone .choices:has([data-a="go"]) .choice { flex: 1; }
   .seat .kwho { max-width: 100%; }
+  .personal-hand { --action: #a43a29; --on-action: #fff; }
+  .zone.personal-hand .kc:not(.sm) { width: clamp(92px, 32vw, 138px); }
+  .zone.personal-hand .kc .t { font-size: 16px; }
 </style>
-<link rel="stylesheet" href="table.css">
+<link rel="stylesheet" href="table.css?v=74">
+<script src="table.js?v=74"></script>
 </head>
 <body>
 <script src="../../js/kh-bridge.js"></script>
-<script src="online.js"></script>
+<script src="online.js?v=74"></script>
 <script src="kit.js"></script>
 <script src="../../js/names.js"></script>
 <script>
@@ -169,9 +173,9 @@ Kit.start({
         if (needT && !T.length) ctl += '<p class="eff">えらべる相手がいない（効果なしで出す）</p>';
         const ready = !needT || !T.length || S.tgt !== null;
         if (v === 1 && T.length) ctl += ready ? `<p class="eff">何だと思う？</p><div class="choices">${[2, 3, 4, 5, 6, 7, 8].map(x => `<button class="choice" data-a="go:${x}">${x} ${Kit.esc(KINDS[x][1])}</button>`).join('')}</div>` : '';
-        else ctl += `<div class="choices"><button class="choice on" data-a="go" ${ready ? '' : 'disabled'}>これを出す</button></div>`;
+        else ctl += `<div class="choices"><button class="choice on" data-a="go" ${ready ? '' : 'disabled'}>${Kit.esc(NM(v))}を出す</button></div>`;
       }
-      mine = `<div class="zone${my ? ' now' : ''}"><h2>${Kit.who(me)}<small>の札${my ? '（1枚えらんで出す）' : ''}</small></h2>
+      mine = `<div class="zone personal-hand"><h2>${S.out[me] ? '脱落' : my ? '出す札を選ぶ' : '自分の手札'}${S.guard[me] ? ' ・ 守護中' : ''}</h2>
         <div class="row">${h.map(x => kc(x, { a: my ? `sel:${x}` : '', on: my && S.sel === x, dis: my && must7 && x !== 7 })).join('')}</div>
         ${my && must7 ? `<p class="eff">5 か 6 と一緒なので、${Kit.esc(NM(7))}を出さないといけない</p>` : ''}${ctl}
         ${S.memo[me].length ? `<div class="memo">${S.memo[me].map(Kit.esc).join('<br>')}</div>` : ''}</div>`;
@@ -179,12 +183,16 @@ Kit.start({
     const open = S.open.length ? `<p class="sub">はじめに表で外した札：${S.open.join('・')}</p>` : '';
     const end = S.phase === 'end' ? `<div class="choices" style="justify-content:center"><button class="choice on" data-a="next">次のラウンド</button></div>` : S.phase === 'over' ? `<div class="choices" style="justify-content:center"><button class="choice on" data-a="__new">もう一回</button></div>` : '';
     const list = `<details class="rules" style="margin-top:10px"><summary>札の一覧</summary><ul class="list">${KINDS.slice(1).map(k => `<li>${kc(k[0], { sm: true })}<span><b>${Kit.esc(k[1])}</b>（${k[3]}枚）${Kit.esc(k[4])}</span></li>`).join('')}</ul></details>`;
-    return `<div class="seats">${seats}</div><p class="sub">山 ${S.deck.length}枚</p>${open}${end}${mine}<ul class="klog">${S.log.slice(-4).map(t => `<li>${Kit.esc(t)}</li>`).join('')}</ul>${list}`;
+    const field = `<div class="seats">${seats}</div>${open}`;
+    const facts = `<div class="table-facts"><span>山札 ${S.deck.length}枚</span>${mine ? `<span>${Kit.esc(TOK())} ${S.tok[me]} / ${goal}</span>` : ''}</div>`;
+    const log = TableUI.history(S.log, Kit.esc);
+    if (reveal || !mine) return facts + field + end + log + list;
+    return facts + mine + log + TableUI.section('board', '場の札・獲得数', field) + list;
   },
   status(S) {
     if (S.phase === 'over') { const w = Kit.range(S.n).find(p => S.tok[p] >= GOAL[S.n]); return `${Kit.who(w)}が${Kit.esc(TOK())}を${GOAL[S.n]}こ集めて優勝！`; }
     if (S.phase === 'end') return `ラウンドおわり<span class="sub">（${Kit.esc(S.why)}）</span>`;
-    return `${Kit.who(S.p)}の番`;
+    return TableUI.turn(S.p);
   },
   rules: [
     '札は 1〜8 の16枚。1人1枚持って始める。山から1枚ひいて、2枚のうち1枚を出して効果を使う',

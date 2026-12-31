@@ -260,10 +260,9 @@
       html: `
         <div class="logo-wrap"><h1 class="logo"><span class="l1">KOKO</span><span class="l2">HOUSE</span></h1></div>
         <section class="panel narrow">
-          <p class="lead">ようこそ！ まずはアカウントを作ろう。</p>
           <button class="btn big google" data-google ${Auth.ready ? '' : 'disabled'}><span class="g-mark">G</span>Googleではじめる</button>
           ${Auth.ready ? '' : `<p class="hint">Googleログインは準備中：${esc(Auth.why())}</p>`}
-          <button class="btn big primary" data-go="createAccount">Googleを使わずにはじめる</button>
+          <button class="btn big primary" data-go="createAccount">名前で始める</button>
           <button class="btn" data-code ${Auth.ready ? '' : 'disabled'}>引きつぎコードで入る</button>
           ${accs.length ? `<h3 class="section-title">この端末のアカウント</h3>
             <div class="list">${accs.map((a) => `<button class="list-item clickable" data-login="${esc(a.id)}">${icon(a, 40)}<span class="li-main">${who(a)}</span><span class="li-side">▶</span></button>`).join('')}</div>` : ''}
@@ -295,10 +294,12 @@
         <section class="panel narrow">
           ${google ? `<p class="hint ok-line">Google（${esc(google.email)}）でログインしたよ。あとは名前を決めよう。</p>` : ''}
           <label class="field"><span>なまえ（12文字まで）</span><input class="input" maxlength="12" data-name placeholder="なまえ" autocomplete="nickname"></label>
-          <h3 class="section-title">アイコン</h3>
-          <p class="hint">自分で描くか、写真を入れてね。あとで描いてもOK（そのときは名前の一文字になるよ）。</p>
-          <div data-editor></div>
-          <button class="btn big primary" data-create>これではじめる</button>
+          <details class="optional-icon">
+            <summary>アイコンを設定（任意）</summary>
+            <p class="hint">未設定の場合は名前の頭文字を使います。</p>
+            <div data-editor></div>
+          </details>
+          <button class="btn big primary" data-create>アカウントを作る</button>
         </section>`,
       mount(el) {
         editor = IconEditor.mount($('[data-editor]', el), { kind: 'icon', saveLabel: null });
@@ -323,13 +324,13 @@
   };
 
   /* ---------- タイトル ---------- */
-  const playLabel = () => Room.get().code ? `部屋 ${esc(Room.get().code)} に戻る` : 'プレイ';
+  const playLabel = () => Room.get().code ? `部屋 ${esc(Room.get().code)} に戻る` : '遊ぶ';
   Screens.title = () => {
     if (isLauncher()) return Screens.launcher();
     const render = (el) => {
       const me = Store.me(), u = Store.unread();
       $('[data-play-label]', el).innerHTML = playLabel();
-      $('.account-chip', el).innerHTML = `${icon(me, 32)}<span>${who(me)}</span>`;
+      $('.account-chip', el).innerHTML = `${icon(me, 32)}<span>${esc(me.name)}</span>`;
       $('[data-badge=mail]', el).innerHTML = badge(u.news);
       $('[data-badge=friend]', el).innerHTML = badge(u.friend);
     };
@@ -339,13 +340,10 @@
         <h1 class="note-title"><img src="img/notebook.svg" alt="KOKO HOUSE"></h1>
         <nav class="menu">
           <button class="btn big note-play" data-go="room">${Art.nav.games}<span data-play-label></span></button>
-          <button class="btn big" data-go="guide">${Art.nav.book}ゲーム説明</button>
+          <button class="btn big" data-go="guide">${Art.nav.book}遊び方</button>
           <button class="btn big" data-go="odai">${Art.nav.idea}案箱</button>
-          <div class="row">
-            <button class="btn" data-go="profile">${Art.nav.profile}プロフィール</button>
+          <div class="row note-tools">
             <button class="btn" data-go="friends">${Art.nav.friends}フレンド<span data-badge="friend"></span></button>
-          </div>
-          <div class="row">
             <button class="btn" data-go="news">${Art.nav.bell}お知らせ<span data-badge="mail"></span></button>
             <button class="btn" data-go="settings">${Art.nav.settings}設定</button>
           </div>
@@ -392,7 +390,6 @@
       box.hidden = false;
       $('[data-update-body]', box).innerHTML = `${read ? '' : '<span class="cy-new">NEW</span>'}<b>${esc(n.title)}</b><span class="cy-date">${esc(n.date)}</span>`;
       $('[data-update-body]', box).dataset.params = JSON.stringify({ newsId: n.id });
-      $('[data-update-page]', box).textContent = `${ni + 1}/${ns.length}`;
       $('[data-update-next]', box).hidden = ns.length < 2;
     };
     return {
@@ -407,17 +404,16 @@
         <div class="cy-stage">
           <div class="cy-traces" aria-hidden="true"></div>
           <h1 class="cy-logo">KOKO<span>HOUSE</span></h1>
-          <button class="cy-core" aria-label="プレイ" data-go="room">${CY_RING}</button>
+          <div class="cy-core" aria-hidden="true">${CY_RING}</div>
           <nav class="cy-menu" aria-label="メニュー">
             <button class="btn cy-play" data-go="room">${Art.nav.games}<span data-play-label></span></button>
-            <button class="btn" data-go="guide">${Art.nav.book}ゲーム説明</button>
+            <button class="btn" data-go="guide">${Art.nav.book}遊び方</button>
             <button class="btn" data-go="odai">${Art.nav.idea}案箱</button>
             <button class="btn" data-go="settings">${Art.nav.settings}設定</button>
           </nav>
           <section class="cy-update" data-update hidden>
-            <span class="cy-update-label">UPDATE</span>
             <button class="cy-update-body" data-go="mailRead" data-update-body></button>
-            <div class="cy-update-foot"><span data-update-page></span><button class="cy-update-next" data-update-next aria-label="次のお知らせ">›</button></div>
+            <div class="cy-update-foot"><button class="cy-update-next" data-update-next aria-label="次のお知らせ">›</button></div>
           </section>
         </div>`,
       mount(el) {
@@ -753,8 +749,8 @@
   /* ---------- ゲーム説明 ---------- */
   const guideCard = (g) => `
       <button class="card game-card" data-go="guideDetail" data-params='${esc(JSON.stringify({ gameId: g.id }))}'>
-        ${gameMark(g)}<div class="gc-text"><h3>${esc(g.title)}</h3><p>${esc(g.summary || '')}</p>
-        <div class="pills"><span class="pill">${players(g)}</span>${g.modes.map((m) => `<span class="pill">${MODE[m]}</span>`).join('')}${statusBadge(g)}</div></div>
+        ${gameMark(g)}<div class="gc-text"><h3>${esc(g.title)}</h3>
+        <p>${players(g)}${g.modes.length === 1 ? ` ・ ${MODE[g.modes[0]]}向け` : ''}${g.status === 'open' ? '' : ' ・ 準備中'}</p></div>
       </button>`;
   Screens.guide = ({ tab = 'games', gameId = '', old = false } = {}) => {
     if (old) return { html: head(OLD) + gameList(GAMES, guideCard, { old }) };
@@ -807,7 +803,7 @@
       };
     };
     return {
-      html: `${head('ゲーム説明')}${tabs([['games', 'ゲーム一覧'], ['feedback', 'フィードバック']], cur)}<div data-body></div>`,
+      html: `${head('遊び方')}${tabs([['games', 'ゲーム一覧'], ['feedback', 'フィードバック']], cur)}<div data-body></div>`,
       mount(el) {
         body(el);
         $('.tabs', el).addEventListener('click', (e) => { const t = e.target.closest('[data-tab]'); if (t) { cur = t.dataset.tab; body(el); } });
@@ -866,12 +862,12 @@
         <section class="panel">
           <div class="game-hero">${gameFace(g, 'lg')}<div><p>${esc(g.summary || '')}</p>
             <div class="pills"><span class="pill">${players(g)}</span>${g.modes.map((m) => `<span class="pill">${MODE[m]}</span>`).join('')}${statusBadge(g)}</div></div></div>
-          <dl class="facts"><dt>元ネタ</dt><dd>${esc(g.origin || '―')}</dd></dl>
+          ${g.origin && g.origin !== g.title ? `<dl class="facts"><dt>元ネタ</dt><dd>${esc(g.origin)}</dd></dl>` : ''}
           <h3 class="section-title">ルール</h3>
           <ol class="rules">${(g.rules || []).map((r) => `<li>${esc(r)}</li>`).join('') || '<li>準備中</li>'}</ol>
-          <h3 class="section-title">参考動画</h3>
+          ${vids.length ? '<h3 class="section-title">参考動画</h3>' : ''}
           ${yts.map((v) => `<iframe class="video" src="${esc(ytSrc(v))}" title="${esc(v.title)}" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`).join('')}
-          ${vids.length ? `<div class="list">${vids.map((v) => `<a class="list-item clickable" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">▶ <span class="li-main">${esc(v.title || v.url)}</span><span class="li-side">ひらく</span></a>`).join('')}</div>` : '<p class="muted">まだないよ。</p>'}
+          ${vids.length ? `<div class="list">${vids.map((v) => `<a class="list-item clickable" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">▶ <span class="li-main">${esc(v.title || v.url)}</span><span class="li-side">ひらく</span></a>`).join('')}</div>` : ''}
         </section>
         <div class="row wrap">
           <button class="btn primary" data-go="room">部屋に入って遊ぶ</button>
@@ -1007,13 +1003,13 @@
     if (Room.get().code) return Screens.roomLobby(params);
     const fromUrl = new URLSearchParams(location.search).get('room') || '';
     return {
-      html: `${head('部屋', 'みんなで同じ部屋に入って、ゲームをえらぶよ')}
+      html: `${head('部屋を作る・入る')}
         <section class="panel narrow">
           <button class="btn big primary" data-create>${Art.nav.plus}部屋を作る</button>
           <div class="or"><span>または</span></div>
-          <label class="field"><span>部屋の番号（4けた）</span>
-            <input class="input code-input" inputmode="numeric" maxlength="4" placeholder="0000" data-code value="${esc(fromUrl.replace(/\D/g, '').slice(0, 4))}"></label>
-          <button class="btn big" data-join>部屋に入る</button>
+          <label class="field"><span>部屋番号（4桁）</span>
+            <input class="input code-input" inputmode="numeric" maxlength="4" placeholder="0000" pattern="[0-9]{4}" data-code value="${esc(fromUrl.replace(/\D/g, '').slice(0, 4))}"></label>
+          <button class="btn big" data-join>番号で入る</button>
         </section>`,
       mount(el) {
         const input = $('[data-code]', el);
@@ -1041,12 +1037,13 @@
     .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)).replace(/[\s!?・]/g, '');
   Screens.roomLobby = (filters = {}) => {
     let off = null;
-    let inOld = !!filters.old, preview, leaving = false;
+    let category = filters.old ? 'old' : filters.category || '', preview, leaving = false;
     const fits = (g, n) => n >= g.players[0] && n <= g.players[1];
     const paint = (el) => {
       const r = Room.get(), meId = Store.me().id;
       if (!r.code) { if (!leaving) App.replace('room'); return; }
       if (preview && r.isHost !== preview.host) preview.close();
+      preview?.resetCount?.(r.members.length);
       $('[data-code-big]', el).textContent = r.code;
       $('[data-status]', el).textContent = r.status === 'in' ? '' : r.status === 'error' ? 'つながらないよ。ネットを確認してね' : 'つないでる…';
       $('[data-members]', el).innerHTML = r.members.map((m, i) => `
@@ -1061,55 +1058,57 @@
       // いま遊んでいるゲーム
       const now = $('[data-now]', el), g = r.game && gameById(r.game);
       now.hidden = !g;
-      if (g) now.innerHTML = `<span>いま <b>${esc(g.title)}</b> であそんでるよ</span>
+      if (g) now.innerHTML = `<span><b>${esc(g.title)}</b>　プレイ中</span>
           <button class="btn small primary" data-room-play>参加する</button>
-          ${r.isHost ? '<button class="btn small" data-room-end>みんなを部屋にもどす</button>' : ''}`;
+          ${r.isHost ? '<button class="btn small" data-room-end>全員を部屋に戻す</button>' : ''}`;
       drawGames(el);
     };
     const drawGames = el => {
       const r = Room.get(), n = r.members.length;
       const q = gameText(filters.text || '');
       const match = GAMES.filter(g => g.status === 'open' && g.path &&
-        (!filters.fit || fits(g, n)) && (!q || gameText(g.title).includes(q)));
+        (!filters.fit || fits(g, n)) && (!q || gameText(g.title).includes(q)) &&
+        (!category || (category === 'old' ? g.old : (g.cat || 'board') === category)));
       const fit = $('[data-fit]', el);
       fit.classList.toggle('on', !!filters.fit);
       fit.setAttribute('aria-pressed', !!filters.fit);
       fit.textContent = `${filters.fit ? '✓ ' : ''}${n}人で遊べる`;
-      $('[data-pick-hint]', el).textContent = r.isHost ? 'ゲームをえらぶ' : 'ホストがゲームをえらびます';
-      const folder = inOld ? `<div class="folder-head"><button class="btn small" data-old="">← もどる</button><b>${OLD}</b></div>` : '';
+      $('[data-pick-hint]', el).hidden = r.isHost;
+      $$('[data-cat]', el).forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === category));
       const card = x => `
         <button class="card game-card${r.game === x.id ? ' on' : ''}" data-pick="${esc(x.id)}">
           ${gameFace(x)}
           <div class="gc-text"><h3>${esc(x.title)}</h3>
           <div class="pills"><span class="pill${fits(x, n) ? '' : ' warn'}">${players(x)}</span>${x.modes.includes(r.mode) ? '' : `<span class="pill warn">${r.mode === 'near' ? 'オンライン向け' : '近く向け'}</span>`}</div></div>
         </button>`;
-      // 一覧で検索したときは「昔遊び」の中も直接見つかるようにする。
-      const cards = q && !inOld ? byCat(match, card) : gameList(match, card, {
-        old: inOld, attr: 'data-old="1"', on: !!gameById(r.game)?.old,
-      });
-      $('[data-games]', el).innerHTML = folder + cards + (match.some(g => !inOld || g.old) ? '' :
-        '<p class="empty">条件に合うゲームがありません。</p><button class="btn" data-clear>絞り込みを解除</button>');
+      const cards = category && category !== 'old' ? `<div class="game-grid">${match.map(card).join('')}</div>` : byCat(match, card);
+      $('[data-games]', el).innerHTML = match.length ? cards :
+        '<p class="empty">該当するゲームはありません。</p><button class="btn" data-clear>絞り込みを解除</button>';
     };
     return {
-      html: `${head('部屋')}
-        <section class="panel room-head">
-          <div class="room-no"><span class="muted small">部屋の番号</span><b class="room-code" data-code-big></b></div>
-          <div class="row"><button class="btn small" data-invite>${Art.nav.link}招待リンクをコピー</button><button class="btn small danger" data-room-leave>部屋を出る</button></div>
-          <p class="hint" data-status></p>
-        </section>
-        <section class="panel room-party">
+      html: `<header class="room-head">
+          <button class="btn small back" data-back aria-label="戻る">←</button>
+          <h2 class="room-no"><span>部屋番号</span><b class="room-code" data-code-big></b></h2>
+          <button class="btn small" data-invite aria-label="招待リンクをコピー">${Art.nav.link}<span>招待<span class="copy-label">リンクをコピー</span></span></button>
+          <button class="btn small danger" data-room-leave>退出</button>
+          <p class="hint" data-status role="status"></p>
+        </header>
+        <section class="room-party">
           <div class="party-top">
-            <h3 class="section-title">メンバー <span data-count></span></h3>
+            <button class="roster-toggle" data-roster aria-expanded="false" aria-controls="members">メンバー <b data-count></b></button>
             <div class="chips" data-mode aria-label="遊ぶ場所"></div>
           </div>
-          <ul class="members" data-members></ul>
+          <ul class="members" id="members" data-members hidden></ul>
         </section>
         <div class="room-now panel" data-now hidden></div>
-        <h3 class="section-title" data-pick-hint></h3>
+        <p data-pick-hint hidden>ホストがゲームを選びます</p>
         <div class="row room-filters">
-          <input class="input" type="search" placeholder="ゲーム名で検索" aria-label="ゲーム名で検索" data-search>
+          <input class="input" type="search" placeholder="ゲームを検索" aria-label="ゲーム名で検索" data-search>
           <button class="chip" data-fit></button>
         </div>
+        <nav class="game-types" aria-label="ゲームの種類">
+          ${[['','すべて'],['party','トーク'],['board','ボード'],['card','カード'],['dice','サイコロ'],['old',OLD]].map(([key,label]) => `<button data-cat="${key}">${label}</button>`).join('')}
+        </nav>
         <div data-games></div>`,
       mount(el) {
         const search = $('[data-search]',el);
@@ -1120,14 +1119,20 @@
         el.addEventListener('click', async (e) => {
           if (e.target.closest('[data-fit]')) { filters.fit = !filters.fit; drawGames(el); return; }
           if (e.target.closest('[data-clear]')) {
-            filters.fit = false; filters.text = search.value = ''; drawGames(el); return;
+            filters.fit = filters.old = false; filters.category = category = filters.text = search.value = ''; drawGames(el); return;
           }
-          const box = e.target.closest('[data-old]');
-          if (box) {
-            filters.old = inOld = !!box.dataset.old;
-            filters.text = search.value = '';
+          const roster = e.target.closest('[data-roster]');
+          if (roster) {
+            const members = $('[data-members]', el);
+            members.hidden = !members.hidden;
+            roster.setAttribute('aria-expanded', !members.hidden);
+            return;
+          }
+          const cat = e.target.closest('[data-cat]');
+          if (cat) {
+            filters.category = category = cat.dataset.cat;
+            filters.old = false;
             drawGames(el);
-            $('.room-filters', el).scrollIntoView({block:'start'});
             return;
           }
           const pick = e.target.closest('[data-pick]');
@@ -1137,19 +1142,32 @@
               ${gameMark(g)}<h3>${esc(g.title)}</h3><p class="hint">${players(g)} ・ ${g.modes.map(k => MODE[k]).join(' / ')}</p></div>
               <p>${esc(g.summary)}</p>
               <details><summary>遊び方</summary><ol class="rules">${(g.rules || []).map(rule => `<li>${esc(rule)}</li>`).join('')}</ol></details>
-              <div class="row"><button class="btn" data-close>閉じる</button>${r.isHost ? '<button class="btn primary" data-start>始める</button>' : ''}</div>`,
+              <p data-mismatch role="alert" hidden></p>
+              <div class="row"><button class="btn" data-close>閉じる</button>${r.isHost ? '<button class="btn primary" data-start>開始する</button>' : ''}</div>`,
             () => { preview = null; pick.focus({preventScroll: true}); });
             m.host = r.isHost;
             const close = $('[data-close]',m.el);
             close.onclick = () => m.close();
             close.focus({preventScroll:true});
-            if (r.isHost) $('[data-start]',m.el).onclick = async () => {
-              const n = Room.get().members.length;
-              if (!fits(g,n) && !await confirmBox(`${g.title} は ${players(g)} のゲームだよ。いまは ${n}人。それでも始める？`, {ok:'始める'})) return;
-              const live = Room.get();
+            let confirmedCount = null;
+            m.resetCount = n => {
+              if (confirmedCount === null || confirmedCount === n) return;
+              confirmedCount = null;
+              $('[data-mismatch]', m.el).hidden = true;
+              $('[data-start]', m.el).textContent = '開始する';
+            };
+            if (r.isHost) $('[data-start]',m.el).onclick = () => {
+              const live = Room.get(), n = live.members.length;
+              if (!fits(g, n) && confirmedCount !== n) {
+                const warning = $('[data-mismatch]', m.el);
+                warning.textContent = `対象は${players(g)}です。現在の${n}人で開始しますか？`;
+                warning.hidden = false;
+                confirmedCount = n;
+                $('[data-start]', m.el).textContent = 'この人数で開始';
+                return;
+              }
               if (!m.el.isConnected || !live.isHost || live.code !== r.code) return;
               if (live.status !== 'in') return toast('接続を確認してね', 'ng');
-              if (live.members.length !== n) return toast('人数が変わったよ。もう一度確認してね');
               m.close();
               Room.setGame(g.id);
             };
@@ -1165,7 +1183,7 @@
             return;
           }
           if (e.target.closest('[data-room-leave]')) {
-            if (!(await confirmBox('部屋を出る？'))) return;
+            if (!(await confirmBox('部屋を出ますか？', {ok: '退出する', danger: true}))) return;
             leaving = true;
             await Room.leave();
             App.reset('title');
@@ -1360,7 +1378,7 @@
         <section class="panel">
           <h3 class="section-title">イラストを入れる</h3>
           <div class="row"><label class="btn">画像から入れる<input type="file" accept="image/*" multiple hidden data-file></label></div>
-          
+
           <details class="ill-draw"><summary class="btn">✎ その場で描く</summary><div data-pad></div></details>
         </section>
         <section class="panel">
@@ -1397,7 +1415,7 @@
         || '<p class="empty">お知らせはないよ。</p>';
     };
     return {
-      html: `${head('お知らせ', 'kokohouse のアップデート情報')}<section class="panel"><div class="list" data-list></div></section>`,
+      html: `${head('お知らせ')}<section class="panel"><div class="list" data-list></div></section>`,
       mount: render,
       onData: render,
     };
@@ -1520,7 +1538,7 @@
     const results = (el) => {
       const box = $('[data-results]', el);
       if (!box) return;
-      if (!q.trim()) { box.innerHTML = '<p class="hint">なまえ（または なまえ#1234）で探せるよ。</p>'; return; }
+      if (!q.trim()) { box.innerHTML = '<p class="hint">例　あお、あお#1234</p>'; return; }
       if (asked !== q) {
         const mine = asked = q;
         clearTimeout(wait);
@@ -1547,7 +1565,7 @@
       const box = $('[data-body]', el);
       if (cur === 'search') {
         if (!$('[data-q]', box)) {
-          box.innerHTML = `<input class="input" data-q placeholder="なまえで探す" value="${esc(q)}" autocomplete="off"><div class="list" data-results></div>`;
+          box.innerHTML = `<input class="input" data-q placeholder="名前または名前#1234" value="${esc(q)}" autocomplete="off"><div class="list" data-results></div>`;
           const inp = $('[data-q]', box);
           inp.addEventListener('input', () => { q = inp.value; results(el); });
           inp.focus();
@@ -1564,12 +1582,11 @@
       }
       const fr = me.friends.map((id) => Store.account(id)).filter(Boolean);
       box.innerHTML = `<div class="list">${fr.map((a) => row(a, `<button class="btn small" data-remove="${esc(a.id)}">はずす</button>`)).join('')
-        || '<p class="empty">まだフレンドがいないよ。「さがす」から追加しよう！</p>'}</div>`;
+        || '<p class="empty">「さがす」からフレンドを追加できます。</p>'}</div>`;
     };
     return {
       html: `${head('フレンド')}
-        <p class="my-id">あなたのID：<b>${who(Store.me())}</b>（これを友達に教えると見つけてもらいやすいよ）</p>
-        <p class="hint">アイコンを押すと、その人のじこしょうかいが見られるよ。</p>
+        <p class="my-id">自分のID　<b>${who(Store.me())}</b></p>
         <div class="tabs"></div><section class="panel" data-body></section>`,
       mount(el) {
         render(el);
@@ -1613,8 +1630,8 @@
         box.innerHTML = `
           <h3 class="section-title">画面のスタイル</h3>
           <div class="ui-pick">
-            <button class="card ui-opt ${s.ui !== 'launcher' ? 'on' : ''}" data-ui="note"><span class="ui-sw ui-sw-note"></span><b>ノート</b><span class="muted small">木の机にひろげたノート</span></button>
-            <button class="card ui-opt ${s.ui === 'launcher' ? 'on' : ''}" data-ui="launcher"><span class="ui-sw ui-sw-launcher"><i></i><i></i><i></i></span><b>ゲームランチャー</b><span class="muted small">ネオンのサイバー風</span></button>
+            <button class="card ui-opt ${s.ui !== 'launcher' ? 'on' : ''}" data-ui="note"><span class="ui-sw ui-sw-note"></span><b>ノート</b></button>
+            <button class="card ui-opt ${s.ui === 'launcher' ? 'on' : ''}" data-ui="launcher"><span class="ui-sw ui-sw-launcher"><i></i><i></i><i></i></span><b>ゲームランチャー</b></button>
           </div>
           ${s.ui === 'launcher' ? '' : `<h3 class="section-title">背景</h3>
           <div class="theme-grid">${BG.themes.map(([k, t]) => {
@@ -1631,7 +1648,7 @@
           <h3 class="section-title">音</h3>
           <label class="field"><span>効果音の大きさ</span><input type="range" class="range" min="0" max="1" step="0.05" value="${s.se}" data-se></label>
           <button class="btn small" data-test>鳴らしてみる</button>
-          <p class="hint">BGMはあとで追加予定。</p>`;
+`;
         return;
       }
       if (cur === 'account') {

@@ -97,7 +97,7 @@ const Online = (() => {
       Object.keys(blobs).forEach(k => c.send({ t: 'blob', k, d: blobs[k] }));
       api.active = true;
       if (cfg.onConnect) cfg.onConnect(n);
-      set(max() === 2 ? `つながった。あなたは「${cfg.names[0]}」` : `${api.count()}人そろった。あなたは「${cfg.names[0]}」`);
+      set(max() === 2 ? `つながった。あなたは「${cfg.names[0]}」` : `${api.count()}人そろった。あなたは「${cfg.names[0]}」`, true);
       send();
       myProfile().then(pr => { api.people[0] = pr; sharePeople(); refresh(); });
       sharePeople();
@@ -144,7 +144,7 @@ const Online = (() => {
         api.me = d.n === null ? null : d.n;
         watching = false; fresh = true;
         if (api.me === null) { watching = true; set('席がいっぱいなので、見てるだけになるよ'); }
-        else { myProfile().then(pr => { api.people[api.me] = pr; refresh(); }); set(`つながった。あなたは「${cfg.names[api.me]}」`); }
+        else { myProfile().then(pr => { api.people[api.me] = pr; refresh(); }); set(`つながった。あなたは「${cfg.names[api.me]}」`, true); }
         return;
       }
       if (d.t === 'people') {
@@ -215,11 +215,13 @@ const Online = (() => {
   // 画面上の小さなパネル
   // スマホで盤が下に押し出されないように、使うまでは1行に畳んでおく
   let box, opened = false;
-  function set(t) { status = t; opened = true; refresh(); }
+  let normal = false;
+  function set(t, connected = false) { status = t; normal = connected; opened = true; refresh(); }
   function refresh() {
     if (!box) return;
     const link = code ? `${location.origin}${location.pathname}?room=${code}` : '';
     box.dataset.link = link;
+    window.TableUI?.connection(box, api.active, api.me === 0, watching, opened, normal);
     if (!opened) {
       box.style.borderStyle = 'none'; box.style.padding = '0';
       box.innerHTML = `<button class="btn" data-o="open" style="font-size:14px;padding:4px 14px">友達とオンラインで遊ぶ</button>`;
@@ -245,7 +247,7 @@ const Online = (() => {
     } else h = '';
     box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
       <b>オンライン</b>${h}</div>
-      <div class="note" style="margin-top:4px">${status || '部屋を作ってコードを友達に送るか、もらったコードで入る。1台で遊ぶなら何もしなくていい。'}</div>`;
+      <div class="note" style="margin-top:4px">${status || '部屋を作るか、招待された4文字のコードを入力してください。'}</div>`;
   }
 
   api.init = c => {
@@ -254,6 +256,7 @@ const Online = (() => {
     box.style.cssText = 'margin:0 0 12px;padding:10px 12px;border-radius:12px;border:2px dashed currentColor;opacity:.95;font-size:15px';
     const top = document.querySelector('.top');
     top.after(box);
+    window.TableUI?.mount(box);
     box.addEventListener('click', e => {
       const a = e.target.closest('[data-o]')?.dataset.o;
       if (a === 'open') { opened = true; refresh(); }

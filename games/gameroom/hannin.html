@@ -69,15 +69,26 @@
   .kwho b { min-width: 0; overflow-wrap: anywhere; }
   @media (max-width: 354px) { .hc { font-size: 10px; } }
   .stamp { display: inline-block; border: 2px solid var(--gold); color: var(--gold); font-weight: 800; font-size: 11px; padding: 0 5px; border-radius: 3px; transform: rotate(-5deg); margin-left: 4px; }
-  .case { background: #fffdf6; border-left: 5px solid var(--gold); padding: 7px 12px; margin: 0 0 10px; font-weight: 700; overflow-wrap: anywhere; }
+  .case { background: #fffdf6; border-radius: 7px; padding: 7px 12px; margin: 0 0 10px; font-weight: 700; overflow-wrap: anywhere; }
   .case small { color: var(--sub); font-weight: 400; margin-right: 8px; }
   .casein { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 9px 11px; border: 1px solid #b7a67f; border-radius: 6px; background: #fffdf6; color: var(--ink); }
   .eff { font-size: 14px; margin: 8px 0; }
   .open { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; font-weight: 700; }
   .list { list-style: none; padding: 0; margin: 0; display: grid; gap: 5px; font-size: 13px; }
   .list li { display: flex; gap: 8px; align-items: center; }
+  .personal-hand { --action: var(--teal); --on-action: #fff; }
+  .personal-hand > .row:first-of-type { justify-content: center; }
+  .personal-hand > .row:first-of-type .hc { width: min(120px, calc((100% - 6px) / 2)); font-size: 14px; }
+  .personal-hand .inspect { min-height: 44px; }
+  @media (max-height: 625px) {
+    .personal-hand > .row:first-of-type .hc { width: min(92px, calc((100% - 6px) / 2)); font-size: 12px; }
+    .personal-hand > .row:first-of-type:has(> .hc:nth-child(3)) .hc { width: calc((100% - 18px) / 4); font-size: 11px; }
+    .personal-hand .hc .t { letter-spacing: -.04em; font-size: min(11px, 3.1vw); }
+    .personal-hand { padding: 7px; }
+  }
 </style>
-<link rel="stylesheet" href="table.css">
+<link rel="stylesheet" href="table.css?v=74">
+<script src="table.js?v=74"></script>
 </head>
 <body>
 <dialog id="file" aria-labelledby="file-title" aria-describedby="file-effect">
@@ -90,7 +101,7 @@
   </form>
 </dialog>
 <script src="../../js/kh-bridge.js"></script>
-<script src="online.js"></script>
+<script src="online.js?v=74"></script>
 <script src="kit.js"></script>
 <script src="../../js/names.js"></script>
 <script>
@@ -310,7 +321,7 @@ Kit.start({
           if (need) ctl += `<div class="choices">${targets(S, me).map(q => `<button class="choice${S.tgt === q ? ' on' : ''}" data-a="tgt:${q}">${T(Kit.name(q))}</button>`).join('')}</div>`;
           else if (k === TANTEI && firstLap(S, me)) ctl += '<p class="eff">1周目なので何も起きない</p>';
           if (k === DOG && need) ctl += S.tgt === null ? '' : `<p class="eff">どれを見る？</p><div class="row">${S.hand[S.tgt].map((_, i) => hc(0, { a: `go:${i}` })).join('')}</div>`;
-          else ctl += btn('go', 'これを出す', need && S.tgt === null);
+          else ctl += btn('go', T(NM(k)) + 'を出す', need && S.tgt === null);
         }
       } else if (picking) {
         const sel = S.psel[me];
@@ -319,15 +330,18 @@ Kit.start({
         const P = Object.keys(S.pick).map(Number), to = S.phase === 'pass' ? (me + 1) % S.n : S.phase === 'draw' ? (me + S.n - 1) % S.n : P.find(x => x !== me);
         if (S.phase === 'draw') ctl = `<p class="eff">${T(Kit.name(to))}の手札から1枚ひく</p><div class="row">${row}</div>`;
         else { cards = row; ctl = `<p class="eff">${T(Kit.name(to))}にわたす1枚をえらぶ</p>`; }
-        ctl += btn('give', S.phase === 'draw' ? 'これをひく' : 'これをわたす', sel === undefined);
+        ctl += btn('give', S.phase === 'draw' ? '選んだ札を引く' : '選んだ札を渡す', sel === undefined);
       }
-      mine = `<div class="zone${my || picking ? ' now' : ''}"><h2>${Kit.who(me)}<small>の手札${S.ally[me] ? '（犯人の味方）' : ''}</small><button class="inspect" data-inspect="${my && S.phase === 'play' && S.sel !== null ? h[S.sel] : FIRST}">効果を見る</button></h2><div class="row">${cards || '<span class="sub">なし</span>'}</div>${ctl}</div>`;
+      mine = `<div class="zone personal-hand"><h2>${my && S.phase === 'play' ? '出す札を選ぶ' : '自分の手札'}${S.ally[me] ? '（犯人の味方）' : ''}<button class="inspect" data-inspect="${my && S.phase === 'play' && S.sel !== null ? h[S.sel] : S.phase === 'start' ? FIRST : (h[0] ?? FIRST)}">札の効果</button></h2><div class="row">${cards || '<span class="sub">なし</span>'}</div>${ctl}</div>`;
     }
     const kase = S.case ? `<p class="case"><small>事件</small>${T(S.case)}</p>` : '';
     const shown = S.shown ? `<div class="open">${hc(S.shown.k, { sm: true })}<span>${T(NM(DOG))}が見つけた ${T(Kit.name(S.shown.q))}の札</span></div>` : '';
     const again = over ? '<div class="choices" style="justify-content:center"><button class="choice on" data-a="next">もう一回</button></div>' : '';
     const list = `<details class="rules" style="margin-top:10px"><summary>札の一覧</summary><ul class="list">${IDS.map(k => `<li>${hc(k, { sm: true })}<span><b>${T(NM(k))}</b>（${KINDS[k][0]}枚）<br>${T(EFF(k))}</span></li>`).join('')}</ul></details>`;
-    return `${kase}${again}${shown}<div class="seats">${seats}</div>${mine}<ul class="klog">${S.log.slice(-5).map(t => `<li>${T(t)}</li>`).join('')}</ul>${list}`;
+    const field = `<div class="seats">${seats}</div>`;
+    const log = TableUI.history(S.log, T);
+    if (over || !mine) return kase + again + shown + field + log + list;
+    return kase + shown + mine + log + TableUI.section('board', '全員の残り枚数・出した札', field) + list;
   },
   status(S) {
     const E = S.end;
@@ -336,7 +350,7 @@ Kit.start({
       return `${Kit.who(E.by)}の${T(NM(E.how === 'dog' ? DOG : TANTEI))}で、犯人は${Kit.who(E.culprit)}！${E.win.length ? '' : `<span class="sub">（${T(NM(ALLY))}を出していたので負け）</span>`}`;
     }
     if (S.pick) return `${T(NM({ pass: PASS, draw: RUMOR, trade: TRADE }[S.phase]))}：${waiting(S).map(p => T(Kit.name(p))).join('・')}がえらんでいる`;
-    return `${Kit.who(S.p)}の番`;
+    return TableUI.turn(S.p);
   },
   rules: [
     '1人4枚ずつ。{1}を持っている人から始めて、左まわりに1枚ずつ出して効果を使う',

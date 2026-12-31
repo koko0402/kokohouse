@@ -36,11 +36,12 @@
   .line { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; min-height: 20px; }
   .label { font-size: 12px; color: var(--sub); margin: 8px 0 4px; }
   .stands { display: flex; gap: 12px; }
-  .opponent { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; }
-  .opponent h2 { grid-column: 1 / -1; margin: 0; }
-  .opponent .stands { gap: 6px; }
+  .opponent, .mine { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; }
+  .opponent h2, .mine h2 { grid-column: 1 / -1; margin: 0; }
+  .opponent .stands, .mine .stands { gap: 6px; }
+  .mine .stand .card { width: 48px; }
   .opponent .stand .card { width: 40px; }
-  .opponent .label:first-child { margin-top: 0; }
+  .mine .label:first-child, .opponent .label:first-child { margin-top: 0; }
   .stand { text-align: center; font-size: 12px; color: var(--sub); }
   .card {
     position: relative; display: grid; place-items: center; flex: none; padding: 0;
@@ -112,7 +113,8 @@
     .deck { column-gap: 5px; }
   }
 </style>
-<link rel="stylesheet" href="table.css">
+<link rel="stylesheet" href="table.css?v=74">
+<script src="table.js?v=74"></script>
 </head>
 <body>
 <dialog id="gallery" aria-labelledby="item-title">
@@ -139,7 +141,7 @@
 </div>
 <div class="curtain" id="curtain" hidden></div>
 <script src="../../js/kh-bridge.js"></script>
-<script src="online.js"></script>
+<script src="online.js?v=74"></script>
 <script src="../../js/names.js"></script>
 <script>
 // 札の名前は config.json（Names）から。ここには効果だけ
@@ -330,6 +332,15 @@ function fieldRow(p) {
 function draw() {
   if (gallery.open) gallery.close();
   const v = viewer(), o = opp(v), a = actor();
+  if (Online.watching() || v == null) {
+    curtain.hidden = true;
+    game.inert = true;
+    game.innerHTML = S.phase === 'hide' ? '' : [0, 1].map(p =>
+      `<div class="zone opponent"><h2>${face(p)}${esc(personName(p))} <span class="small">手札 ${S.hand[p].length}枚</span></h2>
+        ${stands(p, false)}<div>${fieldRow(p)}</div></div>`).join('');
+    turnEl.textContent = '観戦中';
+    return;
+  }
   const canAct = Online.canAct() && a === v;
 
   // 1台で遊ぶとき：番が変わったら、のぞかれないように一度かくす
@@ -345,15 +356,17 @@ function draw() {
   else if (S.phase === 'hide') h += `<div class="panel"><p>${esc(personName(o))}が隠す札をえらんでるよ…</p></div>`;
 
   if (S.phase !== 'hide') {
+    const choosing = S.phase === 'play' && canAct && S.step === 'card';
     h += `<div class="zone opponent"><h2>${face(o)}${esc(personName(o))} <span class="small">手札 ${S.hand[o].length}枚</span></h2>
       ${stands(o, false)}<div>${fieldRow(o)}</div></div>`;
-    h += S.log.length ? `<ol class="log" start="${Math.max(1, S.log.length - 3)}">${S.log.slice(-4).map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : '';
-    if (S.phase === 'play' && canAct) h += S.step === 'card' ? cardPanel(v) : guessPanel(v);
-    else if (S.phase === 'play') h += `<div class="panel"><p>${esc(personName(S.turn))}の番。待っててね</p></div>`;
-    h += `<div class="zone mine"><h2>${face(v)}${esc(personName(v))}（あなた）</h2>
-      <div class="label">隠し札</div>${stands(v, true)}${fieldRow(v)}
-      <div class="label">手札</div><div class="line">${S.hand[v].map(n => card(n)).join('')}</div>
-      ${S.memo[v].length ? `<div class="memo">${S.memo[v].map(esc).join('<br>')}</div>` : ''}</div>`;
+    if (choosing) h += cardPanel(v);
+    else if (S.phase === 'play' && canAct) h += guessPanel(v);
+    else if (S.phase === 'play') h += `<div class="panel"><div class="heading"><b>自分の手札</b><button class="inspect" data-inspect="${S.hand[v][0] ?? 0}">効果を見る</button></div>
+      <div class="deck">${S.hand[v].map(n => `<button class="card" data-inspect="${n}" aria-label="${n} ${esc(CARDS[n][0])}の効果を見る">${faceArt(n)}</button>`).join('')}</div></div>`;
+    h += `<div class="zone mine"><h2>自分の隠し札</h2>${stands(v, true)}<div>${fieldRow(v)}</div></div>`;
+    if (S.phase === 'end' || (canAct && S.step !== 'card')) h += `<div class="zone"><h2>自分の手札</h2><div class="line">${S.hand[v].map(n => card(n)).join('')}</div></div>`;
+    if (S.memo[v].length) h += `<div class="memo">${S.memo[v].map(esc).join('<br>')}</div>`;
+    h += TableUI.history(S.log, esc);
   }
   game.innerHTML = h;
   Online.sync();
@@ -362,7 +375,7 @@ function draw() {
   const dot = p => `<span class="dot ${p ? 'p2' : 'p1'}"></span>`;
   if (S.winner !== null) turnEl.innerHTML = `${dot(S.winner)}${esc(personName(S.winner))}の勝ち！`;
   else if (S.phase === 'hide') turnEl.innerHTML = `${dot(a)}隠し札をえらぶ`;
-  else turnEl.innerHTML = `${dot(S.turn)}${esc(personName(S.turn))}の番 ・ ${S.step === 'card' ? '札を使う' : `数字を当てる（あと${S.left}回）`}`;
+  else turnEl.innerHTML = `${dot(S.turn)}${Online.active && v === S.turn ? 'あなた' : esc(personName(S.turn))}の番${S.step === 'card' ? '' : ` ・ 数字を当てる（あと${S.left}回）`}`;
 }
 
 function hidePanel(canAct) {
@@ -371,7 +384,7 @@ function hidePanel(canAct) {
     <div class="heading"><b>隠す札を2枚選ぶ</b><button class="inspect" data-inspect="${pick.at(-1) ?? 0}">効果を見る</button></div>
     <div class="deck">${CARDS.map((_, n) => choose(n, 'hide', pick.includes(n), !canAct)).join('')}</div>
     <p class="eff" style="margin-top:10px">左：${pick[0] ?? '―'}　右：${pick[1] ?? '―'}</p>
-    <button class="btn" data-act="hide" ${pick.length === 2 && canAct ? '' : 'disabled'}>これで隠す</button></div>`;
+    <button class="btn" data-act="hide" ${pick.length === 2 && canAct ? '' : 'disabled'}>この2枚を隠す</button></div>`;
 }
 
 // 札を使う画面。効果でえらぶものがあれば、そのボタンも出す
@@ -405,7 +418,7 @@ function cardPanel(p) {
       ready = ui.with !== undefined;
     }
   }
-  return h + `<button class="btn" data-act="use" ${ready ? '' : 'disabled'}>この札を使う</button></div>`;
+  return h + `<button class="btn" data-act="use" ${ready ? '' : 'disabled'}>${esc(CARDS[n][0])}を使う</button></div>`;
 }
 
 function guessPanel(p) {
@@ -414,7 +427,7 @@ function guessPanel(p) {
   if (ui.slot === undefined || !slots.includes(ui.slot)) ui.slot = slots[0];
   // 的中履歴にある札も手札に戻るので、再び隠せる。
   const shown = new Set(S.field[o].map(c => c.n));
-  return `<div class="panel"><p><b>相手の隠し札を当てよう</b>（あと${S.left}回）</p>
+  return `<div class="panel"><p><b>狙う札と数字を選ぶ</b></p>
     <div class="opts">${slots.map(s => `<button class="opt${ui.slot === s ? ' on' : ''}" data-slot="${s}">${SIDE[s]}の札</button>`).join('')}</div>
     <div class="nums">${[...Array(10).keys()].map(n => `<button class="opt" data-guess="${n}" ${shown.has(n) ? 'disabled' : ''}>${n}</button>`).join('')}</div>
     <p class="eff">相手の場に出ている数字はえらべないよ</p></div>`;
