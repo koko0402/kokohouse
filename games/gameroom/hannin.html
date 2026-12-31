@@ -89,8 +89,10 @@
 </style>
 <link rel="stylesheet" href="table.css?v=74">
 <script src="table.js?v=74"></script>
+<link rel="stylesheet" href="desk.css?v=75">
+<script src="desk.js?v=75"></script>
 </head>
-<body>
+<body class="desk hannin">
 <dialog id="file" aria-labelledby="file-title" aria-describedby="file-effect">
   <div id="file-art"></div>
   <p id="file-effect"></p>
@@ -341,7 +343,13 @@ Kit.start({
     const field = `<div class="seats">${seats}</div>`;
     const log = TableUI.history(S.log, T);
     if (over || !mine) return kase + again + shown + field + log + list;
-    return kase + shown + mine + log + TableUI.section('board', '全員の残り枚数・出した札', field) + list;
+    const publicRow = S.used.map((cards, i) => cards.length ?
+      `<div>${hc(cards.at(-1), {sm:true})}<span>${T(Kit.name(i))}</span></div>` : '').join('');
+    const arena = S.phase === 'start' ? '' : `<div class="arena">
+      ${kase}${shown || (publicRow ? `<div class="evidence">${publicRow}</div>` : '')}
+      ${Desk.last(S.log,T)}
+    </div>`;
+    return Desk.opponents(S, me) + arena + mine + TableUI.section('board', '全員の残り枚数・出した札', field) + Desk.record(S.log,T) + list;
   },
   status(S) {
     const E = S.end;

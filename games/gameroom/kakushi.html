@@ -115,8 +115,10 @@
 </style>
 <link rel="stylesheet" href="table.css?v=74">
 <script src="table.js?v=74"></script>
+<link rel="stylesheet" href="desk.css?v=75">
+<script src="desk.js?v=75"></script>
 </head>
-<body>
+<body class="desk kakushi">
 <dialog id="gallery" aria-labelledby="item-title">
   <div id="art"></div><h2 id="item-title"></h2><p id="effect"></p>
   <nav><button class="btn" id="prev" aria-label="前の札">←</button>
@@ -325,7 +327,7 @@ function stands(p, show) {
 function fieldRow(p) {
   const f = S.field[p].map(c => card(c.n, 'small' + (c.off ? ' off' : ''))).join('');
   const h = S.hits[p].map(n => card(n, 'small hit')).join('');
-  return `<div class="label">場</div><div class="line">${f || '<span class="note">まだない</span>'}</div>` +
+  return `<div class="label">場</div><div class="line">${f || '<span class="empty-slots" aria-label="空の場"><i></i><i></i><i></i></span>'}</div>` +
     (h ? `<div class="label">当てられた札</div><div class="line">${h}</div>` : '');
 }
 
@@ -359,14 +361,15 @@ function draw() {
     const choosing = S.phase === 'play' && canAct && S.step === 'card';
     h += `<div class="zone opponent"><h2>${face(o)}${esc(personName(o))} <span class="small">手札 ${S.hand[o].length}枚</span></h2>
       ${stands(o, false)}<div>${fieldRow(o)}</div></div>`;
+    h += Desk.last(S.log, esc);
+    h += `<div class="zone mine"><h2>自分の隠し札</h2>${stands(v, true)}<div>${fieldRow(v)}</div></div>`;
     if (choosing) h += cardPanel(v);
     else if (S.phase === 'play' && canAct) h += guessPanel(v);
     else if (S.phase === 'play') h += `<div class="panel"><div class="heading"><b>自分の手札</b><button class="inspect" data-inspect="${S.hand[v][0] ?? 0}">効果を見る</button></div>
       <div class="deck">${S.hand[v].map(n => `<button class="card" data-inspect="${n}" aria-label="${n} ${esc(CARDS[n][0])}の効果を見る">${faceArt(n)}</button>`).join('')}</div></div>`;
-    h += `<div class="zone mine"><h2>自分の隠し札</h2>${stands(v, true)}<div>${fieldRow(v)}</div></div>`;
     if (S.phase === 'end' || (canAct && S.step !== 'card')) h += `<div class="zone"><h2>自分の手札</h2><div class="line">${S.hand[v].map(n => card(n)).join('')}</div></div>`;
     if (S.memo[v].length) h += `<div class="memo">${S.memo[v].map(esc).join('<br>')}</div>`;
-    h += TableUI.history(S.log, esc);
+    h += Desk.record(S.log,esc);
   }
   game.innerHTML = h;
   Online.sync();
@@ -374,16 +377,16 @@ function draw() {
   turnEl.className = 'turn' + (S.winner !== null ? ' win' : '');
   const dot = p => `<span class="dot ${p ? 'p2' : 'p1'}"></span>`;
   if (S.winner !== null) turnEl.innerHTML = `${dot(S.winner)}${esc(personName(S.winner))}の勝ち！`;
-  else if (S.phase === 'hide') turnEl.innerHTML = `${dot(a)}隠し札をえらぶ`;
+  else if (S.phase === 'hide') turnEl.innerHTML = `${dot(a)}${Online.active && v === a ? 'あなた' : esc(personName(a))}の番`;
   else turnEl.innerHTML = `${dot(S.turn)}${Online.active && v === S.turn ? 'あなた' : esc(personName(S.turn))}の番${S.step === 'card' ? '' : ` ・ 数字を当てる（あと${S.left}回）`}`;
 }
 
 function hidePanel(canAct) {
   const pick = ui.hide || [];
-  return `<div class="panel">
+  return `<div class="panel deal">
     <div class="heading"><b>隠す札を2枚選ぶ</b><button class="inspect" data-inspect="${pick.at(-1) ?? 0}">効果を見る</button></div>
+    <div class="dealt">${[0,1].map(i => `<div class="stand">${pick[i] === undefined ? '<span class="card empty"></span>' : card(pick[i])}<div>${SIDE[i]}</div></div>`).join('')}</div>
     <div class="deck">${CARDS.map((_, n) => choose(n, 'hide', pick.includes(n), !canAct)).join('')}</div>
-    <p class="eff" style="margin-top:10px">左：${pick[0] ?? '―'}　右：${pick[1] ?? '―'}</p>
     <button class="btn" data-act="hide" ${pick.length === 2 && canAct ? '' : 'disabled'}>この2枚を隠す</button></div>`;
 }
 

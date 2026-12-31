@@ -1,0 +1,211 @@
+/* 相手、共有の場、手元、対戦メニュー。ゲーム側は各席に公開できる情報だけを渡す。 */
+.desk {
+  --edge: color-mix(in srgb, currentColor 23%, transparent);
+  --accent: var(--gold);
+  --space: clamp(10px, 3.5vw, 22px);
+  --small-card: clamp(32px, 7.5svh, 62px);
+  font-family: system-ui, "Hiragino Sans", sans-serif;
+}
+.desk .wrap {
+  max-width: 680px; padding: 0 var(--space) env(safe-area-inset-bottom);
+  display: flex; flex-direction: column; min-height: 100svh;
+}
+.desk .wrap > .top, .desk .table-notice { order: -5; }
+.desk #game { display: contents; }
+.table-joining .desk #game, .table-joining .desk .desk-nav, .desk-nav button[hidden] { display: none; }
+.desk .opponents {
+  order: -4; display: flex; align-items: center; justify-content: space-evenly;
+  flex-wrap: wrap; padding: 10px 0; gap: 8px; font-size: 14px;
+}
+.desk .rival, .desk .rival-label, .desk .held { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.desk .rival { max-width: 100%; justify-content: center; gap: 8px; }
+.desk .rival .kwho { min-width: 0; }
+.desk .rival-label { max-width: 100%; overflow-wrap: anywhere; }
+.desk .rival-label .points { white-space: nowrap; }
+.desk .opponents:has(.rival:nth-child(3)) .rival-label { flex-wrap: wrap; justify-content: center; }
+.desk .opponents:has(.rival:nth-child(3)) .kwho { max-width: 100%; }
+.desk .rival .kface { flex-shrink: 0; }
+.desk .rival b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 9em; }
+.desk .rival .kface { width: 28px !important; height: 28px !important; }
+.desk .held { color: var(--sub); font-weight: 650; gap: 2px; }
+.desk .held svg { width: 17px; }
+.desk .rival.playing .kwho { color: var(--accent); }
+.desk .opponents:has(.rival:nth-child(3)) .rival { max-width: 30%; flex-direction: column; gap: 2px; }
+/* 大人数のときは名前に一行使い、アイコンと枚数を横に並べる。 */
+.hannin .opponents:has(.rival:nth-child(4)) .rival {
+  width: 22%; display: grid; grid-template-columns: minmax(0,24px) minmax(0,30px);
+  justify-items: center; gap: 3px 5px; font-size: 13px;
+  & .rival-label, & .kwho { display: contents; }
+  & .kface { width: 22px !important; height: 22px !important; }
+  & .kwho b { grid-row: 2; grid-column: 1 / -1; max-width: 100%; min-width: 0; }
+}
+.desk .arena {
+  order: -3; display: flex; align-items: center; justify-content: space-evenly;
+  position: relative; min-height: clamp(112px,28svh,258px); gap: 10px;
+  padding: 14px 4px 34px; border-block: 1px solid var(--edge);
+}
+.desk .stack { display: grid; justify-items: center; gap: 8px; font-size: 13px; }
+.desk .pile, .desk .reserve {
+  display: grid; place-items: center; width: var(--small-card); aspect-ratio: 2/3; border-radius: 5px;
+}
+.desk .pile:empty { border: 1px dashed var(--edge); }
+.desk .pile:not(:empty) { box-shadow: 0 2px #827354, 0 3px #e4d6b8, 0 5px #887258, 0 6px #beb18f; }
+.desk .pile > .back, .desk .reserve > .back { width: 100%; height: 100%; }
+.desk .desk-event { font-size: 13px; margin: 0; line-height: 1.5; overflow-wrap: anywhere; text-align: center; }
+.desk .arena > .desk-event, .desk .event-line {
+  position: absolute; bottom: 8px; left: 0; right: 0; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.desk .event-line { display: flex; justify-content: center; align-items: center; gap: 12px; font-size: 13px; }
+.desk .event-line .desk-event { overflow: hidden; text-overflow: ellipsis; }
+.desk .event-line > span { flex: none; }
+html .desk .wrap #turn {
+  order: -1; display: flex; align-items: center; justify-content: center; gap: 5px;
+  color: var(--accent); margin: 0; min-height: clamp(38px,7svh,65px); font-size: 17px; font-weight: 750;
+}
+.desk .wrap #turn, .desk .arena .case, .desk .zone h2 { overflow-wrap: anywhere; }
+.desk #turn::before, .desk #turn::after { content: ''; width: 18px; border-top: 1px solid; opacity: .6; margin-inline: 6px; }
+.desk .personal-hand {
+  background: transparent; border: 0; padding: 0 0 6px; margin: 0;
+  display: flex; flex-direction: column; align-items: stretch; border-radius: 0;
+}
+.desk .personal-hand h2 { justify-content: center; font-size: 14px; margin: 0 0 12px; color: var(--sub); font-weight: 500; }
+.desk .personal-hand .eff { line-height: 1.55; margin: 10px 0 4px; }
+.desk .personal-hand .choices { margin-bottom: 0; }
+.desk .personal-hand > .row:first-of-type { margin: 5px 0 8px; gap: clamp(12px,5vw,30px); }
+.desk .personal-hand > .row:first-of-type > :first-child:nth-last-child(2) { rotate: -4deg; }
+.desk .personal-hand > .row:first-of-type > :nth-child(2):last-child { rotate: 4deg; }
+.desk .personal-hand > .row:first-of-type :is(.hc,.kc).on { transform: translateY(-11px); outline-offset: 2px; }
+.desk .personal-hand > .row:first-of-type :is(.hc,.kc) { transition: transform .16s ease; }
+.desk .personal-hand > .row:first-of-type > :is(.on,:has(.on)) { rotate: 0deg; }
+.desk .personal-hand > .row:first-of-type :is(.hc,.kc) { box-shadow: 0 4px 1px #10091025,0 7px 12px #130e2017; }
+.desk .personal-hand .memo { max-height: 9em; overflow: auto; }
+.desk-nav {
+  order: 5; display: flex; margin-top: auto; padding: 6px 0;
+  border-top: 1px solid var(--edge); justify-content: space-evenly;
+}
+.desk-nav button {
+  flex: 1; display: grid; justify-items: center; align-content: center; gap: 4px;
+  color: var(--sub); font-size: 12px; background: none; cursor: pointer;
+  border: none; padding: 0; min-height: 48px;
+}
+.desk-nav button[aria-expanded=true] { color: var(--accent); font-weight: 750; }
+.desk .desk-panel { order: 6; padding: 0; }
+.desk .desk-panel > summary { display: none !important; }
+.desk .desk-panel[open] { padding: 12px 0 20px; }
+.desk .wrap .desk-panel:not([open]) { display: none; }
+.desk .top { margin-top: 12px; }
+.desk :is(button,input):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.desk .personal-hand .choices button { min-height: 44px; }
+.desk .personal-hand .choices button[data-a^="tgt:"] { padding: 6px 14px; }
+
+/* 星図と紺の卓 */
+.desk.xeno {
+  --accent: #ffda86; --sub: #ddd4eb;
+  background: radial-gradient(ellipse at 50% 25%,#322b55,#1d1935 62%,#16132b);
+}
+.xeno .arena { border-color: #d4ad623d; }
+.xeno .sigil { width: min(32vw,18svh,148px); color: #f0c75e80; }
+.xeno .sigil svg { display: block; width: 100%; }
+.xeno .reserve { transform: rotate(90deg); }
+.xeno .reserve:not(:has(.hc)) { transform: none; text-align: center; }
+.xeno .personal-hand .hand-card .hc { width: min(36vw,22svh,164px); max-width: none; }
+.xeno .personal-hand .hand-card .inspect { margin-top: 4px; }
+.xeno .personal-hand .guess { margin: 6px 0; }
+.xeno .personal-hand .guess .choice { min-height: 44px; }
+
+/* 封筒と封蝋 */
+.desk.koibumi {
+  --ink: #fff6e3; --sub: #ebdcc4; --accent: #ffd08b; --felt2: #47202d; --gold: #ffd08b;
+  background: radial-gradient(ellipse at top,#793e49,#4c2132 70%); background-attachment: fixed;
+}
+.koibumi .btn.on { color: #48232b; }
+.koibumi .seat, .koibumi .personal-hand .memo { color: #48232b; background: #ffefd9; }
+.koibumi .seat .hearts, .koibumi .seat .sub { color: #a42e3b; }
+.koibumi .personal-hand { --action: #ffdaa2; --on-action: #47202d; }
+.koibumi .choice { color: #48232b; background: #fff6e3; }
+.koibumi .choice.on { background: #ffdaa2; border-color: #ffd08b; }
+.koibumi .points { color: #ffc6ac; }
+.koibumi .opponents:has(.rival:nth-child(3)) .points { flex-basis: 100%; text-align: center; }
+.koibumi .stack .points { font: 38px Georgia,serif; }
+.koibumi .open-letters { font-size: 13px; display: grid; justify-items: center; gap: 8px; }
+.koibumi .open-letters:empty { display: none; }
+.koibumi .open-letters > div { display: flex; gap: 5px; }
+.koibumi .open-letters .kc.sm { width: clamp(29px,9vw,44px); height: auto; aspect-ratio: 2/3; }
+.koibumi .kc { color: #8a293a; background: #fff2d8; border: 1px solid #c59a65; }
+.koibumi .kc.back { background: #a33642; outline: 1px solid #ffdeb69c; outline-offset: -5px; justify-content: center; }
+.koibumi .kc.back::after { margin: 0; font-size: 1.6rem; }
+.koibumi .kc .n { color: #862434; }
+.koibumi .kc .e { width: 72%; margin: 15% 0 0; }
+.koibumi .kc .e svg { width: 100%; display: block; }
+.koibumi .kc.sm .e { margin-top: 42%; }
+.koibumi .zone.personal-hand .kc:not(.sm) {
+  width: min(37vw,23svh,165px); aspect-ratio: 2/3; border-radius: 8px;
+  outline: 1px solid #c19967; outline-offset: -7px;
+}
+.koibumi .zone.personal-hand .kc.on { outline: 3px solid #ffcf6f; }
+.koibumi .zone.personal-hand .kc .n { top: 7%; left: 11%; font-size: clamp(21px,6vw,28px); text-shadow: none; }
+.koibumi .zone.personal-hand .kc .e { width: 61%; margin: 0; }
+.koibumi .zone.personal-hand .kc .t { position: absolute; bottom: 10%; letter-spacing: .14em; font-family: 'Yu Mincho', serif; }
+.koibumi .zone.personal-hand .kc::after { content: '♦'; position: absolute; right: 11%; top: 7%; font-size: 17px; color: #b17d49; }
+
+/* 事件簿 */
+.desk.hannin { --accent: #17534e; background: #eee6d3; }
+.hannin .arena { flex-direction: column; background: #e5dac3; padding: 12px 6px 36px; }
+.hannin .arena .case { margin: 0; background: none; font-family: 'Yu Mincho', serif; font-size: 18px; padding: 0; }
+.hannin .arena .case small { font: 600 12px system-ui; color: #8d3529; border: 1px solid currentColor; padding: 2px 4px; }
+.hannin .evidence { display: flex; justify-content: safe center; max-width: 100%; overflow-x: auto; gap: 14px; }
+.hannin .evidence > div { display: grid; justify-items: center; gap: 3px; }
+.hannin .evidence span:not(.hc *) { font-size: 12px; }
+.hannin .evidence > div > span { max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hannin .personal-hand .inspect { margin: 0; padding: 4px 10px; font-size: 13px; min-height: 44px; }
+.hannin .personal-hand > .row:first-of-type { gap: 6px; flex-wrap: wrap; margin: 3px 0 8px; }
+.hannin .personal-hand > .row:first-of-type .hc { width: min(30%,128px); font-size: clamp(11px,3.1vw,14px); }
+.hannin .personal-hand > .row:first-of-type:has(> :nth-child(4)) .hc { width: calc((100% - 18px)/4); }
+.hannin .personal-hand > .row:first-of-type .hc .t { font-size: clamp(10px,3vw,14px); }
+.hannin .personal-hand .hc.on { outline-color: var(--teal); }
+
+/* 隠し札と公開札の位置を上下で揃える */
+.desk.kakushi { --accent: #f3cf8d; }
+.kakushi .wrap #game > .opponent { order: -4; }
+.kakushi .wrap #game > .desk-event { order: -3; padding: 6px 0; color: var(--sub); }
+.kakushi .wrap #game > .mine { order: -2; }
+.kakushi .wrap #game > :is(.opponent,.mine) {
+  grid-template-columns: 38% 1fr; margin: 0; padding: 8px 0;
+  border: 0; border-bottom: 1px solid #d5bb7759; border-radius: 0; background: none;
+}
+.kakushi :is(.opponent,.mine) .stands { justify-content: center; gap: 8px; }
+.kakushi :is(.opponent,.mine) .stand .card { width: clamp(34px,6.4svh,58px); }
+.kakushi :is(.opponent,.mine) .stand { color: var(--ink); }
+.kakushi :is(.opponent,.mine) .label { margin: 0 0 3px; font-size: 13px; }
+.kakushi .empty-slots { display: flex; gap: 5px; }
+.kakushi .empty-slots i { width: clamp(28px,5.4svh,43px); aspect-ratio: 2/3; border: 1px dashed #f4e1bd54; border-radius: 5px; }
+.kakushi .wrap .panel { padding: 0; border: none; background: none; }
+.kakushi .panel .heading { margin-bottom: 0; }
+.kakushi .panel .deck { width: 100%; gap: 8px 6px; margin: 0 auto; }
+.kakushi .dealt { display: flex; justify-content: center; gap: 18px; margin: 10px 0; }
+.kakushi .dealt .card.empty::before { content: '？'; font-size: 24px; color: var(--sub); }
+.kakushi .panel .card.on { transform: translateY(-4px); }
+
+/* 小型端末では卓を詰めて手札と確定操作を優先 */
+@media (max-height: 650px) {
+  .desk .opponents { padding-block: 6px; }
+  .desk .opponents:has(.rival:nth-child(3)) .kface { width: 22px !important; height: 22px !important; }
+  .desk .opponents:has(.rival:nth-child(3)) .rival-label { font-size: 13px; }
+  .desk .arena { min-height: 104px; padding-block: 7px 26px; --small-card: 34px; }
+  .desk .arena .sigil { width: 62px; }
+  .xeno .personal-hand .hand-card .hc { width: min(35vw,20svh,148px); }
+  .xeno .personal-hand .guess { margin: 2px 0; }
+  .desk .personal-hand .eff { margin: 3px 0; font-size: 13px; }
+  .desk .personal-hand > .row:first-of-type { margin-top: 12px; }
+  .desk .personal-hand .choices { margin-top: 4px; }
+  .desk .arena .case { font-size: 15px; }
+  .desk .evidence .hc.sm { width: 34px; }
+  .desk.hannin .arena { gap: 5px; }
+  .kakushi .wrap #game > :is(.opponent,.mine) { padding: 4px 0; gap: 3px 10px; }
+  .kakushi .panel .deck { max-width: 300px; }
+  .kakushi .stand .card { width: 36px; }
+  .kakushi .dealt { margin: 4px 0; }
+  .kakushi .panel .heading { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .desk .personal-hand > .row:first-of-type :is(.hc,.kc) { transition: none; } }

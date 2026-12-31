@@ -127,3 +127,21 @@ body.ui-launcher .screen-guide .game-grid .game-card::after { position: static; 
 .screen-roomLobby .room-head .hint { overflow-wrap: anywhere; }
 .room-preview h3, .room-party .member .m-name { min-width: 0; overflow-wrap: anywhere; }
 .screen-roomLobby .room-party .members { list-style: none; padding: 0; }
+
+/* 対戦画面と見出しの境目。部屋・案内への操作は共通の位置のまま。 */
+.stage:has(> .stage-frame[src*="/xeno.html"]) { --table-bar: #201c39; --table-text: #ffe5a4; }
+.stage:has(> .stage-frame[src*="/koibumi.html"]) { --table-bar: #602c3c; --table-text: #ffecd2; }
+.stage:has(> .stage-frame[src*="/hannin.html"]) { --table-bar: #eee6d3; --table-text: #174946; }
+.stage:has(> .stage-frame[src*="/kakushi.html"]) { --table-bar: #122924; --table-text: #ffe3ad; }
+body .stage:has(> .stage-frame:is([src*="/xeno.html"],[src*="/koibumi.html"],[src*="/hannin.html"],[src*="/kakushi.html"])) > .stage-bar {
+  background: var(--table-bar);
+  color: var(--table-text);
+  border-bottom: 1px solid color-mix(in srgb,currentColor 20%,transparent);
+  padding: 3px 8px;
+  & b { font: 700 16px system-ui,sans-serif; color: inherit; }
+  & .btn.small {
+    border: 0; box-shadow: none; background: transparent; color: inherit;
+    font: 500 14px system-ui,sans-serif; padding-inline: 6px; min-height: 44px;
+  }
+  & .btn.small:active { background: color-mix(in srgb,currentColor 12%,transparent); }
+}

@@ -111,8 +111,10 @@
 </style>
 <link rel="stylesheet" href="table.css?v=74">
 <script src="table.js?v=74"></script>
+<link rel="stylesheet" href="desk.css?v=75">
+<script src="desk.js?v=75"></script>
 </head>
-<body>
+<body class="desk xeno">
 <dialog id="card-detail" aria-labelledby="detail-name">
   <div id="detail-face"></div>
   <p id="detail-text"></p>
@@ -343,11 +345,21 @@ Kit.start({
     const btn = end ? `<div class="choices" style="justify-content:center"><button class="choice on" data-a="next">もう一回</button></div>` : '';
     const list = `<details class="rules" style="margin-top:10px"><summary>札の一覧（全部で18枚）</summary><ul class="list">${K.slice(1).map(k => `<li>${hc(k[0], { sm: true, inspect: true })}<span><b>${Kit.esc(k[1])}</b>（${k[3]}枚）<br>${Kit.esc(k[5])}</span></li>`).join('')}</ul></details>`;
     const field = `<div class="seats">${seats}</div>${table}`;
-    const facts = `<div class="table-facts"><span>山札 ${S.deck.length}枚</span><span>${Kit.esc(N.term('reborn'))} ${S.reborn === null ? '使用済み' : 'あり'}</span><span>${Kit.esc(NM(1))} ${boys(S)}枚</span></div>`;
     const log = TableUI.history(S.log, Kit.esc);
     if (end || !has) return field + btn + mine + log + list;
     const publicCards = S.pk?.open ? field : TableUI.section('board', '場の札・捨て札', field);
-    return facts + mine + log + publicCards + list;
+    const rivals = Desk.opponents(S, me, i => S.guard[i] ? '守護' : S.sage[i] ? '賢者' : '');
+    const arena = `<div class="arena">
+      ${Desk.stack(hc(0, { sm:true }), S.deck.length)}
+      <div class="sigil" aria-hidden="true"><svg viewBox="0 0 120 120" stroke="currentColor" fill="none">
+        <circle cx="60" cy="60" r="54" stroke-dasharray="1 4"/><circle cx="60" cy="60" r="47"/>
+        <path d="M60 2 74 46 118 60 74 74 60 118 46 74 2 60 46 46Z M24 24 60 40 96 24 80 60 96 96 60 80 24 96 40 60Z"/>
+        <circle cx="60" cy="60" r="19"/><path fill="currentColor" d="M60 45 64 56 75 60 64 64 60 75 56 64 45 60 56 56Z"/>
+      </svg></div>
+      <div class="stack"><div class="reserve">${S.reborn === null ? '使用済み' : hc(0,{sm:true})}</div><span>${Kit.esc(N.term('reborn'))}</span></div>
+      <div class="event-line">${Desk.last(S.log,Kit.esc)}<span>${Kit.esc(NM(1))} ${boys(S)}枚</span></div>
+    </div>`;
+    return rivals + arena + mine + publicCards + Desk.record(S.log, Kit.esc) + list;
   },
   status(S) {
     if (S.phase === 'end') return S.res.length ? `${Kit.who(S.res[0])}の勝ち！<span class="sub">（${Kit.esc(S.why)}）</span>` : `引き分け<span class="sub">（${Kit.esc(S.why)}）</span>`;
