@@ -1,0 +1,46 @@
+/* ロビーの上部にタイトルと戻るボタンがあるときだけ、盤面を先に見せる。 */
+.kh-stage .wrap {
+  display: flex;
+  flex-direction: column;
+  padding: 8px clamp(10px, 3vw, 18px) max(24px, env(safe-area-inset-bottom));
+}
+.kh-stage .wrap > .top { display: none; }
+.kh-stage .wrap > .top + div:has([data-o]) { order: 1; }
+.kh-stage .wrap > .rules { order: 2; margin-top: 4px; }
+.kh-stage .wrap > .bar { margin: 18px 0 14px; gap: 10px; }
+.kh-stage #reset {
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 12px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+.kh-stage .bar .btn, .kh-stage [data-o], .rules summary, .kcurtain .btn, .choices .choice { min-height: 44px; }
+.rules summary { line-height: 44px; }
+.kh-stage #turn {
+  min-height: 40px;
+  margin: 0 0 8px;
+  gap: 3px;
+  line-height: 1.35;
+  justify-content: center;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+#turn:empty, .kcount:empty { display: none; }
+#turn .kwho { min-width: 0; max-width: 55%; }
+#turn .kwho b, .seat .kwho b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#turn :is(.dot, .stone) { flex: none; margin-right: 5px; box-shadow: inset 0 -3px 0 #0002, 0 0 0 1px #ffffff70; }
+#turn .sub { margin-left: 5px; }
+.bd + .choices { margin-top: 18px; }
+.bd svg { -webkit-tap-highlight-color: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  .choice:active, .btn:active, .pal button:active { transform: scale(.97); }
+  .bd .placed { transform-box: fill-box; transform-origin: center; animation: place .19s ease-out; }
+  @keyframes place { from { transform: scale(.65); opacity: .6; } }
+}
+
+.pkpick { display: grid; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: 6px; }
+.pkpick .pkwho { min-width: 0; position: relative; }
+.pkpick .pkwho span { max-width: 100%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.pkpick .pkwho i { position: absolute; right: -3px; top: -6px; background: var(--gold); color: #291f14; padding: 0 4px; border-radius: 5px; }
+.pklobby .row > button { flex: 1 0 auto; padding: 6px 8px; font-size: 14px; min-height: 44px; }

@@ -23,9 +23,9 @@
       linear-gradient(160deg, #31503f, #243b2e);
     background-size: 5px 5px, 7px 7px, 100% 100%;
   }
-  .tray { max-width: 440px; margin: 0 auto 12px; }
+  .tray { width: min(100%, max(226px, 100svh - 212px)); max-width: 440px; margin: 0 auto 12px; }
   .tray svg { display: block; width: 100%; height: auto; touch-action: manipulation; user-select: none; }
-  .stock { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-width: 440px; margin: 0 auto; }
+  .stock { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-width: 440px; margin: 0 auto; }
   .row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(0,0,0,.16); border: 2px solid transparent; }
   .row.now { border-color: currentColor; background: rgba(0,0,0,.28); }
   .row .who { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -35,12 +35,21 @@
   .sz svg { width: 24px; height: 24px; }
   .count { font-size: 13px; opacity: .85; }
   .players { display: inline-flex; gap: 6px; }
+  .stock .now { order: -1; }
+  .stock .sz { color: var(--ink); }
+  .stock button.sz { border-color: #ffffff80; }
+  .stock button.sz.on { background: #fff3cc; color: #2e261d; border-color: #fff; }
+  .stock .row:not(.now) .sz { border: 0; }
+  .stock .sz svg { flex: none; }
+  .stock .sz { min-height: 44px; }
   @media (max-width: 432px) {
-    .stock .row { flex-wrap: wrap; gap: 6px; }
-    .stock .who { flex-basis: 100%; }
-    .stock .sz { flex: 1; justify-content: center; padding-inline: 2px; }
+    .stock .row { gap: 4px; padding: 3px 5px; }
+    .stock .who { font-size: 13px; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+    .stock .sz { justify-content: center; width: 21%; padding-inline: 0; gap: 1px; font-size: 13px; }
+    .stock .sz svg { width: 20px; }
   }
 </style>
+<link rel="stylesheet" href="table.css">
 </head>
 <body>
 <div class="wrap">
@@ -191,7 +200,7 @@ function draw() {
   if (winner) turnEl.innerHTML = `<span class="dot" style="background:var(--c${winner.color})"></span>${esc(personName(ownerOf(winner.color)))}（${COLOR[winner.color]}）の勝ち！`;
   else if (drawn) turnEl.textContent = 'だれも置けなくなった。引き分け';
   else turnEl.innerHTML = `<span class="dot" style="background:var(--c${color})"></span>${esc(personName(ownerOf(color)))}の番（${COLOR[color]}）` +
-    (sel === null && act ? '<span class="note" style="margin-left:6px">大きさをえらんでね</span>' : '');
+    (sel === null && act ? '<span class="note" style="margin-left:6px">大きさをえらぶ</span>' : '');
 }
 
 function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }

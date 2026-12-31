@@ -14,7 +14,17 @@
   :root, :root:not([data-theme="light"]) { --felt: #1d2b55; --felt2: #141e3d; }
   body { background: linear-gradient(#24356b, #151f42); }
   .bd { background: none; padding: 0; max-width: 480px; margin: 0 auto; }
+  .bd svg { overflow: hidden; }
+  @media (prefers-reduced-motion: no-preference) {
+    .fall { animation: fall .29s ease-in; }
+    @keyframes fall {
+      from { transform: translateY(var(--start)); opacity: .25; }
+      78% { transform: translateY(0); }
+      90% { transform: translateY(-5px); }
+    }
+  }
 </style>
+<link rel="stylesheet" href="table.css">
 </head>
 <body>
 <script src="../../js/kh-bridge.js"></script>
@@ -56,19 +66,24 @@ Kit.start({
     let s = `<rect x="0" y="40" width="420" height="370" rx="18" fill="#2f5bd3"/><rect x="0" y="396" width="420" height="14" rx="7" fill="#2249a8"/>`;
     for (let i = 0; i < W * H; i++) {
       const cx = (i % W) * 60 + 30, cy = Math.floor(i / W) * 60 + 70, v = S.b[i];
-      s += `<circle cx="${cx}" cy="${cy}" r="24" fill="${v === -1 ? '#141e3d' : COL[v]}"${v !== -1 ? ' stroke="rgba(0,0,0,.25)" stroke-width="4"' : ''}/>`;
-      if (S.line.includes(i)) s += `<circle cx="${cx}" cy="${cy}" r="9" fill="#fff"/>`;
-      else if (i === S.last) s += `<circle cx="${cx}" cy="${cy}" r="4" fill="rgba(0,0,0,.4)"/>`;
+      s += `<circle cx="${cx}" cy="${cy}" r="25" fill="#121e44" stroke="#6584e2" stroke-width="1.5"/>`;
+      if (v === -1) continue;
+      const win = S.line.includes(i);
+      s += `<g${i === S.last ? ` class="fall" style="--start:${36-cy}px"` : ''}>
+        <circle cx="${cx}" cy="${cy}" r="23" fill="${COL[v]}" stroke="${win ? '#fff' : '#0004'}" stroke-width="3"/>
+        <circle cx="${cx}" cy="${cy}" r="16" fill="none" stroke="#0002" stroke-width="2"/>
+        ${win || i === S.last ? `<circle cx="${cx}" cy="${cy}" r="${win ? 9 : 5}" fill="${win ? '#fff' : '#492015'}"/>` : ''}
+      </g>`;
     }
     if (can) for (let x = 0; x < W; x++) {
       if (S.b[x] !== -1) continue;
-      s += `<circle cx="${x*60+30}" cy="18" r="12" fill="${COL[S.p]}" opacity=".55"/><rect x="${x*60}" y="0" width="60" height="410" fill="transparent" data-a="drop:${x}"/>`;
+      s += `<path d="M${x*60+20} 14 l10 10 10-10" fill="none" stroke="${COL[S.p]}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="${x*60}" y="0" width="60" height="410" fill="transparent" data-a="drop:${x}"/>`;
     }
     return `<div class="bd"><svg viewBox="0 0 420 410">${s}</svg></div>
       ${S.win !== null ? `<div class="choices" style="justify-content:center"><button class="choice" data-a="__new">もう一回</button></div>` : ''}`;
   },
-  status: S => `<span class="dot" style="background:${COL[S.win >= 0 ? S.win : S.p]}"></span>` +
-    (S.win === -1 ? '引き分け' : S.win !== null ? `${Kit.who(S.win)}の勝ち` : `${Kit.who(S.p)}の番`),
+  status: S => S.win === -1 ? '引き分け' : `<span class="dot" style="background:${COL[S.win ?? S.p]}"></span>` +
+    (S.win !== null ? `${Kit.who(S.win)}の勝ち` : `${Kit.who(S.p)}の番`),
   rules: [
     '交代で、上から列をえらんでコマを落とす。コマは一番下まで落ちる',
     '縦・横・斜めのどれかに自分のコマを4つならべたら勝ち',

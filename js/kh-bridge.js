@@ -17,6 +17,7 @@
  */
 window.KH = (function () {
   'use strict';
+  if (window.frameElement?.classList.contains('stage-frame')) document.documentElement.classList.add('kh-stage');
   const KEY = 'kokohouse:v1', CUR = 'kokohouse:current';
 
   const curId = () => sessionStorage.getItem(CUR) || localStorage.getItem(CUR);

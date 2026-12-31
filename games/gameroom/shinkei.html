@@ -22,7 +22,13 @@
   .score { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-bottom: 8px; }
   .score span { background: rgba(0,0,0,.2); border-radius: 10px; padding: 4px 10px; }
   .score .now { box-shadow: 0 0 0 2px var(--gold) inset; }
+  @media (max-width: 639px) {
+    .grid { gap: 4px; }
+    .grid .pc.back { border-width: 2px; }
+    .grid .pc b, .grid .pc i { font-size: clamp(14px, 4vw, 17px); }
+  }
 </style>
+<link rel="stylesheet" href="table.css">
 </head>
 <body>
 <script src="../../js/kh-bridge.js"></script>

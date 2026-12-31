@@ -32,7 +32,7 @@
   button.kc { cursor: pointer; }
   button.kc.on { outline: 3px solid var(--gold); transform: translateY(-6px); }
   button.kc:disabled { opacity: .45; cursor: default; }
-  .seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-bottom: 10px; }
+  .seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr)); gap: 6px; margin-bottom: 10px; }
   .seat { background: rgba(255,255,255,.55); border-radius: 12px; padding: 6px 8px; font-size: 13px; border: 2px solid transparent; }
   .seat.now { border-color: var(--gold); }
   .seat.out { opacity: .45; }
@@ -42,7 +42,15 @@
   .eff { font-size: 13px; color: var(--sub); margin: 6px 0; }
   .list { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: 13px; }
   .list li { display: flex; gap: 8px; align-items: center; }
+  .zone .row:has(.kc) { justify-content: center; gap: 14px; }
+  .zone .kc:not(.sm) { width: clamp(84px, 27vw, 106px); height: auto; aspect-ratio: 3 / 4; justify-content: center; }
+  .zone .kc .t { font-size: 14px; }
+  .zone .kc .n { font-size: 21px; }
+  .zone .kc .e { font-size: 36px; }
+  .zone .choices:has([data-a="go"]) .choice { flex: 1; }
+  .seat .kwho { max-width: 100%; }
 </style>
+<link rel="stylesheet" href="table.css">
 </head>
 <body>
 <script src="../../js/kh-bridge.js"></script>

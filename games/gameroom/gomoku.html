@@ -16,6 +16,7 @@
   .bd { background: linear-gradient(135deg, #e7c27b, #d8aa5c); padding: 6px; box-shadow: 0 8px 0 #8a6130, 0 14px 26px rgba(0,0,0,.4); max-width: 560px; margin: 0 auto; }
   .stone { width: 18px; height: 18px; border-radius: 50%; display: inline-block; }
 </style>
+<link rel="stylesheet" href="table.css">
 </head>
 <body>
 <script src="../../js/kh-bridge.js"></script>
@@ -56,8 +57,8 @@ Kit.start({
     for (let i = 0; i < N * N; i++) {
       const cx = E + (i % N) * G, cy = E + Math.floor(i / N) * G, v = S.b[i];
       if (v !== -1) s += `<circle cx="${cx}" cy="${cy}" r="13" fill="${v ? '#f6f4ee' : '#1c1c1c'}" stroke="${v ? '#b9b3a3' : '#000'}"/>`;
-      if (S.line.includes(i)) s += `<circle cx="${cx}" cy="${cy}" r="5" fill="#e4572e"/>`;
-      else if (i === S.last) s += `<circle cx="${cx}" cy="${cy}" r="3.5" fill="#e4572e"/>`;
+      if (S.line.includes(i)) s += `<circle cx="${cx}" cy="${cy}" r="7" fill="${v ? '#b82813' : '#ff9d51'}"/>`;
+      else if (i === S.last) s += `<circle cx="${cx}" cy="${cy}" class="placed" r="5" fill="${v ? '#b82813' : '#ff9d51'}"/>`;
       if (can && v === -1) s += `<rect x="${cx-E}" y="${cy-E}" width="${G}" height="${G}" fill="transparent" data-a="put:${i}"/>`;
     }
     return `<div class="bd"><svg viewBox="0 0 ${G*N} ${G*N}">${s}</svg></div>

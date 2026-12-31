@@ -37,7 +37,13 @@
   .key i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   @media (max-width: 520px) { .two { grid-template-columns: 1fr; } }
+  .pal { gap: clamp(5px, 1.8vw, 10px); margin: 18px 0 12px; }
+  .pal .m { width: 44px; height: 44px; }
+  @media (max-width: 336px) {
+    .pal { display: grid; grid-template-columns: repeat(3, 44px); gap: 9px 24px; }
+  }
 </style>
+<link rel="stylesheet" href="table.css">
 </head>
 <body>
 <script src="../../js/kh-bridge.js"></script>

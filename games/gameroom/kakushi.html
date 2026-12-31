@@ -36,6 +36,11 @@
   .line { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; min-height: 20px; }
   .label { font-size: 12px; color: var(--sub); margin: 8px 0 4px; }
   .stands { display: flex; gap: 12px; }
+  .opponent { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; }
+  .opponent h2 { grid-column: 1 / -1; margin: 0; }
+  .opponent .stands { gap: 6px; }
+  .opponent .stand .card { width: 40px; }
+  .opponent .label:first-child { margin-top: 0; }
   .stand { text-align: center; font-size: 12px; color: var(--sub); }
   .card {
     position: relative; display: grid; place-items: center; flex: none; padding: 0;
@@ -107,6 +112,7 @@
     .deck { column-gap: 5px; }
   }
 </style>
+<link rel="stylesheet" href="table.css">
 </head>
 <body>
 <dialog id="gallery" aria-labelledby="item-title">
@@ -339,9 +345,8 @@ function draw() {
   else if (S.phase === 'hide') h += `<div class="panel"><p>${esc(personName(o))}が隠す札をえらんでるよ…</p></div>`;
 
   if (S.phase !== 'hide') {
-    h += `<div class="zone"><h2>${face(o)}${esc(personName(o))} <span class="small">手札 ${S.hand[o].length}枚</span></h2>
-      ${stands(o, false)}${fieldRow(o)}
-      <div class="label">手札</div><div class="line">${S.hand[o].map(() => back('small')).join('')}</div></div>`;
+    h += `<div class="zone opponent"><h2>${face(o)}${esc(personName(o))} <span class="small">手札 ${S.hand[o].length}枚</span></h2>
+      ${stands(o, false)}<div>${fieldRow(o)}</div></div>`;
     h += S.log.length ? `<ol class="log" start="${Math.max(1, S.log.length - 3)}">${S.log.slice(-4).map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : '';
     if (S.phase === 'play' && canAct) h += S.step === 'card' ? cardPanel(v) : guessPanel(v);
     else if (S.phase === 'play') h += `<div class="panel"><p>${esc(personName(S.turn))}の番。待っててね</p></div>`;

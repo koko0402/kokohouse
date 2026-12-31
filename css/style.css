@@ -519,6 +519,17 @@ body.ui-launcher #toast.ng { border-color: #ff6b8b; color: #ffc4d1; }
 body.ui-launcher .stage { background: #05030f; }
 body.ui-launcher .stage-bar { background: #0d0822; border-bottom: 1px solid var(--cy-edge); }
 body.ui-launcher .stage-bar b { font-family: var(--font); color: #fff; font-size: 16px; }
+@media (max-width: 420px) {
+  .stage-bar { padding: 4px 8px; gap: 6px; }
+  .stage-bar .btn.small { padding-inline: 8px; min-height: 44px; }
+  .stage-bar b, body.ui-launcher .stage-bar b {
+    font-size: clamp(14px, 4.4vw, 17px);
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+}
 
 /* ---------- タイトル ---------- */
 body.ui-launcher .screen-title { max-width: 1180px; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0; justify-content: flex-start; align-items: stretch; gap: 0; }

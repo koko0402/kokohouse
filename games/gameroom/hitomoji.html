@@ -26,10 +26,11 @@
   .ord { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
   .ord .o { display: inline-flex; align-items: center; gap: 4px; background: rgba(0,0,0,.18); border-radius: 999px; padding: 3px 6px 3px 4px; font-size: 13px; }
   .ord .o b { min-width: 1.2em; text-align: center; }
-  .ord .o button { padding: 0 6px; font-size: 12px; }
+  .ord .o button { padding: 0; width: 40px; height: 40px; font-size: 18px; }
   .genres { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0; }
   .myturn { text-align: center; font-size: 18px; font-weight: 800; margin: 8px 0; }
 </style>
+<link rel="stylesheet" href="table.css">
 </head>
 <body>
 <script src="../../js/kh-bridge.js?v=72"></script>
@@ -107,7 +108,7 @@ Kit.start({
       const o = order(S), boss = Party.boss(me ?? 0);
       const need = Party.boxNeed(S, hasAns, N.title, '答えの入った問題') || (S.mc !== null && o.length < 2 ? '答える人が2人以上いないとできないよ' : '');
       const info = `<div class="zone"><h2 class="ohead">答える順番</h2>
-        <div class="ord">${o.map((p, i) => `<span class="o"><b>${i + 1}</b>${Party.face(p, 20)}${E(Kit.name(p))}${boss && i ? `<button class="btn" data-a="up:${p}" aria-label="前へ">↑</button>` : ''}</span>`).join('')}</div>
+        <div class="ord">${o.map((p, i) => `<span class="o"><b>${i + 1}</b>${Party.face(p, 20)}${E(Kit.name(p))}${boss && i ? `<button class="btn" data-a="up:${p}" aria-label="${E(Kit.name(p))}の順番を前へ">↑</button>` : ''}</span>`).join('')}</div>
         ${boss ? '<div class="row"><button class="btn" data-a="ord">順番をランダムにする</button></div>' : ''}</div>${Party.boxInfo(S, hasAns, '問')}`;
       return Party.lobby(S, { need, info });
     }

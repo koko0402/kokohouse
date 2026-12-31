@@ -73,7 +73,30 @@
   .guess { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
   .guess .choice { padding: 6px 0; font-size: 14px; }
   .guess .choice b { display: block; color: var(--gold); }
+  .seat .kwho { max-width: 100%; }
+  .inspect { min-height: 44px; }
+  .zone .choices:has([data-a="go"]) .choice { flex: 1; }
+  @media (max-height: 690px) {
+    .seat { padding: 4px 6px; }
+    .seat .hc.sm, .table .hc.sm { width: 30px; }
+    .table > div { flex-direction: row; gap: 5px; }
+    .table .side { margin: 0 6px; }
+    .table { flex-wrap: wrap; gap: 10px; }
+    .seats, .table { margin-bottom: 6px; }
+    .zone { padding: 8px; }
+    .zone .hc:not(.sm) { max-width: 94px; }
+  }
+  @media (max-height: 560px) {
+    .seat { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+    .seat .row { margin-top: 0; }
+    .seat .row:last-child { grid-column: 1 / -1; }
+    .table .hc.sm { width: 22px; }
+    .zone .hc:not(.sm) { max-width: 86px; }
+    .zone h2 { margin-bottom: 5px; }
+    .zone .choices { margin: 4px 0; }
+  }
 </style>
+<link rel="stylesheet" href="table.css">
 </head>
 <body>
 <dialog id="card-detail" aria-labelledby="detail-name">
