@@ -4,6 +4,7 @@
 (function () {
   const id = new URLSearchParams(location.search).get('khroom');
   if (!id) return;
+  document.body.classList.add('from-room'); // 部屋IDは自動で決まるので、画面には出さない
   let who = '';
   try { who = sessionStorage.getItem('kokohouse:current') || localStorage.getItem('kokohouse:current') || ''; } catch (e) {}
   if (who) CONFIG.SESSION_KEY = 'ito-session:' + who;

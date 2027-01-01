@@ -25,6 +25,8 @@ export async function khAutoJoin(user) {
     if (KH_HOST) {
       await setDoc(roomDoc(id), initialRoomState(user.uid));
     } else {
+      const wait = document.getElementById('loading-text');
+      if (wait) wait.textContent = 'ホストが入るのを待っています…';
       for (let i = 0; i < 40 && !(snap && snap.exists()); i++) {
         await sleep(1500);
         snap = await getDoc(roomDoc(id)).catch(() => null);

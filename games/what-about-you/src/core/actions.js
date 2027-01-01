@@ -128,6 +128,8 @@ const handleAction = async (actionType, payload = {}) => {
       const roomId = state.currentRoomId;
       leaveLocally();
       await handlePlayerLeave(roomId, myId);
+      // kokohouse の部屋から来ていたら、その部屋の画面にもどる
+      if (new URLSearchParams(location.search).has('khroom') && window.parent !== window) window.parent.kokohouse?.leaveGame?.();
       break;
     }
 

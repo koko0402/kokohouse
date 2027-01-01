@@ -49,7 +49,9 @@ function enterRoom() {
     }
 
     if (!hostAlive) {
-      alert('この部屋はホストが居ないため入室できません。\n別の部屋IDを使ってください。');
+      alert(document.body.classList.contains('from-room')
+        ? 'ホストがまだ入っていません。少し待ってから「もう一度入る」を押してください。'
+        : 'この部屋はホストが居ないため入室できません。\n別の部屋IDを使ってください。');
       state.roomId = null;
       return;
     }

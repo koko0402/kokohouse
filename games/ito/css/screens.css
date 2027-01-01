@@ -212,3 +212,8 @@ body.is-gameover .hp-block .hp-label { color: #ff8f8f; }
 .number-card.is-hiding .number-card-value { height: clamp(72px, 26vw, 120px); display: flex; align-items: center; justify-content: center; }
 .number-card-value.is-masked { font-size: clamp(26px, 9vw, 40px); letter-spacing: .3em; text-indent: .3em; }
 .mine-bar b.is-masked { font-size: 16px; letter-spacing: .2em; }
+/* kokohouse の部屋から来たときは、部屋IDの欄と番号を出さない */
+.from-room .room-chip,
+.from-room #screen-enter label,
+.from-room #roomIdInput,
+.from-room [data-action="enterRoom"] { display: none; }

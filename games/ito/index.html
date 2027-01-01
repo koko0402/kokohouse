@@ -23,7 +23,7 @@
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
-<link rel="stylesheet" href="css/screens.css">
+<link rel="stylesheet" href="css/screens.css?v=76">
 <link rel="stylesheet" href="css/themes.css">
 </head>
 <body>
@@ -43,6 +43,7 @@
       <input type="text" id="roomIdInput" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000">
       <button class="btn btn-primary" data-action="enterRoom">入室する</button>
       <p class="hint">まだ無い部屋IDを入れると新しく部屋を作れます。<br>その人がホストになります。</p>
+      <button class="btn btn-primary" id="khAgainBtn" data-action="khAgain" hidden>もう一度入る</button>
       <div class="theme-pick">
         <span class="theme-pick-label">見た目</span>
         <button type="button" class="theme-btn" data-theme-set="wood">1</button>
@@ -373,14 +374,14 @@
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/avatar.js"></script>
-<script src="js/room.js"></script>
+<script src="js/room.js?v=76"></script>
 <script src="js/game.js"></script>
 <script src="js/sync.js"></script>
-<script src="js/kh-pre.js"></script>
+<script src="js/kh-pre.js?v=76"></script>
 <script src="js/main.js"></script>
 <!-- kokohouse の中で遊ぶときの追加（数字をかくす・案箱・アイコン） -->
 <script src="../../js/data/odai.js"></script>
-<script src="../../js/kh-bridge.js?v=72"></script>
-<script src="js/kokohouse.js"></script>
+<script src="../../js/kh-bridge.js?v=76"></script>
+<script src="js/kokohouse.js?v=76"></script>
 </body>
 </html>

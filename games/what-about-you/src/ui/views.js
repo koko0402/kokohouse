@@ -132,7 +132,17 @@ const caseStrip = (data) => {
    フェーズ別ビュー
    ───────────────────────────────────────────────────────── */
 
-const viewTop = () => `
+// kokohouse の部屋から来たとき。部屋IDは自動で決まるので、画面には出さない
+const FROM_ROOM = new URLSearchParams(location.search).has('khroom');
+
+const viewTop = () => FROM_ROOM ? `
+  <div class="top-wrap">
+    <h1 class="top-title">そういうお前は<br>どうなんだ？</h1>
+    <div class="top-card">
+      <button type="button" data-action="KH_AGAIN" class="btn btn-primary btn-lg">もう一度入る</button>
+    </div>
+  </div>
+` : `
   <div class="top-wrap">
     <h1 class="top-title">そういうお前は<br>どうなんだ？</h1>
     <p class="top-sub">全員容疑者の言い訳ミステリー</p>
@@ -152,8 +162,8 @@ const viewTop = () => `
 const viewHeader = (phase, round) => `
   <div class="room-bar">
     <div class="room-bar-left">
-      <span class="room-bar-label">ROOM</span>
-      <span class="room-bar-id">${esc(state.currentRoomId)}</span>
+      ${FROM_ROOM ? '' : `<span class="room-bar-label">ROOM</span>
+      <span class="room-bar-id">${esc(state.currentRoomId)}</span>`}
     </div>
     <div class="room-bar-right">
       <span class="room-bar-phase">${esc(PHASE_LABEL[phase] || phase)}${round ? ` ${round}巡目` : ''}</span>

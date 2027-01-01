@@ -346,7 +346,7 @@
         d.mails = d.mails.filter((x) => !(x.hiddenFor.includes(x.from) && x.hiddenFor.includes(x.to)));
       });
     },
-    news() { return (window.NEWS || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1)); },
+    news() { return (window.NEWS || []).slice().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)); }, // 同じ日はファイルに書いた順
     markNewsRead(newsId) {
       const id = meId();
       mutate((d) => { const a = d.accounts[id]; if (!a.readNews.includes(newsId)) { a.readNews.push(newsId); touch(a, ['readNews']); } });
@@ -485,11 +485,22 @@
         if (a.odai && a.odai[gameId]) { a.odai[gameId] = a.odai[gameId].filter((o) => o.id !== odaiId); touchBox(a, [odaiId]); }
       });
     },
+    // 消した案を、同じ場所に戻す
+    restoreOdai(gameId, item) {
+      const id = meId();
+      mutate((d) => {
+        const a = d.accounts[id];
+        a.odai = a.odai || {};
+        a.odai[gameId] = (a.odai[gameId] || []).filter((o) => o.id !== item.id).concat(item).sort((x, y) => y.at - x.at);
+        touchBox(a, [item.id]);
+      });
+    },
     addFeedback({ kind, gameId, title, text }) {
       const id = meId();
       mutate((d) => d.feedback.push({ id: uid('f'), kind, gameId: gameId || '', title, text, author: id, at: now() }));
     },
-    feedback() { return data.feedback.slice().sort((a, b) => b.at - a.at); },
+    // この端末に保存した、自分の分だけ
+    feedback() { const id = meId(); return data.feedback.filter((f) => f.author === id).sort((a, b) => b.at - a.at); },
 
     /* ---------- データまるごと ---------- */
     exportJSON() { return JSON.stringify(read(), null, 2); },

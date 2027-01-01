@@ -99,6 +99,7 @@ appRoot.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action]');
   if (!btn || btn.disabled || !appRoot.contains(btn)) return;
   const { action, targetPlayer, cardId, voteTarget } = btn.dataset;
+  if (action === 'KH_AGAIN') { location.reload(); return; }
   if (action === 'EXPOSE_CARD') sfx.flip();
   if (action === 'VOTE_FOR') sfx.vote();
   secureAction(() => handleAction(action, { targetPlayer, cardId, voteTarget }));

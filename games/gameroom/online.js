@@ -15,6 +15,8 @@ const Online = (() => {
   // 絵など大きいもの。盤面とは別に1回だけ送り、盤面にはキーだけ入れる
   const blobs = {};
   const api = { active: false, me: null, people: [null, null] };
+  // kokohouse の部屋から来たとき。コードは自動で決まるので、画面には出さない
+  const fromRoom = ['khhost', 'kh', 'khwatch'].some(k => new URLSearchParams(location.search).has(k));
   const max = () => cfg.max || 2;
   // いま座れる人数。始まったあとに席をふやさないゲームは、cfg.seats でその数を返す
   const limit = () => (cfg.seats ? cfg.seats() : max());
@@ -120,7 +122,8 @@ const Online = (() => {
       if (n !== null) { api.people[n] = null; sharePeople(); }
       watchers = watchers.filter(x => x !== c);
       api.active = openConns().length > 0;
-      set(max() === 2 ? '相手との接続が切れた。相手が同じコードで入り直せば続きから遊べる' : 'だれかの接続が切れた。同じコードで入り直せば続きから遊べる');
+      const back = fromRoom ? 'もどってくれば' : max() === 2 ? '相手が同じコードで入り直せば' : '同じコードで入り直せば';
+      set(`${max() === 2 ? '相手との' : 'だれかの'}接続が切れた。${back}続きから遊べる`);
     });
     c.on('error', () => set('通信エラー'));
   }
@@ -169,32 +172,56 @@ const Online = (() => {
       if (d.t === 'state' && applyState(d.s)) refresh();
     });
     conn.on('close', () => {
-      if (conn !== c) return; set('接続が切れた。同じコードで入り直せば続きから遊べる(部屋を作った人がページを閉じたら作り直し)'); api.active = false; refresh(); });
+      if (conn !== c) return;
+      api.active = false;
+      if (fromRoom) { set('接続が切れた。つなぎ直してる…'); retry(0); return; }
+      set('接続が切れた。同じコードで入り直せば続きから遊べる(部屋を作った人がページを閉じたら作り直し)');
+    });
     conn.on('error', () => set('通信エラー'));
   }
 
-  async function host(fixed) {
+  async function host(fixed, n = 0) {
     set('準備中…');
     try { await load(); } catch (e) { return set('部品を読み込めなかった。ネットにつながってるか確認して'); }
     code = fixed || newCode(); api.me = 0;
     peer = new Peer(peerId(code));
-    peer.on('open', () => { set('友達を待ってる…'); refresh(); });
+    peer.on('open', () => { set(fromRoom ? 'みんながつながるのを待ってる…' : '友達を待ってる…'); refresh(); });
     // 入り直してきたときは古い接続を捨てて、新しい方をつなぐ
     peer.on('connection', c => hostWire(c));
-    peer.on('error', e => set(e.type === 'unavailable-id' ? 'そのコードは使われてる。もう一度「部屋を作る」を押して' : '接続できなかった(' + e.type + ')'));
+    peer.on('error', e => {
+      // 部屋にもどってすぐ開き直すと、前の自分のコードがまだ残っていることがある
+      if (fromRoom && e.type === 'unavailable-id' && n < 15) {
+        const old = peer;
+        setTimeout(() => { try { old.destroy(); } catch (x) {} host(fixed, n + 1); }, 2000);
+        return;
+      }
+      set(e.type === 'unavailable-id' ? 'そのコードは使われてる。もう一度「部屋を作る」を押して' : '接続できなかった(' + e.type + ')');
+    });
   }
 
   // kokohouse の部屋から来たときは、ホストの準備が遅れても何回か入り直す
   let watching = false;
   async function joinRetry(c, n = 0) {
+    stuck = false;
     await join(c);
-    if (!peer) return;
-    peer.on('error', e => {
-      if (e.type === 'peer-unavailable' && n < 8) {
-        set(`相手の準備を待ってる…（${n + 1}）`);
-        setTimeout(() => { try { peer.destroy(); } catch (x) {} peer = null; joinRetry(c, n + 1); }, 1500);
+    if (!peer) { stuck = fromRoom; refresh(); return; }
+    const now = peer;
+    now.on('error', e => {
+      if (peer !== now) return;
+      if (e.type === 'peer-unavailable' && n < (fromRoom ? 15 : 8)) {
+        set(fromRoom ? 'ホストの画面が開くのを待ってる…' : `相手の準備を待ってる…（${n + 1}）`);
+        setTimeout(() => { if (peer === now) retry(n + 1, c); }, 1500);
+      } else if (fromRoom) {
+        stuck = true;
+        set('ホストにつながらない。ホストがこのゲームを開いているか確認してね');
       }
     });
+  }
+  function retry(n, c = code) {
+    const old = peer;
+    peer = null; conn = null;
+    try { if (old) old.destroy(); } catch (x) {}
+    joinRetry(c, n);
   }
 
   async function join(c) {
@@ -207,14 +234,18 @@ const Online = (() => {
     peer.on('open', () => {
       const x = peer.connect(peerId(c), { reliable: true, metadata: { id: tabId() } });
       wire(x);
-      setTimeout(() => { if (!api.active) set('つながらない。コードが合ってるか、相手が部屋を開いたままか確認して'); }, 10000);
+      setTimeout(() => {
+        if (api.active || conn !== x) return;
+        if (fromRoom) stuck = true;
+        set(fromRoom ? 'ホストにつながらない。ホストがこのゲームを開いているか確認してね' : 'つながらない。コードが合ってるか、相手が部屋を開いたままか確認して');
+      }, 10000);
     });
     peer.on('error', e => set(e.type === 'peer-unavailable' ? 'その部屋が見つからない。コードを確認して' : '接続できなかった(' + e.type + ')'));
   }
 
   // 画面上の小さなパネル
   // スマホで盤が下に押し出されないように、使うまでは1行に畳んでおく
-  let box, opened = false;
+  let box, opened = false, stuck = false;
   let normal = false;
   function set(t, connected = false) { status = t; normal = connected; opened = true; refresh(); }
   function refresh() {
@@ -231,13 +262,15 @@ const Online = (() => {
     if (watching) { box.innerHTML = `<div class="note" style="margin:0"><b>見てるだけ</b>　${status}</div>`; return; }
     if (api.active) {
       const list = Array.from({ length: max() }, (_, i) => i).filter(i => i < 2 || api.people[i] || (api.me === 0 && seats[i] && seats[i].open));
-      const room = api.me === 0 && max() > 2 && api.count() < limit() ? `<div class="note" style="margin:0 0 4px">部屋のコード <b style="letter-spacing:.15em">${code}</b>（あと${limit() - api.count()}人入れる）</div>` : '';
+      const room = !fromRoom && api.me === 0 && max() > 2 && api.count() < limit() ? `<div class="note" style="margin:0 0 4px">部屋のコード <b style="letter-spacing:.15em">${code}</b>（あと${limit() - api.count()}人入れる）</div>` : '';
       box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:6px">${list.map(person).join('<span style="opacity:.6">vs</span>')}</div>
         ${room}<div class="note" style="margin:0"><b>オンライン中</b>　${status}</div>`;
       return;
     }
     let h;
-    if (!peer) {
+    if (fromRoom) {
+      h = stuck ? '<button class="btn" data-o="again">もう一度つなぐ</button>' : '';
+    } else if (!peer) {
       h = `<button class="btn" data-o="host">部屋を作る</button>
         <input id="o-code" maxlength="4" placeholder="コード" style="width:6em;font:inherit;font-size:16px;padding:5px 8px;border-radius:8px;border:2px solid currentColor;background:transparent;color:inherit;text-transform:uppercase">
         <button class="btn" data-o="join">入る</button>`;
@@ -256,11 +289,14 @@ const Online = (() => {
     box.style.cssText = 'margin:0 0 12px;padding:10px 12px;border-radius:12px;border:2px dashed currentColor;opacity:.95;font-size:15px';
     const top = document.querySelector('.top');
     top.after(box);
+    // kokohouse の中では、上の「← 部屋」でもどる。ゲームの中のリンクは部屋ごと閉じてしまうので出さない
+    if (window.parent !== window) { const out = top.querySelector('a[target="_top"]'); if (out) out.style.visibility = 'hidden'; }
     window.TableUI?.mount(box);
     box.addEventListener('click', e => {
       const a = e.target.closest('[data-o]')?.dataset.o;
       if (a === 'open') { opened = true; refresh(); }
       if (a === 'host') host();
+      if (a === 'again') retry(0);
       if (a === 'join') join(document.getElementById('o-code').value);
       if (a === 'copy') {
         const t = box.dataset.link;

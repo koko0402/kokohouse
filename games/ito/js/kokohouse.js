@@ -122,33 +122,54 @@ function khAutoJoin() {
   const id = q.get('khroom');
   if (!/^[0-9]{4}$/.test(id || '')) return;
   const host = q.get('khhost') === '1';
-  el('roomIdInput').value = id;
   const hint = document.querySelector('#screen-enter .hint');
-  const say = t => { if (hint) hint.textContent = t; };
+  const again = el('khAgainBtn');
+  const say = (t, stuck) => { hint.textContent = t; again.hidden = !stuck; };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const onEnter = () => el('screen-enter').classList.contains('is-active');
+  el('roomIdInput').value = id;
+  say('部屋に入っています…');
 
   waitForAuth().then(async () => {
     // 再読みこみで同じ部屋にもどれたなら、何もしない
     for (let i = 0; i < 25 && state.roomId && !state.joined; i++) await sleep(200);
     if (state.joined) return;
     khAuto = true;
-    if (host) { say('部屋を作ってるよ…'); enterRoom(); return; }
-    say('ホストが部屋に入るのを待ってるよ…');
-    for (let i = 0; i < 40; i++) {
-      const snap = await db.ref('rooms/' + id).once('value').catch(() => null);
-      const data = snap && snap.val();
-      const g = data && data.gameData;
-      if (g && data.players && data.players[g.hostId]) { enterRoom(); return; }
-      await sleep(1500);
+    if (!host) {
+      say('ホストが入るのを待っています…');
+      let ready = false;
+      for (let i = 0; i < 40 && !ready; i++) {
+        const snap = await db.ref('rooms/' + id).once('value').catch(() => null);
+        const data = snap && snap.val();
+        const g = data && data.gameData;
+        ready = !!(g && data.players && data.players[g.hostId]);
+        if (!ready) await sleep(1500);
+      }
+      if (!ready) { say('ホストがまだ入っていません。', true); return; }
     }
-    khAuto = false;
-    say('ホストが見つからなかったよ。「入室する」を押して入ってね');
+    enterRoom();
+    // 満員・ゲーム中・通信エラーで入れなかったときは、押し直せるようにする
+    for (let i = 0; i < 50 && onEnter() && state.roomId; i++) await sleep(200);
+    if (onEnter()) say('部屋に入れませんでした。', true);
   });
 }
+
+// 抜けたら、ゲームを読み直さずに kokohouse の部屋へもどる
+const leaveRoomCompletelyOriginal = leaveRoomCompletely;
+leaveRoomCompletely = function () {
+  let home = null;
+  try { home = document.body.classList.contains('from-room') && window.parent !== window && window.parent.kokohouse; } catch (e) {}
+  if (!home) { leaveRoomCompletelyOriginal(); return; }
+  if (state.syncRef) { state.syncRef.off(); state.syncRef = null; }
+  cancelDisconnectHandlers();
+  forgetSession();
+  home.leaveGame();
+};
 
 Object.assign(ACTIONS, {
   toggleHideNumber: toggleHideNumber,
   useKhIcon: useKhIcon,
+  khAgain: khAutoJoin,
   drawOdaiHost: () => drawOdai(['themeInput', 'lowInput', 'highInput']),
   drawOdaiProposal: () => drawOdai(['proposalInput', 'proposalLow', 'proposalHigh'])
 });

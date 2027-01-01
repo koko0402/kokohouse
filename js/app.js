@@ -31,15 +31,18 @@
       el: wrap,
       close(v) { wrap.remove(); modals.splice(modals.indexOf(m), 1); onClose && onClose(v); },
     };
-    wrap.addEventListener('pointerdown', (e) => { if (e.target === wrap) m.close(null); });
+    // 指をはなしたときに閉じる（押した瞬間に消すと、下のゲームまで押してしまう）
+    let outside = false;
+    wrap.addEventListener('pointerdown', (e) => { outside = e.target === wrap; });
+    wrap.addEventListener('click', (e) => { if (outside && e.target === wrap) m.close(null); });
     modals.push(m);
     const f = $('input,textarea,[data-yes]', wrap);
     if (f) setTimeout(() => f.focus(), 30);
     return m;
   }
-  function confirmBox(msg, { ok = 'OK', danger = false } = {}) {
+  function confirmBox(msg, { ok = 'OK', danger = false, img = '' } = {}) {
     return new Promise((res) => {
-      const m = modal(`<p class="modal-msg">${esc(msg)}</p>
+      const m = modal(`<p class="modal-msg">${esc(msg)}</p>${img ? `<img class="modal-img" src="${esc(img)}" alt="">` : ''}
         <div class="row"><button class="btn" data-no>キャンセル</button><button class="btn ${danger ? 'danger' : 'primary'}" data-yes>${esc(ok)}</button></div>`,
       (v) => res(v === true));
       $('[data-yes]', m.el).onclick = () => m.close(true);
@@ -177,7 +180,12 @@
   const App = {
     stack: [],
     cur: null,
-    go(name, params = {}) { this.stack.push({ name, params }); this.show('fwd'); },
+    go(name, params = {}) {
+      const t = this.stack[this.stack.length - 1];
+      if (t) t.scroll = root.scrollTop; // もどったときに同じ位置から見られるように
+      this.stack.push({ name, params });
+      this.show('fwd');
+    },
     replace(name, params = {}) { this.stack[this.stack.length - 1] = { name, params }; this.show(); },
     reset(name, params = {}) { this.stack = [{ name, params }]; this.show('fwd'); },
     back() { if (this.stack.length > 1) { this.stack.pop(); this.show('rev'); } },
@@ -195,6 +203,7 @@
       root.scrollTop = 0;
       this.cur = scr;
       if (scr.mount) scr.mount(root.firstElementChild);
+      if (dir === 'rev') root.scrollTop = this.stack[this.stack.length - 1].scroll || 0;
       if (old) flipPage(old, root.firstElementChild, dir);
     },
     refresh() { if (this.cur && this.cur.onData) this.cur.onData(root.firstElementChild); },
@@ -497,19 +506,21 @@
     const mode = `mode=${encodeURIComponent(r.mode)}`;
     if (g.roomKind === 'ito') return add(`${mode}&khroom=${Room.gameRoomId('digits4')}&khhost=${host}`);
     if (g.roomKind === 'wau') return add(`${mode}&khroom=${Room.gameRoomId('chars6')}&khhost=${host}`);
+    // 部屋に自分しかいない「近く」は1台で遊ぶ。2人以上いれば、近くでもみんなの画面をつなぐ
+    const single = r.mode === 'near' && r.members.length < 2;
     if (g.roomKind === 'peer2') {
-      if (r.mode === 'near') return add(mode); // 同じ場所なら1台で遊ぶ
+      if (single) return add(mode);
       const seat = Room.seat(), id = Room.gameRoomId('chars4');
       if (seat === 0) return add(`${mode}&khhost=${id}`);
-      if (seat === 1) return add(`${mode}&room=${id}`);
+      if (seat === 1) return add(`${mode}&kh=1&room=${id}`);
       return add(`${mode}&khwatch=1`);
     }
     if (g.roomKind === 'peerN') {
       const max = g.players[1], n = Math.min(r.members.length, max);
-      if (r.mode === 'near') return add(mode);
+      if (single) return add(mode);
       const seat = Room.seat(), id = Room.gameRoomId('chars4');
       if (seat === 0) return add(`${mode}&khn=${n}&khhost=${id}`);
-      if (seat > 0 && seat < max) return add(`${mode}&room=${id}`);
+      if (seat > 0 && seat < max) return add(`${mode}&kh=1&room=${id}`);
       return add(`${mode}&khwatch=1`);
     }
     return add(mode);
@@ -517,10 +528,29 @@
   Screens.play = ({ gameId, mode, room }) => {
     const g = gameById(gameId);
     const src = room ? roomSrc(g) : withMode(g.path, mode);
+    let sheet = null;
     return {
+      // ゲームの画面はそのまま残して、上にルールを重ねる
+      mount(el) {
+        const open = $('[data-rules]', el);
+        open.onclick = () => {
+          const body = guideBody(g);
+          let stop = null;
+          sheet = modal(`<div class="sheet-head"><h3>${esc(g.title)}</h3><button class="btn small" data-close>閉じる</button></div>${body.html}`, () => {
+            sheet = null;
+            stop();
+            if (open.isConnected) open.focus({ preventScroll: true });
+          });
+          stop = body.start(sheet.el);
+          const close = $('[data-close]', sheet.el);
+          close.onclick = () => sheet.close();
+          close.focus({ preventScroll: true });
+        };
+      },
+      unmount() { if (sheet) sheet.close(); },
       html: `<div class="stage">
           <div class="stage-bar"><button class="btn small" data-back>${room ? '← 部屋' : '← もどる'}</button><b>${esc(g.title)}</b>
-            <button class="btn small" data-go="guideDetail" data-params='${esc(JSON.stringify({ gameId }))}'>ルール</button></div>
+            <button class="btn small" data-rules>ルール</button></div>
           <iframe class="stage-frame" src="${esc(src)}" title="${esc(g.title)}" allow="autoplay; fullscreen; clipboard-write"></iframe>
         </div>`,
     };
@@ -752,38 +782,46 @@
         ${gameMark(g)}<div class="gc-text"><h3>${esc(g.title)}</h3>
         <p>${players(g)}${g.modes.length === 1 ? ` ・ ${MODE[g.modes[0]]}向け` : ''}${g.status === 'open' ? '' : ' ・ 準備中'}</p></div>
       </button>`;
-  Screens.guide = ({ tab = 'games', gameId = '', old = false } = {}) => {
-    if (old) return { html: head(OLD) + gameList(GAMES, guideCard, { old }) };
-    let cur = tab;
+  Screens.guide = (p = {}) => {
+    if (p.old) return { html: head(OLD) + gameList(GAMES, guideCard, { old: true }) };
+    let cur = p.tab || 'games', gameId = p.gameId || '';
+    const drawGames = (box) => {
+      const q = gameText(p.text || '');
+      const hit = GAMES.filter((g) => gameText(g.title).includes(q));
+      $('[data-games]', box).innerHTML = !q ? gameList(GAMES, guideCard, { attr: goAttr('guide', { old: true }) })
+        : hit.length ? `<div class="game-grid">${hit.map(guideCard).join('')}</div>` : '<p class="empty">該当するゲームはありません。</p>';
+    };
     const body = (el) => {
       $$('[data-tab]', el).forEach((b) => b.classList.toggle('on', b.dataset.tab === cur));
       const box = $('[data-body]', el);
       if (cur === 'games') {
-        box.innerHTML = gameList(GAMES, guideCard, { attr: goAttr('guide', { old: true }) });
+        box.innerHTML = `<div class="row guide-search"><input class="input" type="search" placeholder="ゲームを検索" aria-label="ゲーム名で検索" data-search value="${esc(p.text || '')}"></div><div data-games></div>`;
+        $('[data-search]', box).oninput = (e) => { p.text = e.target.value; drawGames(box); };
+        drawGames(box);
         return;
       }
       const fb = Store.feedback();
       const KIND = { idea: '新しいゲームの案', improve: '改善してほしいこと', other: 'その他' };
       box.innerHTML = `
         <section class="panel">
-          <h3 class="section-title">フィードバックを送る</h3>
+          <h3 class="section-title">フィードバックを書く</h3>
           <div class="field"><span>なにについて？</span><div class="chips" data-kind>
             ${Object.entries(KIND).map(([k, t], i) => `<button type="button" class="chip ${(gameId ? k === 'improve' : i === 0) ? 'on' : ''}" data-v="${k}">${t}</button>`).join('')}</div></div>
           <label class="field" data-game-field ${gameId ? '' : 'hidden'}><span>どのゲーム？</span>
             <select class="input" data-game>${GAMES.map((g) => `<option value="${esc(g.id)}" ${g.id === gameId ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select></label>
           <label class="field"><span>タイトル</span><input class="input" data-title maxlength="40" placeholder="ひとことで"></label>
           <label class="field"><span>くわしく</span><textarea class="input" data-text rows="5" maxlength="1000" placeholder="元ネタのゲーム名、ルール、こうしたら楽しそう…など自由に"></textarea></label>
-          <button class="btn primary" data-send>送る</button>
-          <p class="hint">いまはこの端末に保存されます。オンライン対応したら作者（koko）に届くようになるよ。</p>
+          <button class="btn primary" data-send>この端末に保存</button>
+          <p class="hint">この端末に残るだけで、作者（koko）にはまだ届きません。</p>
         </section>
         <section class="panel">
-          <h3 class="section-title">みんなのフィードバック</h3>
+          <h3 class="section-title">保存したフィードバック</h3>
           <div class="list">${fb.length ? fb.map((f) => {
-            const a = Store.account(f.author), g = gameById(f.gameId);
-            return `<div class="list-item top">${icon(a, 36)}<div class="li-main">
+            const g = gameById(f.gameId);
+            return `<div class="list-item top"><div class="li-main">
               <div><span class="pill">${KIND[f.kind] || 'その他'}</span>${g ? ` <span class="pill">${esc(g.title)}</span>` : ''} <b>${esc(f.title)}</b></div>
-              <p class="pre">${esc(f.text)}</p><div class="li-sub">${who(a)} ・ ${fmt(f.at)}</div></div></div>`;
-          }).join('') : '<p class="empty">まだないよ。最初の案を送ってみて！</p>'}</div>
+              <p class="pre">${esc(f.text)}</p><div class="li-sub">${fmt(f.at)}</div></div></div>`;
+          }).join('') : '<p class="empty">まだないよ。</p>'}</div>
         </section>`;
       let kind = gameId ? 'improve' : 'idea';
       const kindEl = $('[data-kind]', box);
@@ -797,16 +835,17 @@
       $('[data-send]', box).onclick = () => {
         const title = $('[data-title]', box).value.trim(), text = $('[data-text]', box).value.trim();
         if (!title || !text) { toast('タイトルとくわしい内容を入れてね', 'ng'); return; }
-        Store.addFeedback({ kind, gameId: kind === 'improve' ? $('[data-game]', box).value : '', title, text });
-        gameId = '';
-        toast('送ったよ！ありがとう', 'ok');
+        try { Store.addFeedback({ kind, gameId: kind === 'improve' ? $('[data-game]', box).value : '', title, text }); } catch (e) { toast(e.message, 'ng'); return; }
+        gameId = p.gameId = '';
+        body(el); // 入力を空にして、いま保存したものを下の一覧に出す
+        toast('この端末に保存したよ', 'ok');
       };
     };
     return {
       html: `${head('遊び方')}${tabs([['games', 'ゲーム一覧'], ['feedback', 'フィードバック']], cur)}<div data-body></div>`,
       mount(el) {
         body(el);
-        $('.tabs', el).addEventListener('click', (e) => { const t = e.target.closest('[data-tab]'); if (t) { cur = t.dataset.tab; body(el); } });
+        $('.tabs', el).addEventListener('click', (e) => { const t = e.target.closest('[data-tab]'); if (t) { cur = p.tab = t.dataset.tab; body(el); } });
       },
       onData(el) { if (cur === 'feedback' && !$('[data-title]', el).value && !$('[data-text]', el).value) body(el); },
     };
@@ -847,50 +886,67 @@
     return `https://www.youtube-nocookie.com/embed/${v.yt}?rel=0&playsinline=1${from ? `&start=${from}` : ''}${end ? `&end=${+end}` : ''}${v.parts ? `&enablejsapi=1&origin=${encodeURIComponent(location.origin)}` : ''}`;
   };
 
-  Screens.guideDetail = ({ gameId }) => {
-    const g = gameById(gameId);
+  // ルールと参考動画。説明の画面と、遊んでいる途中に重ねて出す画面の両方で使う
+  function guideBody(g) {
     const vids = (g.videos || []).filter((v) => /^https?:\/\//.test(v.url));
     const yts = vids.filter((v) => v.yt);
-    let stops = [];
     return {
-      mount(el) {
+      // 動画を用意して、止める関数を返す
+      start(el) {
         const frames = el.querySelectorAll('iframe.video');
-        stops = yts.map((v, i) => (v.parts ? playParts(frames[i], v) : null)).filter(Boolean);
+        const stops = yts.map((v, i) => (v.parts ? playParts(frames[i], v) : null)).filter(Boolean);
+        return () => stops.forEach((f) => f());
       },
-      unmount() { stops.forEach((f) => f()); },
+      html: `<h3 class="section-title">ルール</h3>
+          <ol class="rules">${(g.rules || []).map((r) => `<li>${esc(r)}</li>`).join('') || '<li>準備中</li>'}</ol>
+          ${vids.length ? '<h3 class="section-title">参考動画</h3>' : ''}
+          ${yts.map((v) => `<iframe class="video" src="${esc(ytSrc(v))}" title="${esc(v.title)}" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`).join('')}
+          ${vids.length ? `<div class="list">${vids.map((v) => `<a class="list-item clickable" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">▶ <span class="li-main">${esc(v.title || v.url)}</span><span class="li-side">ひらく</span></a>`).join('')}</div>` : ''}`,
+    };
+  }
+
+  Screens.guideDetail = ({ gameId }) => {
+    const g = gameById(gameId), body = guideBody(g);
+    let stop = null;
+    return {
+      mount(el) { stop = body.start(el); },
+      unmount() { stop(); },
       html: `${head(esc(g.title))}
         <section class="panel">
           <div class="game-hero">${gameFace(g, 'lg')}<div><p>${esc(g.summary || '')}</p>
             <div class="pills"><span class="pill">${players(g)}</span>${g.modes.map((m) => `<span class="pill">${MODE[m]}</span>`).join('')}${statusBadge(g)}</div></div></div>
           ${g.origin && g.origin !== g.title ? `<dl class="facts"><dt>元ネタ</dt><dd>${esc(g.origin)}</dd></dl>` : ''}
-          <h3 class="section-title">ルール</h3>
-          <ol class="rules">${(g.rules || []).map((r) => `<li>${esc(r)}</li>`).join('') || '<li>準備中</li>'}</ol>
-          ${vids.length ? '<h3 class="section-title">参考動画</h3>' : ''}
-          ${yts.map((v) => `<iframe class="video" src="${esc(ytSrc(v))}" title="${esc(v.title)}" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`).join('')}
-          ${vids.length ? `<div class="list">${vids.map((v) => `<a class="list-item clickable" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">▶ <span class="li-main">${esc(v.title || v.url)}</span><span class="li-side">ひらく</span></a>`).join('')}</div>` : ''}
+          ${body.html}
         </section>
         <div class="row wrap">
           <button class="btn primary" data-go="room">部屋に入って遊ぶ</button>
-          <button class="btn" data-go="guide" data-params='${esc(JSON.stringify({ tab: 'feedback', gameId }))}'>改善案を送る</button>
+          <button class="btn" data-go="guide" data-params='${esc(JSON.stringify({ tab: 'feedback', gameId }))}'>改善案を書く</button>
         </div>`,
     };
   };
 
   /* ---------- プロフィール ---------- */
-  Screens.profile = () => {
+  const copyId = (a) => {
+    const t = `${a.name}#${a.tag}`;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('名前とIDをコピーしたよ', 'ok'), () => toast(t));
+  };
+  // p.draft は、アイコンなどの画面に行ってもどってきても残る書きかけ。「保存」を押すまで公開しない
+  Screens.profile = (p = {}) => {
     const me = Store.me();
+    const val = Object.assign({ name: me.name, comment: me.comment, favorite: me.favorite }, p.draft);
     return {
       html: `${head('プロフィール')}
         <section class="panel narrow">
           <div class="profile-top">
             <button class="icon-btn" data-go="iconEditor" aria-label="アイコンを変える">${icon(me, 128, 'profile-icon')}<span class="icon-edit">変える</span></button>
-            <div><div class="profile-name">${who(me)}</div>
+            <div class="profile-id"><div class="profile-name">${who(me)}</div>
+              <button class="btn small" data-copy-id>名前とIDをコピー</button>
               <div class="li-sub">フレンド ${me.friends.length}人 ・ ${new Date(me.createdAt).toLocaleDateString('ja-JP')} から</div></div>
           </div>
-          <label class="field"><span>なまえ</span><input class="input" data-f="name" maxlength="12" value="${esc(me.name)}"></label>
-          <label class="field"><span>ひとこと</span><input class="input" data-f="comment" maxlength="40" value="${esc(me.comment)}" placeholder="よろしく！"></label>
+          <label class="field"><span>なまえ</span><input class="input" data-f="name" maxlength="12" value="${esc(val.name)}"></label>
+          <label class="field"><span>ひとこと</span><input class="input" data-f="comment" maxlength="40" value="${esc(val.comment)}" placeholder="よろしく！"></label>
           <label class="field"><span>お気に入りのゲーム</span><select class="input" data-f="favorite"><option value="">えらばない</option>
-            ${GAMES.map((g) => `<option value="${esc(g.id)}" ${g.id === me.favorite ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select></label>
+            ${GAMES.map((g) => `<option value="${esc(g.id)}" ${g.id === val.favorite ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select></label>
           <div class="row"><button class="btn" data-go="iconEditor">アイコンを描く</button><button class="btn primary" data-save>保存</button></div>
         </section>
         <section class="panel narrow">
@@ -907,12 +963,15 @@
       mount(el) {
         const del = $('[data-card-del]', el);
         if (del) del.onclick = async () => {
-          if (await confirmBox('じこしょうかいを消す？', { ok: '消す', danger: true })) { Store.updateMe({ card: null, cardType: null }); App.replace('profile'); }
+          if (await confirmBox('じこしょうかいを消す？', { ok: '消す', danger: true })) { Store.updateMe({ card: null, cardType: null }); App.replace('profile', p); }
         };
+        $('[data-copy-id]', el).onclick = () => copyId(Store.me());
+        $$('[data-f]', el).forEach((i) => i.addEventListener('input', () => { p.draft = Object.assign({}, p.draft, { [i.dataset.f]: i.value }); }));
         $('[data-save]', el).onclick = () => {
           const v = (k) => $(`[data-f=${k}]`, el).value.trim();
           if (!v('name')) { toast('なまえを入れてね', 'ng'); return; }
           Store.updateMe({ name: v('name'), comment: v('comment'), favorite: v('favorite') });
+          p.draft = null;
           toast('保存したよ', 'ok');
           App.back();
         };
@@ -979,7 +1038,7 @@
       if (!a) return '<p class="empty">見つからなかったよ。</p>';
       const fav = GAMES.find((g) => g.id === a.favorite);
       return `<div class="profile-top">${icon(a, 128, 'profile-icon')}
-            <div><div class="profile-name">${who(a)}</div>
+            <div class="profile-id"><div class="profile-name">${who(a)}</div>
               ${a.comment ? `<div class="li-sub">「${esc(a.comment)}」</div>` : ''}
               ${fav ? `<div class="li-sub">お気に入り：${esc(fav.title)}</div>` : ''}</div>
           </div>
@@ -1252,7 +1311,7 @@
     const g = gameById(gameId);
     const fields = boxFields(g);
     const lab = (k) => (fields.find((f) => f.k === k) || {}).label || '';
-    let editing = null, filter = '';
+    let editing = null, filter = '', gone = null;
     const meta = (t) => {
       const bits = [];
       if (t.sub) bits.push(`<span class="pill">${esc(t.sub)}</span>`);
@@ -1279,6 +1338,9 @@
         + base.filter(ok).map((t) => `<li class="odai-item"><span class="odai-text">${odaiFill(t.theme, names)}</span>${meta(t)}<span class="muted small">はじめから</span></li>`).join('');
       $('[data-list]', el).innerHTML = list || '<li class="empty">まだない</li>';
       $('[data-fbox]', el).innerHTML = friendBoxLine(gameId);
+      const undo = $('[data-undo]', el);
+      undo.hidden = !gone;
+      if (gone) undo.innerHTML = `<span>「${esc(gone.item.theme)}」を消した</span><button class="btn small" data-undo-do>元に戻す</button>`;
     };
     const formHtml = fields.map((f) => `
       <label class="field${f.half ? ' half' : ''}"><span>${esc(f.label)}</span>
@@ -1299,6 +1361,7 @@
             ${fields.some((f) => f.maru) ? '<button class="btn small" data-shuffle>名前を入れかえる</button>' : ''}</div>
           <p class="hint" data-fbox></p>
           <div class="chips" data-subs></div>
+          <div class="undo-bar" data-undo role="status" hidden></div>
           <ul class="odai-list" data-list></ul>
         </section>`,
       mount(el) {
@@ -1311,6 +1374,13 @@
           $('[data-add]', el).textContent = '提出';
           $('[data-form-title]', el).textContent = '案を書く';
           $('[data-cancel]', el).hidden = true;
+        };
+        const startEdit = (t, values = t) => {
+          editing = t.id;
+          fields.forEach((x) => { inp(x.k).value = values[x.k] || ''; });
+          $('[data-add]', el).textContent = '直す';
+          $('[data-form-title]', el).textContent = '案を直す';
+          $('[data-cancel]', el).hidden = false;
         };
         if ($('[data-maru]', el)) $('[data-maru]', el).onclick = () => {
           const at = theme.selectionStart ?? theme.value.length;
@@ -1342,21 +1412,33 @@
           if (ed) {
             const t = Store.myOdai(gameId).find((o) => o.id === ed.dataset.edit);
             if (!t) return;
-            editing = t.id;
-            fields.forEach((x) => { inp(x.k).value = t[x.k] || ''; });
-            $('[data-add]', el).textContent = '直す';
-            $('[data-form-title]', el).textContent = '案を直す';
-            $('[data-cancel]', el).hidden = false;
+            startEdit(t);
             paint(el);
             el.scrollIntoView({ behavior: 'smooth', block: 'start' });
             first.focus({ preventScroll: true });
             return;
           }
+          if (e.target.closest('[data-undo-do]')) {
+            const { item, form } = gone;
+            gone = null;
+            // 直している途中で消した案なら、書きかけも元に戻す
+            if (form && !editing && fields.every((f) => f.k === 'sub' || !inp(f.k).value)) startEdit(item, form);
+            try { Store.restoreOdai(gameId, item); } catch (err) { toast(err.message, 'ng'); }
+            paint(el);
+            return;
+          }
           const b = e.target.closest('[data-del]');
           if (!b) return;
-          if (editing === b.dataset.del) reset();
-          Store.removeOdai(gameId, b.dataset.del);
-          toast('消したよ');
+          const item = Store.myOdai(gameId).find((o) => o.id === b.dataset.del);
+          if (!item) return;
+          gone = { item, form: null };
+          if (editing === item.id) {
+            gone.form = {};
+            fields.forEach((f) => { gone.form[f.k] = inp(f.k).value; });
+            reset();
+          }
+          Store.removeOdai(gameId, item.id);
+          paint(el);
         });
       },
       onData: paint,
@@ -1398,9 +1480,10 @@
           }
           if (n) { Sound.play('pop'); toast(`${n}枚入れたよ`, 'ok'); }
         });
-        $('[data-list]', el).addEventListener('click', (e) => {
+        $('[data-list]', el).addEventListener('click', async (e) => {
           const b = e.target.closest('[data-del]');
-          if (b) { Store.removeIllust(b.dataset.del); toast('消したよ'); }
+          const x = b && Store.myIllust().find((i) => i.id === b.dataset.del);
+          if (x && await confirmBox('このイラストを消す？', { ok: '消す', danger: true, img: x.img })) { Store.removeIllust(x.id); toast('消したよ'); }
         });
       },
       onData: paint,
@@ -1533,19 +1616,21 @@
 
   /* ---------- フレンド ---------- */
   Screens.friends = ({ tab = 'list' } = {}) => {
-    let cur = tab, q = '', found = null, asked = '', wait = null, poll = null;
+    let cur = tab, q = '', found = null, asked = '', failed = '', wait = null, poll = null;
     const row = (a, actions) => `<div class="list-item"><button class="icon-btn" data-profile="${esc(a.id)}" aria-label="${esc(a.name)}のプロフィール">${icon(a, 44)}</button><div class="li-main"><b>${who(a)}</b>${a.comment ? `<div class="li-sub">${esc(a.comment)}</div>` : ''}</div><div class="li-actions">${actions}</div></div>`;
     const results = (el) => {
       const box = $('[data-results]', el);
       if (!box) return;
-      if (!q.trim()) { box.innerHTML = '<p class="hint">例　あお、あお#1234</p>'; return; }
+      if (!q.trim()) { clearTimeout(wait); asked = failed = ''; found = null; box.innerHTML = '<p class="hint">例　あお、あお#1234</p>'; return; }
       if (asked !== q) {
+        failed = '';
         const mine = asked = q;
         clearTimeout(wait);
         wait = setTimeout(() => Cloud.search(mine).then((l) => { if (asked === mine) { found = l; results(el); } })
-          .catch((e) => { if (asked === mine) { found = null; box.innerHTML = `<p class="empty">${esc(e.message)}</p>`; } }), 350);
+          .catch((e) => { if (asked === mine) { failed = e.message || 'つながらなかったよ'; results(el); } }), 350);
         found = null;
       }
+      if (failed) { box.innerHTML = `<p class="empty">${esc(failed)}</p><button class="btn" data-search-again>もう一度さがす</button>`; return; }
       if (!found) { box.innerHTML = '<p class="hint">さがしている</p>'; return; }
       const list = found;
       box.innerHTML = list.length ? list.map((a) => {
@@ -1586,7 +1671,7 @@
     };
     return {
       html: `${head('フレンド')}
-        <p class="my-id">自分のID　<b>${who(Store.me())}</b></p>
+        <p class="my-id"><span>自分のID　<b>${who(Store.me())}</b></span><button class="btn small" data-copy-id>コピー</button></p>
         <div class="tabs"></div><section class="panel" data-body></section>`,
       mount(el) {
         render(el);
@@ -1597,6 +1682,8 @@
           if (t) { cur = t.dataset.tab; App.stack[App.stack.length - 1].params.tab = cur; $('[data-body]', el).innerHTML = ''; render(el); return; }
           const b = e.target.closest('button');
           if (!b) return;
+          if (b.matches('[data-copy-id]')) { copyId(Store.me()); return; }
+          if (b.matches('[data-search-again]')) { asked = ''; results(el); return; }
           if (b.dataset.profile) { App.go('userProfile', { id: b.dataset.profile }); return; }
           const act = async (id, what, done) => {
             b.disabled = true;
@@ -1780,7 +1867,9 @@
   Store.onChange(() => { applySettings(); App.refresh(); });
   applySettings();
   App.reset(Store.me() ? 'title' : 'welcome');
-  window.kokohouse = { App, Store, Room, Cloud };
+  // ゲームの中で「抜ける」を押したとき用。続けて呼ばれても、部屋の画面までは閉じない
+  const leaveGame = () => { if (App.stack[App.stack.length - 1].name === 'play') App.back(); };
+  window.kokohouse = { App, Store, Room, Cloud, leaveGame };
   Cloud.onNotice((t) => toast(t, 'ng'));
   // 部屋に入ったまま再読みこみしたら、同じ部屋にもどる。招待リンク（?room=1234）なら部屋の画面へ
   const openInvite = () => {
