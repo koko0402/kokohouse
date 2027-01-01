@@ -8,9 +8,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="我々式しょーてん">
 <title>我々式しょーてん</title>
-<link rel="stylesheet" href="style.css?v=76">
-<link rel="stylesheet" href="kit.css?v=76">
-<link rel="stylesheet" href="party.css?v=76">
+<link rel="stylesheet" href="style.css?v=77">
+<link rel="stylesheet" href="kit.css?v=77">
+<link rel="stylesheet" href="party.css?v=77">
 <style>
   :root, :root:not([data-theme="light"]) { --felt: #7a3b2e; --felt2: #52271f; --gold: #ffcf5a; }
   body { background: radial-gradient(circle at 50% 0%, #a8573f, #3e1d17 75%); }
@@ -20,16 +20,16 @@
   .owho { display: flex; flex-wrap: wrap; gap: 6px; }
   .owho .choice { font-size: 14px; }
 </style>
-<link rel="stylesheet" href="table.css?v=76">
-<script src="table.js?v=76"></script>
+<link rel="stylesheet" href="table.css?v=77">
+<script src="table.js?v=77"></script>
 </head>
 <body>
-<script src="../../js/kh-bridge.js?v=76"></script>
-<script src="../../js/data/odai.js?v=76"></script>
-<script src="online.js?v=76"></script>
-<script src="kit.js?v=76"></script>
-<script src="../../js/names.js?v=76"></script>
-<script src="party.js?v=76"></script>
+<script src="../../js/kh-bridge.js?v=77"></script>
+<script src="../../js/data/odai.js?v=77"></script>
+<script src="online.js?v=77"></script>
+<script src="kit.js?v=77"></script>
+<script src="../../js/names.js?v=77"></script>
+<script src="party.js?v=77"></script>
 <script>
 const N = Names.game('oogiri');
 document.title = N.title;
@@ -81,14 +81,14 @@ Kit.start({
     const mcHere = Party.isMc(S, me ?? S.mc);
     const mc = `<span class="pkscore"><span>司会 ${Party.face(S.mc, 18)} <b>${E(Kit.name(S.mc))}</b></span></span>`;
     if (S.ph === 'draw') return `${Party.boxInfo(S)}${mc}
-      ${mcHere ? `<div class="pkacts"><button class="btn on big" data-a="draw"${Party.left(S) ? '' : ' disabled'}>お題をひく</button></div>` : `<p class="say">${E(Kit.name(S.mc))}がお題をひくのを待ってね</p>`}`;
+      ${mcHere ? `<div class="pkacts"><button class="btn on big" data-a="draw"${Party.left(S) ? '' : ' disabled'}>お題をひく</button></div>` : `<p class="say">${E(Kit.name(S.mc))}がお題をひくのを待っている</p>`}`;
     const q = `<div class="pkq"><small>${S.round}問目のお題</small><b>${E(S.q.t)}</b>${S.q.r ? `<span class="ret">答えのあと、司会が「${E(S.q.r)}」</span>` : ''}${S.q.by ? `<span class="by">${E(S.q.by)} の案</span>` : ''}</div>`;
     const card = (h, big) => `<div class="pkcard oo${big ? ' now' : ''}"><div class="who">${Party.face(h.p, big ? 30 : 22)}${E(Kit.name(h.p))}</div>
       ${Party.ans(h.x[0], big ? 'big' : '')}
       ${S.q.r && h.said ? `<div class="oret">司会「${E(S.q.r)}」</div>${h.x[1] && (h.x[1].txt || h.x[1].img) ? Party.ans(h.x[1], big ? 'big' : '') : ''}` : ''}</div>`;
     const cur = S.cur ? `${card(S.cur, true)}
       ${mcHere && S.q.r && !S.cur.said ? `<div class="pkacts"><button class="btn on big" data-a="ret">「${E(S.q.r)}」</button></div>` : ''}${Party.reacts(S)}`
-      : `<p class="say">${S.hands.length ? '司会が指名するよ' : '答えを書いて手をあげよう'}</p>`;
+      : '';
     // 手をあげている人（答えは指名されるまで見えない）
     const hands = `<div class="zone"><h2 class="ohead">手をあげている人 ${S.hands.length ? `<b>${S.hands.length}</b>` : ''}</h2>
       ${S.hands.length ? `<div class="pkpick">${S.hands.map(h => `<button class="pkwho" data-a="call:${h.id}"${mcHere ? '' : ' disabled'}>${Party.face(h.p, 30)}<span>${E(Kit.name(h.p))}</span></button>`).join('')}</div>` : '<p class="sub">まだだれも</p>'}

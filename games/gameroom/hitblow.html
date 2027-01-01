@@ -43,12 +43,12 @@
     .pal { display: grid; grid-template-columns: repeat(3, 44px); gap: 9px 24px; }
   }
 </style>
-<link rel="stylesheet" href="table.css?v=76">
-<script src="table.js?v=76"></script>
+<link rel="stylesheet" href="table.css?v=77">
+<script src="table.js?v=77"></script>
 </head>
 <body>
 <script src="../../js/kh-bridge.js"></script>
-<script src="online.js?v=76"></script>
+<script src="online.js?v=77"></script>
 <script src="kit.js"></script>
 <script>
 const LEN = 4;
@@ -99,7 +99,7 @@ Kit.start({
       pad = `<div class="zone"><p class="say">${S.phase === 'set' ? '4色を選ぶ（重複なし）' : `${Kit.esc(Kit.name(1 - a))}のかくし玉を予想して`}</p>
         <div class="tray">${buf.map((c, k) => (c === null ? hole() : ball(c, false, `x:${k}`))).join('')}</div>
         <div class="pal">${BALL.map((_, c) => `<button class="m" style="--c:${BALL[c]}" data-a="c:${c}" aria-label="${BALLNAME[c]}" ${buf.includes(c) || full ? 'disabled' : ''}></button>`).join('')}</div>
-        <p class="sub" style="text-align:center;margin:0">入れた玉を押すと外せる</p>
+
         <div class="choices" style="justify-content:center"><button class="choice on" data-a="ok" ${full ? '' : 'disabled'}>${S.phase === 'set' ? 'この順で隠す' : '予想を確定'}</button></div></div>`;
     }
     const key = `<p class="sub"><span class="key"><i style="background:#ff4d3d"></i>ヒット＝色も場所も合ってる</span><span class="key"><i style="background:#fff"></i>ブロー＝色だけ合ってる</span></p>`;
@@ -117,7 +117,6 @@ Kit.start({
     '交代で相手のならびを予想する。赤いピン＝色も場所も合ってる（ヒット）、白いピン＝色はあるけど場所がちがう（ブロー）',
     'ピンはどの玉のことかは教えてくれない。数だけを手がかりにしぼりこむ',
     '先に4つともヒットした人の勝ち。先攻が当てても、後攻に同じ回数のチャンスがある（両方当てたら引き分け）',
-    '近くで遊ぶときは1台を交代で。番が変わるたびに画面がかくれる',
   ],
 });
 </script>

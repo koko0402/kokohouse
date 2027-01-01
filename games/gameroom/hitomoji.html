@@ -8,9 +8,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ウツリーグ！">
 <title>ウツリーグ！</title>
-<link rel="stylesheet" href="style.css?v=76">
-<link rel="stylesheet" href="kit.css?v=76">
-<link rel="stylesheet" href="party.css?v=76">
+<link rel="stylesheet" href="style.css?v=77">
+<link rel="stylesheet" href="kit.css?v=77">
+<link rel="stylesheet" href="party.css?v=77">
 <style>
   :root, :root:not([data-theme="light"]) { --felt: #1f3f8f; --felt2: #152c66; --gold: #ffd34d; }
   body { background: radial-gradient(circle at 50% 0%, #3a63c9, #0f1f4a 75%); }
@@ -30,16 +30,16 @@
   .genres { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0; }
   .myturn { text-align: center; font-size: 18px; font-weight: 800; margin: 8px 0; }
 </style>
-<link rel="stylesheet" href="table.css?v=76">
-<script src="table.js?v=76"></script>
+<link rel="stylesheet" href="table.css?v=77">
+<script src="table.js?v=77"></script>
 </head>
 <body>
-<script src="../../js/kh-bridge.js?v=76"></script>
-<script src="../../js/data/odai.js?v=76"></script>
-<script src="online.js?v=76"></script>
-<script src="kit.js?v=76"></script>
-<script src="../../js/names.js?v=76"></script>
-<script src="party.js?v=76"></script>
+<script src="../../js/kh-bridge.js?v=77"></script>
+<script src="../../js/data/odai.js?v=77"></script>
+<script src="online.js?v=77"></script>
+<script src="kit.js?v=77"></script>
+<script src="../../js/names.js?v=77"></script>
+<script src="party.js?v=77"></script>
 <script>
 const N = Names.game('hitomoji');
 document.title = N.title;
@@ -118,9 +118,9 @@ Kit.start({
     if (S.ph === 'genre') {
       const gs = genres(S);
       return `${Party.boxInfo(S, hasAns, '問')}
-        ${mcHere ? (gs.length ? `<p class="say">ジャンルを選んでね</p><div class="genres">${gs.map((g, i) => `<button class="btn" data-a="genre:${i}">${E(g)}</button>`).join('')}<button class="btn on" data-a="genre:-1">おまかせ</button></div>`
+        ${mcHere ? (gs.length ? `<p class="say">ジャンルを選ぶ</p><div class="genres">${gs.map((g, i) => `<button class="btn" data-a="genre:${i}">${E(g)}</button>`).join('')}<button class="btn on" data-a="genre:-1">おまかせ</button></div>`
           : '<div class="pkacts"><button class="btn" data-a="refill">出た問題をもう一度使う</button></div>')
-          : `<p class="say">${E(Kit.name(S.mc))}がジャンルを選んでるよ</p>`}${score}
+          : `<p class="say">${E(Kit.name(S.mc))}がジャンルを選択中</p>`}${score}
         ${Party.boss(me ?? 0) ? '<div class="pkacts"><button class="btn" data-a="lobby">司会と順番を決めなおす</button></div>' : ''}`;
     }
     const q = `<div class="pkq"><small>${S.round}問目　${E(S.g)}</small><b>${E(S.q.t)}</b>${S.q.by ? `<span class="by">${E(S.q.by)} の案</span>` : ''}</div>`;
@@ -134,10 +134,9 @@ Kit.start({
     const line = `<div class="line">${o.map(slot).join('')}</div>`;
     if (S.ph === 'ans') return `${q}${line}
       ${me !== null && o.includes(me) && !S.ans[me] ? `<p class="myturn">あなたは ${o.indexOf(me) + 1} 文字目</p>` : ''}
-      <p class="say">相談しないで、自分の番の1文字だけ書こう</p>
       ${mcHere && S.ans.every(x => !x) ? '<div class="pkacts"><button class="btn" data-a="skip">問題をえらびなおす</button></div>' : ''}${score}`;
     if (S.ph === 'flip') return `${q}${line}
-      ${mcHere ? `<div class="pkacts"><button class="btn on big" data-a="flip">${S.flip + 1}文字目をめくる</button></div>` : '<p class="say">司会がめくるよ</p>'}${score}`;
+      ${mcHere ? `<div class="pkacts"><button class="btn on big" data-a="flip">${S.flip + 1}文字目をめくる</button></div>` : ''}${score}`;
     return `${q}${line}
       <div class="pkres ${S.judge}">${S.judge === 'ok' ? '正解！' : '不正解…'}</div>
       <p class="say">みんなの答え「<b>${E(joined(S)) || '（ぜんぶパス）'}</b>」　正解「<b>${E(S.q.a)}</b>」</p>

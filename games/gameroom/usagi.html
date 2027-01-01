@@ -75,7 +75,7 @@ Kit.start({
       ${S.win !== null ? `<div class="choices" style="justify-content:center"><button class="choice" data-a="__new">もう一回</button></div>` : ''}`;
   },
   status: S => S.win !== null ? `${Kit.who(S.win)}の勝ち${S.why ? `<span class="sub">（${S.why}）</span>` : ''}`
-    : `${Kit.who(S.p)}の番<span class="sub">（${S.p ? 'となりの点へにげる' : '犬をえらんで、前か縦へ'}${S.p === 0 && S.stall ? `・縦だけ${S.stall}回目` : ''}）</span>`,
+    : `${Kit.who(S.p)}の番${S.p === 0 && S.stall ? `<span class="sub">（縦だけ${S.stall}回目）</span>` : ''}`,
   rules: [
     '1人は猟犬3びき、もう1人はうさぎ1ぴき。猟犬が先に動く',
     'どちらも線にそって、となりの空いている点へ1つ動く。猟犬は左へは戻れない（右か縦だけ）',

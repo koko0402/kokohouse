@@ -46,7 +46,7 @@ const Desk = (() => {
         cards: game.querySelector(':scope > details.rules'),
         history: game.querySelector(':scope > [data-section="history"]'),
         tools: wrap.querySelector(':scope > .table-tools:not([hidden])'),
-        rules: wrap.querySelector(':scope > .rules')
+        rules: wrap.querySelector(':scope > .rules:not([style*="display: none"])')
       };
     }
     const buttons = {};
@@ -71,7 +71,7 @@ const Desk = (() => {
         if (panel.open !== (expanded === key)) panel.open = expanded === key;
         if (!panel.id) panel.id = 'desk-' + key;
         panel.classList.add('desk-panel');
-        const label = key === 'tools' && document.documentElement.classList.contains('table-guest') ? 'メンバー' : labels[key];
+        const label = key === 'rules' && document.documentElement.classList.contains('kh-stage') ? labels.cards : key === 'tools' && document.documentElement.classList.contains('table-guest') ? 'メンバー' : labels[key];
         if (button.lastElementChild.textContent !== label) button.lastElementChild.textContent = label;
         button.setAttribute('aria-controls', panel.id);
         button.setAttribute('aria-expanded', String(panel.open));

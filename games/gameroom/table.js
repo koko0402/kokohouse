@@ -18,11 +18,6 @@ window.TableUI = (() => {
     const reset = bar.querySelector('#reset');
     if (reset) reset.textContent = '最初からやり直す';
     tools.append(bar);
-    const rules = wrap.querySelector(':scope > .rules');
-    if (rules && document.documentElement.classList.contains('kh-stage')) {
-      rules.open = false;
-      rules.querySelector('summary').textContent = '詳しいルール';
-    }
     notice = document.createElement('div');
     notice.className = 'table-notice';
     notice.setAttribute('role', 'status');

@@ -264,7 +264,7 @@ const Party = (() => {
       if (!can) return;
       el.innerHTML = `<div class="zone pkform"><h2>罰ゲームを足す</h2>
         <div class="row"><input class="pkin" data-rl maxlength="60" style="flex:1;margin:0"><button class="btn" data-rlmaru>〇〇</button><button class="btn on" data-rladd>足す</button></div>
-        <p class="sub">この部屋だけ。ずっと使うなら案箱へ</p></div>`;
+        <p class="sub">この部屋だけで使う</p></div>`;
       const i = el.querySelector('[data-rl]');
       const add = () => { const v = i.value.trim(); if (!v) { i.focus(); return; } Kit.act({ t: 'rladd', x: v }); i.value = ''; flash(el, '足したよ'); };
       el.querySelector('[data-rladd]').onclick = add;

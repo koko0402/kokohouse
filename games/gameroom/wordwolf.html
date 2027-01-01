@@ -24,12 +24,12 @@
   .news { font-size: 17px; font-weight: 700; text-align: center; margin: 10px 0; }
   .time { display: flex; gap: 6px; justify-content: center; }
 </style>
-<link rel="stylesheet" href="table.css?v=76">
-<script src="table.js?v=76"></script>
+<link rel="stylesheet" href="table.css?v=77">
+<script src="table.js?v=77"></script>
 </head>
 <body>
 <script src="../../js/kh-bridge.js"></script>
-<script src="online.js?v=76"></script>
+<script src="online.js?v=77"></script>
 <script src="kit.js"></script>
 <script>
 const PAIRS = [
@@ -91,12 +91,12 @@ Kit.start({
       return pick && q !== me ? `<button class="person" data-a="v:${q}">${inner}</button>` : `<div class="person${S.phase === 'end' && S.wolves.includes(q) ? ' wolf' : ''}">${inner}</div>`;
     }).join('')}</div>`;
     if (S.phase === 'word') {
-      if (me === null || me === undefined || S.seen[me]) return `<p class="news">みんながお題をたしかめるのを待ってる…</p>${people(false)}`;
-      return `<div class="zone word"><p>あなたのお題は</p><div class="w">${Kit.esc(word(me))}</div><p class="sub">みんなと同じお題とはかぎらない。自分がウルフかどうかは、話しながら考えよう</p><button class="choice on" data-a="ok">おぼえた</button></div>`;
+      if (me === null || me === undefined || S.seen[me]) return `<p class="news">ほかの人の確認待ち</p>${people(false)}`;
+      return `<div class="zone word"><p>あなたのお題は</p><div class="w">${Kit.esc(word(me))}</div><button class="choice on" data-a="ok">おぼえた</button></div>`;
     }
     if (S.phase === 'ready') return `<p class="news">話し合いの時間は？</p><div class="time">${[120, 180, 300].map(t => `<button class="choice${S.talk === t ? ' on' : ''}" data-a="time:${t}">${t / 60}分</button>`).join('')}</div>
       <div class="choices" style="justify-content:center"><button class="choice on" data-a="start">話し合いスタート</button></div>${people(false)}`;
-    if (S.phase === 'talk') return `<p class="news">お題について話そう。ウルフはだれ？</p><div class="clock" data-until="${S.until}"></div>
+    if (S.phase === 'talk') return `<p class="news">話し合い</p><div class="clock" data-until="${S.until}"></div>
       <div class="choices" style="justify-content:center"><button class="choice on" data-a="vote">投票へ</button><button class="choice" data-a="more">1分のばす</button></div>${people(false)}
       ${Online.active && me !== null ? `<p class="sub" style="text-align:center">あなたのお題：<b>${Kit.esc(word(me))}</b></p>` : ''}`;
     if (S.phase === 'vote') {
@@ -104,8 +104,8 @@ Kit.start({
       return `<p class="news">ウルフだと思う人に投票</p>${people(true)}`;
     }
     if (S.phase === 'guess') {
-      if (me !== S.out) return `<p class="news">${Kit.esc(Kit.name(S.out))}が追放された。ウルフだった！<br>いま、村人のお題を当てようとしてる…</p>`;
-      return `<p class="news">ウルフだとばれた。村人のお題は何だった？ 当てたら逆転勝ち！</p><div class="choices" style="justify-content:center">${S.opts.map((w, k) => `<button class="choice big" data-a="g:${k}">${Kit.esc(w)}</button>`).join('')}</div>`;
+      if (me !== S.out) return `<p class="news">${Kit.esc(Kit.name(S.out))}が追放された。ウルフだった！<br>村人のお題を予想中</p>`;
+      return `<p class="news">あなたがウルフ。村人のお題を当てたら逆転勝ち</p><div class="choices" style="justify-content:center">${S.opts.map((w, k) => `<button class="choice big" data-a="g:${k}">${Kit.esc(w)}</button>`).join('')}</div>`;
     }
     return `<p class="news">${S.win === 'wolf' ? '🐺 ウルフの勝ち！' : '🧑 村人の勝ち！'}</p><p class="sub" style="text-align:center">${Kit.esc(S.why)}<br>村人のお題「${Kit.esc(S.pair[0])}」／ウルフのお題「${Kit.esc(S.pair[1])}」</p>${people(false)}
       <div class="choices" style="justify-content:center"><button class="choice on" data-a="__new">次のお題で</button></div>`;

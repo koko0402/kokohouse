@@ -28,12 +28,12 @@
     .grid .pc b, .grid .pc i { font-size: clamp(14px, 4vw, 17px); }
   }
 </style>
-<link rel="stylesheet" href="table.css?v=76">
-<script src="table.js?v=76"></script>
+<link rel="stylesheet" href="table.css?v=77">
+<script src="table.js?v=77"></script>
 </head>
 <body>
 <script src="../../js/kh-bridge.js"></script>
-<script src="online.js?v=76"></script>
+<script src="online.js?v=77"></script>
 <script src="kit.js"></script>
 <script>
 let timer = null, waitingFor = null;
@@ -78,7 +78,7 @@ Kit.start({
       return w.length > 1 ? `${w.map(Kit.who).join('・')}が${top}組で引き分け` : `${Kit.who(w[0])}の勝ち（${top}組）`;
     }
     if (S.open.length === 2) return 'はずれ…';
-    return `${Kit.who(S.p)}の番<span class="sub">（${S.open.length ? 'もう1枚' : '2枚めくる'}）</span>`;
+    return `${Kit.who(S.p)}の番${S.open.length ? '<span class="sub">（もう1枚）</span>' : ''}`;
   },
   rules: [
     '52枚を裏にしてならべる。自分の番に2枚めくる',

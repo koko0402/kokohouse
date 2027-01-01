@@ -48,10 +48,10 @@
 </style>
 </head>
 <body>
-<script src="../../js/kh-bridge.js?v=76"></script>
-<script src="online.js?v=76"></script>
-<script src="kit.js?v=76"></script>
-<script src="../../js/names.js?v=76"></script>
+<script src="../../js/kh-bridge.js?v=77"></script>
+<script src="online.js?v=77"></script>
+<script src="kit.js?v=77"></script>
+<script src="../../js/names.js?v=77"></script>
 <script>
 const N = Names.game('moji');
 document.title = N.title;
@@ -167,7 +167,7 @@ Kit.start({
       if (myTurn && S.drawn === null) b.push(`<button class="btn on" data-a="draw"${dp(me)}>山から引く</button>`);
       if (myTurn && S.drawn !== null) b.push(`<button class="btn hot" data-a="tsumo"${dp(me)}>上がる（ツモ）</button>`);
       mine = `<div class="seat now"><div class="hd">${Kit.who(me)}の手<span class="pt">${S.pts[me]}点</span></div><div class="river">${S.river[me].map(r => kt(r.id, { sm: true, took: r.took })).join('')}</div><div class="hand">${hand}${nw}</div>
-        ${myTurn && S.drawn !== null ? '<p class="sub" style="text-align:center">1枚えらんで捨てる</p>' : ''}<div class="acts">${b.join('')}</div></div>`;
+        <div class="acts">${b.join('')}</div></div>`;
     }
     // ロン（次の人が引く前まで）
     let ron = '';

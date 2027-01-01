@@ -23,7 +23,7 @@
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
-<link rel="stylesheet" href="css/screens.css?v=76">
+<link rel="stylesheet" href="css/screens.css?v=77">
 <link rel="stylesheet" href="css/themes.css">
 </head>
 <body>
@@ -42,7 +42,6 @@
       <label for="roomIdInput">部屋ID（4桁の数字）</label>
       <input type="text" id="roomIdInput" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000">
       <button class="btn btn-primary" data-action="enterRoom">入室する</button>
-      <p class="hint">まだ無い部屋IDを入れると新しく部屋を作れます。<br>その人がホストになります。</p>
       <button class="btn btn-primary" id="khAgainBtn" data-action="khAgain" hidden>もう一度入る</button>
       <div class="theme-pick">
         <span class="theme-pick-label">見た目</span>
@@ -168,7 +167,7 @@
 
         <div id="themeHostInputs">
           <label for="themeInput">お題</label>
-          <input type="text" id="themeInput" maxlength="40" placeholder="例）生き物の大きさ">
+          <input type="text" id="themeInput" maxlength="40">
           <button class="btn btn-mini odai-btn" data-action="drawOdaiHost" data-kh-only hidden>🎁 案箱からひく</button>
           <div class="grid-2">
             <div>
@@ -204,7 +203,7 @@
 
       <div id="proposalForm">
         <label for="proposalInput">あなたのお題案</label>
-        <input type="text" id="proposalInput" maxlength="40" placeholder="例）生き物の大きさ">
+        <input type="text" id="proposalInput" maxlength="40">
         <button class="btn btn-mini odai-btn" data-action="drawOdaiProposal" data-kh-only hidden>🎁 案箱からひく</button>
         <div class="grid-2">
           <div>
@@ -252,7 +251,7 @@
     <div class="panel">
       <div id="answerSection">
         <label for="answerInput">この数字を表す言葉は？</label>
-        <textarea id="answerInput" maxlength="60" placeholder="お題にそって答えを書こう"></textarea>
+        <textarea id="answerInput" maxlength="60" aria-label="答え"></textarea>
         <button class="btn btn-primary" id="answerSubmitBtn" data-action="submitAnswer">送信</button>
       </div>
       <div id="answerWait" hidden>
@@ -374,14 +373,14 @@
 <script src="js/auth.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/avatar.js"></script>
-<script src="js/room.js?v=76"></script>
+<script src="js/room.js?v=77"></script>
 <script src="js/game.js"></script>
 <script src="js/sync.js"></script>
-<script src="js/kh-pre.js?v=76"></script>
+<script src="js/kh-pre.js?v=77"></script>
 <script src="js/main.js"></script>
 <!-- kokohouse の中で遊ぶときの追加（数字をかくす・案箱・アイコン） -->
 <script src="../../js/data/odai.js"></script>
-<script src="../../js/kh-bridge.js?v=76"></script>
-<script src="js/kokohouse.js?v=76"></script>
+<script src="../../js/kh-bridge.js?v=77"></script>
+<script src="js/kokohouse.js?v=77"></script>
 </body>
 </html>

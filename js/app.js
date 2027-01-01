@@ -9,7 +9,7 @@
 
   const GAMES = window.GAMES || [];
   const gameById = (id) => GAMES.find((g) => g.id === id) || null;
-  const MODE = { near: '近く', online: 'オンライン' };
+  const MODE = { near: 'ローカル', online: 'オンライン' };
   /* ---------- 小さな道具 ---------- */
   function toast(msg, kind = 'info') {
     const el = $('#toast');
@@ -199,7 +199,7 @@
         name = 'welcome'; params = {};
       }
       const scr = Screens[name](params);
-      root.innerHTML = `<div class="screen screen-${name}">${scr.html}</div>`;
+      root.innerHTML = `<div class="screen screen-${name}${scr.cls ? ` screen-${scr.cls}` : ''}">${scr.html}</div>`;
       root.scrollTop = 0;
       this.cur = scr;
       if (scr.mount) scr.mount(root.firstElementChild);
@@ -215,7 +215,7 @@
     const g = e.target.closest('[data-go]');
     if (g) {
       if (g.closest('.menu')) g.classList.add('tab-selected');
-      const name = g.dataset.go === 'room' && Room.get().code ? 'roomLobby' : g.dataset.go;
+      const name = ['playMode', 'room'].includes(g.dataset.go) && Room.get().code ? 'roomLobby' : g.dataset.go;
       App.go(name, g.dataset.params ? JSON.parse(g.dataset.params) : {});
     }
   });
@@ -301,11 +301,10 @@
     return {
       html: `${head('アカウントを作る')}
         <section class="panel narrow">
-          ${google ? `<p class="hint ok-line">Google（${esc(google.email)}）でログインしたよ。あとは名前を決めよう。</p>` : ''}
-          <label class="field"><span>なまえ（12文字まで）</span><input class="input" maxlength="12" data-name placeholder="なまえ" autocomplete="nickname"></label>
+          ${google ? `<p class="hint ok-line">Google（${esc(google.email)}）</p>` : ''}
+          <label class="field"><span>なまえ（12文字まで）</span><input class="input" maxlength="12" data-name autocomplete="nickname"></label>
           <details class="optional-icon">
             <summary>アイコンを設定（任意）</summary>
-            <p class="hint">未設定の場合は名前の頭文字を使います。</p>
             <div data-editor></div>
           </details>
           <button class="btn big primary" data-create>アカウントを作る</button>
@@ -348,7 +347,7 @@
         <button class="account-chip" data-go="profile" aria-label="プロフィール"></button>
         <h1 class="note-title"><img src="img/notebook.svg" alt="KOKO HOUSE"></h1>
         <nav class="menu">
-          <button class="btn big note-play" data-go="room">${Art.nav.games}<span data-play-label></span></button>
+          <button class="btn big note-play" data-go="playMode">${Art.nav.games}<span data-play-label></span></button>
           <button class="btn big" data-go="guide">${Art.nav.book}遊び方</button>
           <button class="btn big" data-go="odai">${Art.nav.idea}案箱</button>
           <div class="row note-tools">
@@ -415,7 +414,7 @@
           <h1 class="cy-logo">KOKO<span>HOUSE</span></h1>
           <div class="cy-core" aria-hidden="true">${CY_RING}</div>
           <nav class="cy-menu" aria-label="メニュー">
-            <button class="btn cy-play" data-go="room">${Art.nav.games}<span data-play-label></span></button>
+            <button class="btn cy-play" data-go="playMode">${Art.nav.games}<span data-play-label></span></button>
             <button class="btn" data-go="guide">${Art.nav.book}遊び方</button>
             <button class="btn" data-go="odai">${Art.nav.idea}案箱</button>
             <button class="btn" data-go="settings">${Art.nav.settings}設定</button>
@@ -434,17 +433,12 @@
   };
 
   /* ---------- プレイ ---------- */
+  // はじめに選ぶ。オンラインは部屋を作って1人1台、ローカルは部屋なしで1台を交代で使う
   Screens.playMode = () => ({
-    html: `${head('プレイ', 'どこにいる友達と遊ぶ？')}
-      <div class="choice-grid">
-        <button class="card choice" data-go="gameSelect" data-params='{"mode":"near"}'>
-          <div class="choice-icon near"></div>
-          <h3>近く</h3><p>同じ場所にいる友達と。<br>部屋コードでみんな集まる。</p>
-        </button>
-        <button class="card choice" data-go="gameSelect" data-params='{"mode":"online"}'>
-          <div class="choice-icon online"></div>
-          <h3>オンライン</h3><p>はなれた友達と。<br>部屋を探して参加する。</p>
-        </button>
+    html: `${head('遊ぶ')}
+      <div class="mode-pick">
+        <button class="card" data-go="room">${Art.nav.online}<b>オンライン</b><span>1人1台</span></button>
+        <button class="card" data-go="local">${Art.nav.phone}<b>ローカル</b><span>1台で交代</span></button>
       </div>`,
   });
 
@@ -467,49 +461,17 @@
     (old ? '' : oldFolder(list, attr, on)) + byCat(list.filter((g) => !!g.old === old), card);
   const goAttr = (name, params) => `data-go="${name}" data-params='${esc(JSON.stringify(params))}'`;
 
-  Screens.gameSelect = ({ mode, old = false }) => {
-    const list = GAMES.filter((g) => g.modes.includes(mode));
-    return {
-      html: `${head(old ? OLD : 'ゲームをえらぶ', `${MODE[mode]}で遊べるゲーム`)}
-        ${gameList(list, (g) => `
-            <button class="card game-card" data-go="roomMenu" data-params='${esc(JSON.stringify({ mode, gameId: g.id }))}'>
-              ${gameFace(g)}
-              <div class="gc-text"><h3>${esc(g.title)}</h3><p>${esc(g.summary || '')}</p>
-              <div class="pills"><span class="pill">${players(g)}</span>${statusBadge(g)}</div></div>
-            </button>`, { old, attr: goAttr('gameSelect', { mode, old: true }) }) || '<p class="empty panel">まだゲームがないよ。</p>'}`,
-    };
-  };
-
-  Screens.roomMenu = ({ mode, gameId }) => {
-    const g = gameById(gameId);
-    return {
-      html: `${head(esc(g.title), `${MODE[mode]} ・ ${players(g)}`)}
-        <section class="panel narrow">
-          <div class="game-hero">${gameFace(g, 'lg')}<p>${esc(g.summary || '')}</p></div>
-          ${g.ownRoom && g.path ? `
-          <button class="btn big primary" data-go="play" data-params='${esc(JSON.stringify({ mode, gameId }))}'>あそぶ</button>
-          <p class="hint">${mode === 'near' && g.players[1] === 2 ? '1台のスマホを2人の間に置いて、交代で遊べるよ。' : mode === 'near' && g.roomKind === 'peerN' ? '1台のスマホで交代で遊べるよ。' : '部屋づくりはゲームの中でやるよ。部屋IDを友達に教えてね。'}</p>` : `
-          <button class="btn big primary" data-go="roomCreate" data-params='${esc(JSON.stringify({ mode, gameId }))}'>部屋を作る</button>
-          <button class="btn big" data-go="roomFind" data-params='${esc(JSON.stringify({ mode, gameId }))}'>部屋を探す</button>`}
-          <button class="btn small ghost" data-go="guideDetail" data-params='${esc(JSON.stringify({ gameId }))}'>ルールを見る</button>
-        </section>`,
-    };
-  };
-
   // 自分で部屋を持っているゲームを、そのまま大きく開く
-  // ゲームに「近く / オンライン」を伝える（ito は近くのとき数字をかくす）
+  // mode=near は1台で遊ぶ印。ゲームの中の「オンラインで遊ぶ」を出さない
   const withMode = (path, mode) => mode ? `${path}${path.includes('?') ? '&' : '?'}mode=${encodeURIComponent(mode)}` : path;
   // kokohouse の部屋から入るときの、ゲームのURL（ゲームの部屋にそのまま入るための印をつける）
   function roomSrc(g) {
     const r = Room.get(), host = r.isHost ? 1 : 0;
     const add = (q) => `${g.path}${g.path.includes('?') ? '&' : '?'}${q}`;
-    const mode = `mode=${encodeURIComponent(r.mode)}`;
+    const mode = 'mode=online';
     if (g.roomKind === 'ito') return add(`${mode}&khroom=${Room.gameRoomId('digits4')}&khhost=${host}`);
     if (g.roomKind === 'wau') return add(`${mode}&khroom=${Room.gameRoomId('chars6')}&khhost=${host}`);
-    // 部屋に自分しかいない「近く」は1台で遊ぶ。2人以上いれば、近くでもみんなの画面をつなぐ
-    const single = r.mode === 'near' && r.members.length < 2;
     if (g.roomKind === 'peer2') {
-      if (single) return add(mode);
       const seat = Room.seat(), id = Room.gameRoomId('chars4');
       if (seat === 0) return add(`${mode}&khhost=${id}`);
       if (seat === 1) return add(`${mode}&kh=1&room=${id}`);
@@ -517,7 +479,6 @@
     }
     if (g.roomKind === 'peerN') {
       const max = g.players[1], n = Math.min(r.members.length, max);
-      if (single) return add(mode);
       const seat = Room.seat(), id = Room.gameRoomId('chars4');
       if (seat === 0) return add(`${mode}&khn=${n}&khhost=${id}`);
       if (seat > 0 && seat < max) return add(`${mode}&kh=1&room=${id}`);
@@ -525,6 +486,10 @@
     }
     return add(mode);
   }
+  // ゲームの中に書いてあるルール（サイトのより詳しい）。まだ読みこみ中ならサイトのルールを出す
+  const frameRules = (frame) => {
+    try { return [...frame.contentDocument.querySelectorAll('[data-main-rules] > ul:not(.rulecards) > li')].map((x) => x.textContent); } catch (e) { return []; }
+  };
   Screens.play = ({ gameId, mode, room }) => {
     const g = gameById(gameId);
     const src = room ? roomSrc(g) : withMode(g.path, mode);
@@ -534,7 +499,7 @@
       mount(el) {
         const open = $('[data-rules]', el);
         open.onclick = () => {
-          const body = guideBody(g);
+          const body = guideBody(g, frameRules($('.stage-frame', el)));
           let stop = null;
           sheet = modal(`<div class="sheet-head"><h3>${esc(g.title)}</h3><button class="btn small" data-close>閉じる</button></div>${body.html}`, () => {
             sheet = null;
@@ -780,7 +745,7 @@
   const guideCard = (g) => `
       <button class="card game-card" data-go="guideDetail" data-params='${esc(JSON.stringify({ gameId: g.id }))}'>
         ${gameMark(g)}<div class="gc-text"><h3>${esc(g.title)}</h3>
-        <p>${players(g)}${g.modes.length === 1 ? ` ・ ${MODE[g.modes[0]]}向け` : ''}${g.status === 'open' ? '' : ' ・ 準備中'}</p></div>
+        <p>${players(g)}${g.modes.length === 1 ? ` ・ ${MODE[g.modes[0]]}のみ` : ''}${g.status === 'open' ? '' : ' ・ 準備中'}</p></div>
       </button>`;
   Screens.guide = (p = {}) => {
     if (p.old) return { html: head(OLD) + gameList(GAMES, guideCard, { old: true }) };
@@ -809,10 +774,10 @@
             ${Object.entries(KIND).map(([k, t], i) => `<button type="button" class="chip ${(gameId ? k === 'improve' : i === 0) ? 'on' : ''}" data-v="${k}">${t}</button>`).join('')}</div></div>
           <label class="field" data-game-field ${gameId ? '' : 'hidden'}><span>どのゲーム？</span>
             <select class="input" data-game>${GAMES.map((g) => `<option value="${esc(g.id)}" ${g.id === gameId ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select></label>
-          <label class="field"><span>タイトル</span><input class="input" data-title maxlength="40" placeholder="ひとことで"></label>
-          <label class="field"><span>くわしく</span><textarea class="input" data-text rows="5" maxlength="1000" placeholder="元ネタのゲーム名、ルール、こうしたら楽しそう…など自由に"></textarea></label>
+          <label class="field"><span>タイトル</span><input class="input" data-title maxlength="40"></label>
+          <label class="field"><span>くわしく</span><textarea class="input" data-text rows="5" maxlength="1000"></textarea></label>
           <button class="btn primary" data-send>この端末に保存</button>
-          <p class="hint">この端末に残るだけで、作者（koko）にはまだ届きません。</p>
+          <p class="hint">作者（koko）にはまだ届きません。</p>
         </section>
         <section class="panel">
           <h3 class="section-title">保存したフィードバック</h3>
@@ -887,7 +852,7 @@
   };
 
   // ルールと参考動画。説明の画面と、遊んでいる途中に重ねて出す画面の両方で使う
-  function guideBody(g) {
+  function guideBody(g, rules = []) {
     const vids = (g.videos || []).filter((v) => /^https?:\/\//.test(v.url));
     const yts = vids.filter((v) => v.yt);
     return {
@@ -898,7 +863,7 @@
         return () => stops.forEach((f) => f());
       },
       html: `<h3 class="section-title">ルール</h3>
-          <ol class="rules">${(g.rules || []).map((r) => `<li>${esc(r)}</li>`).join('') || '<li>準備中</li>'}</ol>
+          <ol class="rules">${(rules.length ? rules : g.rules || []).map((r) => `<li>${esc(r)}</li>`).join('') || '<li>準備中</li>'}</ol>
           ${vids.length ? '<h3 class="section-title">参考動画</h3>' : ''}
           ${yts.map((v) => `<iframe class="video" src="${esc(ytSrc(v))}" title="${esc(v.title)}" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`).join('')}
           ${vids.length ? `<div class="list">${vids.map((v) => `<a class="list-item clickable" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">▶ <span class="li-main">${esc(v.title || v.url)}</span><span class="li-side">ひらく</span></a>`).join('')}</div>` : ''}`,
@@ -913,13 +878,12 @@
       unmount() { stop(); },
       html: `${head(esc(g.title))}
         <section class="panel">
-          <div class="game-hero">${gameFace(g, 'lg')}<div><p>${esc(g.summary || '')}</p>
-            <div class="pills"><span class="pill">${players(g)}</span>${g.modes.map((m) => `<span class="pill">${MODE[m]}</span>`).join('')}${statusBadge(g)}</div></div></div>
+          <div class="game-hero">${gameFace(g, 'lg')}<div><div class="pills"><span class="pill">${players(g)}</span>${g.modes.length === 1 ? `<span class="pill">${MODE[g.modes[0]]}のみ</span>` : ''}${statusBadge(g)}</div></div></div>
           ${g.origin && g.origin !== g.title ? `<dl class="facts"><dt>元ネタ</dt><dd>${esc(g.origin)}</dd></dl>` : ''}
           ${body.html}
         </section>
         <div class="row wrap">
-          <button class="btn primary" data-go="room">部屋に入って遊ぶ</button>
+          <button class="btn primary" data-go="playMode">遊ぶ</button>
           <button class="btn" data-go="guide" data-params='${esc(JSON.stringify({ tab: 'feedback', gameId }))}'>改善案を書く</button>
         </div>`,
     };
@@ -944,19 +908,19 @@
               <div class="li-sub">フレンド ${me.friends.length}人 ・ ${new Date(me.createdAt).toLocaleDateString('ja-JP')} から</div></div>
           </div>
           <label class="field"><span>なまえ</span><input class="input" data-f="name" maxlength="12" value="${esc(val.name)}"></label>
-          <label class="field"><span>ひとこと</span><input class="input" data-f="comment" maxlength="40" value="${esc(val.comment)}" placeholder="よろしく！"></label>
+          <label class="field"><span>ひとこと</span><input class="input" data-f="comment" maxlength="40" value="${esc(val.comment)}"></label>
           <label class="field"><span>お気に入りのゲーム</span><select class="input" data-f="favorite"><option value="">えらばない</option>
             ${GAMES.map((g) => `<option value="${esc(g.id)}" ${g.id === val.favorite ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select></label>
           <div class="row"><button class="btn" data-go="iconEditor">アイコンを描く</button><button class="btn primary" data-save>保存</button></div>
         </section>
         <section class="panel narrow">
           <h3 class="section-title">アバター</h3>
-          ${me.avatar && me.avatar.image ? `<img class="avatar-img" src="${esc(me.avatar.image)}" alt="アバター">` : '<p class="empty">まだないよ。髪や服などのパーツを重ねて作れる。パーツは自分で描いてもいい。</p>'}
+          ${me.avatar && me.avatar.image ? `<img class="avatar-img" src="${esc(me.avatar.image)}" alt="アバター">` : '<p class="empty">まだない</p>'}
           <div class="row"><button class="btn" data-go="avatarEditor">${me.avatar && me.avatar.image ? 'アバターを変える' : 'アバターを作る'}</button></div>
         </section>
         <section class="panel narrow">
           <h3 class="section-title">じこしょうかい</h3>
-          ${me.card ? `<img class="card-img" src="${esc(me.card)}" alt="じこしょうかい">` : '<p class="empty">まだ書いてないよ。手書きか写真で、自由に書いてみよう！</p>'}
+          ${me.card ? `<img class="card-img" src="${esc(me.card)}" alt="じこしょうかい">` : '<p class="empty">まだない</p>'}
           <div class="row"><button class="btn" data-go="cardEditor">${me.card ? '書きなおす' : 'じこしょうかいを書く'}</button>
             ${me.card ? '<button class="btn" data-card-del>消す</button>' : ''}</div>
         </section>`,
@@ -980,7 +944,7 @@
   };
 
   Screens.iconEditor = () => ({
-    html: `${head('アイコン', '自分で描くか、写真を入れるか')}<section class="panel wide" data-editor></section>`,
+    html: `${head('アイコン')}<section class="panel wide" data-editor></section>`,
     mount(el) {
       const me = Store.me();
       IconEditor.mount($('[data-editor]', el), {
@@ -997,7 +961,7 @@
   });
 
   Screens.avatarEditor = () => ({
-    html: `${head('アバター', 'パーツを重ねて作る。パーツは自分で描いたり、画像から作ったりできる')}<section class="panel wide" data-editor></section>`,
+    html: `${head('アバター')}<section class="panel wide" data-editor></section>`,
     mount(el) {
       const me = Store.me();
       AvatarMaker.mount($('[data-editor]', el), {
@@ -1015,7 +979,7 @@
   });
 
   Screens.cardEditor = () => ({
-    html: `${head('じこしょうかい', '手書きでも写真でもOK')}<section class="panel wide" data-editor></section>`,
+    html: `${head('じこしょうかい')}<section class="panel wide" data-editor></section>`,
     mount(el) {
       const me = Store.me();
       IconEditor.mount($('[data-editor]', el), {
@@ -1043,7 +1007,7 @@
               ${fav ? `<div class="li-sub">お気に入り：${esc(fav.title)}</div>` : ''}</div>
           </div>
           ${a.avatar && a.avatar.image ? `<img class="avatar-img" src="${esc(a.avatar.image)}" alt="アバター">` : ''}
-          ${a.card ? `<img class="card-img" src="${esc(a.card)}" alt="じこしょうかい">` : full ? '<p class="empty">じこしょうかいはまだないみたい。</p>' : ''}`;
+          ${a.card ? `<img class="card-img" src="${esc(a.card)}" alt="じこしょうかい">` : ''}`;
     };
     const cached = Store.account(id);
     return {
@@ -1094,10 +1058,92 @@
   // 表示中の名前だけを検索する。かなと全角英数は区別しない。
   const gameText = text => text.normalize('NFKC').toLowerCase()
     .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)).replace(/[\s!?・]/g, '');
+  const fits = (g, n) => n >= g.players[0] && n <= g.players[1];
+  const previewBody = (g) => `<div class="room-preview">
+              ${gameMark(g)}<h3>${esc(g.title)}</h3><p class="hint">${players(g)}</p></div>
+              <p>${esc(g.summary)}</p>
+              <details><summary>遊び方</summary><ol class="rules">${(g.rules || []).map(rule => `<li>${esc(rule)}</li>`).join('')}</ol></details>`;
+  // 検索・種類・一覧。部屋とローカルの両方で使う。info() の n は部屋の人数（ローカルは0）、game は遊んでいるゲーム
+  const gamePicker = (filters, info, list = GAMES) => {
+    let category = filters.old ? 'old' : filters.category || '';
+    const draw = el => {
+      const { n, game } = info(), q = gameText(filters.text || '');
+      const match = list.filter(g => g.status === 'open' && g.path &&
+        (!filters.fit || fits(g, n)) && (!q || gameText(g.title).includes(q)) &&
+        (!category || (category === 'old' ? g.old : (g.cat || 'board') === category)));
+      const fit = $('[data-fit]', el);
+      fit.hidden = !n;
+      fit.classList.toggle('on', !!filters.fit);
+      fit.setAttribute('aria-pressed', !!filters.fit);
+      fit.textContent = `${filters.fit ? '✓ ' : ''}${n}人で遊べる`;
+      $$('[data-cat]', el).forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === category));
+      const card = x => `
+        <button class="card game-card${game === x.id ? ' on' : ''}" data-pick="${esc(x.id)}">
+          ${gameFace(x)}
+          <div class="gc-text"><h3>${esc(x.title)}</h3>
+          <div class="pills"><span class="pill${!n || fits(x, n) ? '' : ' warn'}">${players(x)}</span></div></div>
+        </button>`;
+      const cards = category && category !== 'old' ? `<div class="game-grid">${match.map(card).join('')}</div>` : byCat(match, card);
+      $('[data-games]', el).innerHTML = match.length ? cards :
+        '<p class="empty">該当するゲームはありません。</p><button class="btn" data-clear>絞り込みを解除</button>';
+    };
+    return {
+      draw,
+      html: `<div class="row room-filters">
+          <input class="input" type="search" placeholder="ゲームを検索" aria-label="ゲーム名で検索" data-search>
+          <button class="chip" data-fit></button>
+        </div>
+        <nav class="game-types" aria-label="ゲームの種類">
+          ${[['','すべて'],['party','トーク'],['board','ボード'],['card','カード'],['dice','サイコロ'],['old',OLD]].map(([key,label]) => `<button data-cat="${key}">${label}</button>`).join('')}
+        </nav>
+        <div data-games></div>`,
+      mount(el) {
+        const search = $('[data-search]', el);
+        search.value = filters.text || '';
+        search.oninput = () => { filters.text = search.value; draw(el); };
+        el.addEventListener('click', (e) => {
+          if (e.target.closest('[data-fit]')) { filters.fit = !filters.fit; draw(el); return; }
+          if (e.target.closest('[data-clear]')) {
+            filters.fit = filters.old = false; filters.category = category = filters.text = search.value = ''; draw(el); return;
+          }
+          const cat = e.target.closest('[data-cat]');
+          if (cat) { filters.category = category = cat.dataset.cat; filters.old = false; draw(el); }
+        });
+      },
+    };
+  };
+
+  // ローカル：部屋を作らずに、この1台で遊ぶ。1人1台いるゲーム（ito など）は出さない
+  Screens.local = (filters = {}) => {
+    const picker = gamePicker(filters, () => ({ n: 0, game: '' }), GAMES.filter(g => g.modes.includes('near')));
+    let preview;
+    return {
+      cls: 'roomLobby', // 部屋のゲーム一覧と同じ見た目
+      html: `${head('ローカル')}${picker.html}`,
+      mount(el) {
+        picker.mount(el);
+        picker.draw(el);
+        el.addEventListener('click', (e) => {
+          const pick = e.target.closest('[data-pick]');
+          if (!pick) return;
+          const g = gameById(pick.dataset.pick);
+          const m = preview = modal(`${previewBody(g)}
+              <div class="row"><button class="btn" data-close>閉じる</button><button class="btn primary" data-start>開始する</button></div>`,
+          () => { preview = null; if (pick.isConnected) pick.focus({ preventScroll: true }); });
+          const close = $('[data-close]', m.el);
+          close.onclick = () => m.close();
+          close.focus({ preventScroll: true });
+          $('[data-start]', m.el).onclick = () => { m.close(); App.go('play', { gameId: g.id, mode: 'near' }); };
+        });
+      },
+      unmount() { if (preview) preview.close(); },
+    };
+  };
+
   Screens.roomLobby = (filters = {}) => {
     let off = null;
-    let category = filters.old ? 'old' : filters.category || '', preview, leaving = false;
-    const fits = (g, n) => n >= g.players[0] && n <= g.players[1];
+    let preview, leaving = false;
+    const picker = gamePicker(filters, () => ({ n: Room.get().members.length, game: Room.get().game }));
     const paint = (el) => {
       const r = Room.get(), meId = Store.me().id;
       if (!r.code) { if (!leaving) App.replace('room'); return; }
@@ -1109,40 +1155,14 @@
         <li class="member${m.key === meId ? ' me' : ''}">${icon(m, 32)}<span class="m-name">${esc(m.name)}<span class="tag">#${esc(m.tag)}${i === 0 ? '<span class="host-label">ホスト</span>' : ''}</span></span></li>`).join('')
         || '<li class="muted">つないでる…</li>';
       $('[data-count]', el).textContent = `${r.members.length}人`;
-      // 近く / オンライン
-      const mode = $('[data-mode]', el);
-      mode.innerHTML = r.isHost
-        ? ['near', 'online'].map((m) => `<button class="chip${r.mode === m ? ' on' : ''}" aria-pressed="${r.mode === m}" data-set-mode="${m}">${MODE[m]}</button>`).join('')
-        : `<span class="muted">${r.mode === 'near' ? 'みんな同じ場所（近く）' : 'はなれてる（オンライン）'}</span>`;
       // いま遊んでいるゲーム
       const now = $('[data-now]', el), g = r.game && gameById(r.game);
       now.hidden = !g;
       if (g) now.innerHTML = `<span><b>${esc(g.title)}</b>　プレイ中</span>
           <button class="btn small primary" data-room-play>参加する</button>
           ${r.isHost ? '<button class="btn small" data-room-end>全員を部屋に戻す</button>' : ''}`;
-      drawGames(el);
-    };
-    const drawGames = el => {
-      const r = Room.get(), n = r.members.length;
-      const q = gameText(filters.text || '');
-      const match = GAMES.filter(g => g.status === 'open' && g.path &&
-        (!filters.fit || fits(g, n)) && (!q || gameText(g.title).includes(q)) &&
-        (!category || (category === 'old' ? g.old : (g.cat || 'board') === category)));
-      const fit = $('[data-fit]', el);
-      fit.classList.toggle('on', !!filters.fit);
-      fit.setAttribute('aria-pressed', !!filters.fit);
-      fit.textContent = `${filters.fit ? '✓ ' : ''}${n}人で遊べる`;
       $('[data-pick-hint]', el).hidden = r.isHost;
-      $$('[data-cat]', el).forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === category));
-      const card = x => `
-        <button class="card game-card${r.game === x.id ? ' on' : ''}" data-pick="${esc(x.id)}">
-          ${gameFace(x)}
-          <div class="gc-text"><h3>${esc(x.title)}</h3>
-          <div class="pills"><span class="pill${fits(x, n) ? '' : ' warn'}">${players(x)}</span>${x.modes.includes(r.mode) ? '' : `<span class="pill warn">${r.mode === 'near' ? 'オンライン向け' : '近く向け'}</span>`}</div></div>
-        </button>`;
-      const cards = category && category !== 'old' ? `<div class="game-grid">${match.map(card).join('')}</div>` : byCat(match, card);
-      $('[data-games]', el).innerHTML = match.length ? cards :
-        '<p class="empty">該当するゲームはありません。</p><button class="btn" data-clear>絞り込みを解除</button>';
+      picker.draw(el);
     };
     return {
       html: `<header class="room-head">
@@ -1155,31 +1175,17 @@
         <section class="room-party">
           <div class="party-top">
             <button class="roster-toggle" data-roster aria-expanded="false" aria-controls="members">メンバー <b data-count></b></button>
-            <div class="chips" data-mode aria-label="遊ぶ場所"></div>
           </div>
           <ul class="members" id="members" data-members hidden></ul>
         </section>
         <div class="room-now panel" data-now hidden></div>
         <p data-pick-hint hidden>ホストがゲームを選びます</p>
-        <div class="row room-filters">
-          <input class="input" type="search" placeholder="ゲームを検索" aria-label="ゲーム名で検索" data-search>
-          <button class="chip" data-fit></button>
-        </div>
-        <nav class="game-types" aria-label="ゲームの種類">
-          ${[['','すべて'],['party','トーク'],['board','ボード'],['card','カード'],['dice','サイコロ'],['old',OLD]].map(([key,label]) => `<button data-cat="${key}">${label}</button>`).join('')}
-        </nav>
-        <div data-games></div>`,
+        ${picker.html}`,
       mount(el) {
-        const search = $('[data-search]',el);
-        search.value = filters.text || '';
-        search.oninput = () => { filters.text = search.value; drawGames(el); };
+        picker.mount(el);
         paint(el);
         off = Room.onChange(() => paint(el));
         el.addEventListener('click', async (e) => {
-          if (e.target.closest('[data-fit]')) { filters.fit = !filters.fit; drawGames(el); return; }
-          if (e.target.closest('[data-clear]')) {
-            filters.fit = filters.old = false; filters.category = category = filters.text = search.value = ''; drawGames(el); return;
-          }
           const roster = e.target.closest('[data-roster]');
           if (roster) {
             const members = $('[data-members]', el);
@@ -1187,20 +1193,10 @@
             roster.setAttribute('aria-expanded', !members.hidden);
             return;
           }
-          const cat = e.target.closest('[data-cat]');
-          if (cat) {
-            filters.category = category = cat.dataset.cat;
-            filters.old = false;
-            drawGames(el);
-            return;
-          }
           const pick = e.target.closest('[data-pick]');
           if (pick) {
             const g = gameById(pick.dataset.pick), r = Room.get();
-            const m = preview = modal(`<div class="room-preview">
-              ${gameMark(g)}<h3>${esc(g.title)}</h3><p class="hint">${players(g)} ・ ${g.modes.map(k => MODE[k]).join(' / ')}</p></div>
-              <p>${esc(g.summary)}</p>
-              <details><summary>遊び方</summary><ol class="rules">${(g.rules || []).map(rule => `<li>${esc(rule)}</li>`).join('')}</ol></details>
+            const m = preview = modal(`${previewBody(g)}
               <p data-mismatch role="alert" hidden></p>
               <div class="row"><button class="btn" data-close>閉じる</button>${r.isHost ? '<button class="btn primary" data-start>開始する</button>' : ''}</div>`,
             () => { preview = null; pick.focus({preventScroll: true}); });
@@ -1232,8 +1228,6 @@
             };
             return;
           }
-          const m = e.target.closest('[data-set-mode]');
-          if (m) { Room.setMode(m.dataset.setMode); return; }
           if (e.target.closest('[data-room-play]')) { App.go('play', { gameId: Room.get().game, room: true }); return; }
           if (e.target.closest('[data-room-end]')) { Room.setGame(null); return; }
           if (e.target.closest('[data-invite]')) {
@@ -1589,7 +1583,7 @@
     const friends = me.friends.map((id) => Store.account(id)).filter(Boolean);
     if (!friends.length) {
       return {
-        html: `${head('メールを書く')}<section class="panel narrow"><p class="empty">メールはフレンドに送れるよ。<br>まずはフレンドを追加しよう！</p>
+        html: `${head('メールを書く')}<section class="panel narrow"><p class="empty">フレンドがまだいない</p>
           <button class="btn primary" data-go="friends" data-params='{"tab":"search"}'>フレンドを探す</button></section>`,
       };
     }
@@ -1621,7 +1615,7 @@
     const results = (el) => {
       const box = $('[data-results]', el);
       if (!box) return;
-      if (!q.trim()) { clearTimeout(wait); asked = failed = ''; found = null; box.innerHTML = '<p class="hint">例　あお、あお#1234</p>'; return; }
+      if (!q.trim()) { clearTimeout(wait); asked = failed = ''; found = null; box.innerHTML = ''; return; }
       if (asked !== q) {
         failed = '';
         const mine = asked = q;
@@ -1667,7 +1661,7 @@
       }
       const fr = me.friends.map((id) => Store.account(id)).filter(Boolean);
       box.innerHTML = `<div class="list">${fr.map((a) => row(a, `<button class="btn small" data-remove="${esc(a.id)}">はずす</button>`)).join('')
-        || '<p class="empty">「さがす」からフレンドを追加できます。</p>'}</div>`;
+        || '<p class="empty">まだいない</p>'}</div>`;
     };
     return {
       html: `${head('フレンド')}
@@ -1741,15 +1735,13 @@
       if (cur === 'account') {
         box.innerHTML = `
           <h3 class="section-title">アカウント連携</h3>
-          <p class="hint">つないでおくと、ほかの端末でも「Googleではじめる」でこのアカウントに入れるよ。</p>
           <div class="list">
             <div class="list-item"><span class="g-mark">G</span><span class="li-main">Google${me.google ? `<br><span class="muted small">${esc(me.google.email)}</span>` : ''}</span>
               ${me.google || (me.cloud && me.cloud.linked) ? '<button class="btn small" data-gunlink>はずす</button>' : `<button class="btn small" data-glink ${Auth.ready ? '' : 'disabled'}>${Auth.ready ? 'つなぐ' : '準備中'}</button>`}</div>
-            ${['Discord', 'LINE', 'Apple'].map((n) => `<div class="list-item"><span class="li-main">${n}</span><button class="btn small" disabled>準備中</button></div>`).join('')}
           </div>
           ${Auth.ready || me.google ? '' : `<p class="hint">Google：${esc(Auth.why())}</p>`}
           <h3 class="section-title">ほかの端末でも使う</h3>
-          <p class="hint">コードを出して、ほかの端末の「引きつぎコードで入る」に入れる。10分以内、1回だけ使える。</p>
+          <p class="hint">10分以内に1回だけ使える</p>
           <button class="btn" data-mkcode ${Auth.ready ? '' : 'disabled'}>引きつぎコードを出す</button>
           <p class="my-id" data-codeout hidden></p>
           <h3 class="section-title">この端末のアカウント</h3>
@@ -1759,9 +1751,8 @@
       }
       box.innerHTML = `
         <h3 class="section-title">データ</h3>
-        <p class="hint">名前・アイコン・じこしょうかい・フレンド・案箱はネットに保存。背景と音はこの端末だけ。</p>
-        <p class="hint">${{ ok: `ネットに保存ずみ（${new Date(Cloud.savedAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}）`, gone: 'このアカウントは、ほかの端末で消されているよ', offline: 'ネットにつながっていない。つながったら送る', wait: '保存しているところ', off: esc(Auth.why()) }[Cloud.state]}</p>
-        <p class="hint">バックアップにはアカウントの鍵も入っているので、人にわたさないでね。</p>
+        ${Cloud.state === 'ok' ? '' : `<p class="hint">${{ gone: 'このアカウントは、ほかの端末で消されているよ', offline: 'ネットにつながっていない。つながったら送る', wait: '保存しているところ', off: esc(Auth.why()) }[Cloud.state]}</p>`}
+        <p class="hint">バックアップにはアカウントの鍵も入っている。人にわたさないでね</p>
         <button class="btn" data-export>バックアップを保存</button>
         <label class="btn">バックアップから読みこむ<input type="file" accept="application/json,.json" hidden data-import></label>
         <button class="btn danger" data-reset>この端末の kokohouse データをぜんぶ消す</button>`;

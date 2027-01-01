@@ -30,12 +30,12 @@
   .news { font-size: 17px; font-weight: 700; text-align: center; margin: 10px 0; }
   .mix { font-size: 13px; color: var(--sub); }
 </style>
-<link rel="stylesheet" href="table.css?v=76">
-<script src="table.js?v=76"></script>
+<link rel="stylesheet" href="table.css?v=77">
+<script src="table.js?v=77"></script>
 </head>
 <body>
 <script src="../../js/kh-bridge.js"></script>
-<script src="online.js?v=76"></script>
+<script src="online.js?v=77"></script>
 <script src="kit.js"></script>
 <script>
 const R = {
@@ -144,7 +144,7 @@ Kit.start({
     const mine = me !== null && me !== undefined ? me : null;
     const memo = mine !== null && S.memo[mine].length ? `<div class="memo">${S.memo[mine].map(Kit.esc).join('<br>')}</div>` : '';
     if (S.phase === 'role') {
-      if (mine === null || S.seen[mine]) return `<p class="news">みんなが役職をたしかめるのを待ってる…</p>${people(null)}`;
+      if (mine === null || S.seen[mine]) return `<p class="news">ほかの人の確認待ち</p>${people(null)}`;
       const r = R[S.role[mine]];
       return `<div class="zone role"><div class="big">${r[1]}</div><b>あなたは ${r[0]}</b><p>${r[2]}</p>${memo}<button class="choice on" data-a="ok">おぼえた</button></div>
         <p class="mix">この村：${MIX[S.n].map(k => R[k][0]).join('・')}</p>`;
@@ -177,7 +177,6 @@ Kit.start({
     '夜：人狼は1人おそう。占い師は1人占う。騎士は1人まもる。ほかの人も「おやすみ」を押す（だれが役職持ちかばれないように）',
     '人狼をぜんぶ処刑したら村人の勝ち。人狼の数が残りの人間と同じになったら人狼の勝ち',
     '1日目の朝は、占い師に「人間」の人が1人知らされる（お告げ）。人狼は仲間がわかる',
-    '近くで遊ぶときは1台を回して、役職の確認・投票・夜の行動を1人ずつ。オンラインならそれぞれのスマホで',
   ],
 });
 // 話し合いの残り時間

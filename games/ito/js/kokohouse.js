@@ -8,7 +8,7 @@
 
 /* ---------- 数字をかくす ----------
    ON のあいだ、自分の数字は ●● になる。数字のところを押しているあいだだけ見える。
-   一度えらんだら端末に残す。まだえらんでいなければ、kokohouse の「近く」から来たときだけ ON。 */
+   一度えらんだら端末に残す。まだえらんでいなければ、kokohouse の部屋から来たときは ON。 */
 const HIDE_KEY = 'ito-hide-number';
 const secrets = {};
 
@@ -17,7 +17,7 @@ function hideNumber() {
     const v = localStorage.getItem(HIDE_KEY);
     if (v !== null) return v === '1';
   } catch (e) { /* 読めなくても遊べる */ }
-  return new URLSearchParams(location.search).get('mode') === 'near';
+  return new URLSearchParams(location.search).has('khroom');
 }
 
 /** sync.js から呼ぶ。数字は覚えておいて、かくすかどうかはここで決める */
@@ -44,7 +44,7 @@ function paintSecrets() {
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
   document.querySelectorAll('[data-secret-note]').forEach(n => {
-    n.textContent = on ? '押しているあいだだけ見えるよ' : '他の人には見せないでね';
+    n.textContent = on ? '押しているあいだ見える' : '';
   });
 }
 

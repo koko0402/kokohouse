@@ -17,6 +17,9 @@ const Online = (() => {
   const api = { active: false, me: null, people: [null, null] };
   // kokohouse の部屋から来たとき。コードは自動で決まるので、画面には出さない
   const fromRoom = ['khhost', 'kh', 'khwatch'].some(k => new URLSearchParams(location.search).has(k));
+  // kokohouse の「ローカル」から来たとき。1台で遊ぶので、つなぐための欄は出さない
+  const framed = document.documentElement.classList.contains('kh-stage');
+  const solo = framed && !fromRoom && new URLSearchParams(location.search).get('mode') === 'near';
   const max = () => cfg.max || 2;
   // いま座れる人数。始まったあとに席をふやさないゲームは、cfg.seats でその数を返す
   const limit = () => (cfg.seats ? cfg.seats() : max());
@@ -253,6 +256,7 @@ const Online = (() => {
     const link = code ? `${location.origin}${location.pathname}?room=${code}` : '';
     box.dataset.link = link;
     window.TableUI?.connection(box, api.active, api.me === 0, watching, opened, normal);
+    if (solo) { box.style.display = 'none'; return; }
     if (!opened) {
       box.style.borderStyle = 'none'; box.style.padding = '0';
       box.innerHTML = `<button class="btn" data-o="open" style="font-size:14px;padding:4px 14px">友達とオンラインで遊ぶ</button>`;
@@ -280,7 +284,7 @@ const Online = (() => {
     } else h = '';
     box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
       <b>オンライン</b>${h}</div>
-      <div class="note" style="margin-top:4px">${status || '部屋を作るか、招待された4文字のコードを入力してください。'}</div>`;
+      <div class="note" style="margin-top:4px">${status}</div>`;
   }
 
   api.init = c => {
@@ -292,6 +296,17 @@ const Online = (() => {
     // kokohouse の中では、上の「← 部屋」でもどる。ゲームの中のリンクは部屋ごと閉じてしまうので出さない
     if (window.parent !== window) { const out = top.querySelector('a[target="_top"]'); if (out) out.style.visibility = 'hidden'; }
     window.TableUI?.mount(box);
+    // ルールは kokohouse の「ルール」ボタンが出すので、ゲームの中では畳まずに消す。札の一覧が入っているものは、それだけ残す
+    const rules = document.querySelector('.wrap > details.rules, details.rules');
+    if (rules) {
+      rules.dataset.mainRules = '';
+      if (framed) {
+        if (rules.querySelector('.rulecards')) {
+          rules.querySelector('summary').textContent = '札の一覧';
+          rules.querySelector('ul:not(.rulecards)').style.display = 'none';
+        } else rules.style.display = 'none';
+      }
+    }
     box.addEventListener('click', e => {
       const a = e.target.closest('[data-o]')?.dataset.o;
       if (a === 'open') { opened = true; refresh(); }

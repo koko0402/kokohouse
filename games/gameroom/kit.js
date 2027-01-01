@@ -134,7 +134,7 @@ const Kit = (() => {
   let cur;
   function curtain(p) {
     cur.hidden = false;
-    cur.innerHTML = `<div>${K.face(p, 56)}</div><b>${K.esc(K.name(p))}の番</b><p>ほかの人に画面が見えないようにしてね</p><button class="btn" data-peek="${p}">見る</button>`;
+    cur.innerHTML = `<div>${K.face(p, 56)}</div><b>${K.esc(K.name(p))}の番</b><p>ほかの人に画面を見せない</p><button class="btn" data-peek="${p}">見る</button>`;
   }
   function hideCurtain() { if (cur) cur.hidden = true; }
 

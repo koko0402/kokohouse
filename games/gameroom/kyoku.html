@@ -8,9 +8,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="曲あて">
 <title>曲あて</title>
-<link rel="stylesheet" href="style.css?v=76">
-<link rel="stylesheet" href="kit.css?v=76">
-<link rel="stylesheet" href="party.css?v=76">
+<link rel="stylesheet" href="style.css?v=77">
+<link rel="stylesheet" href="kit.css?v=77">
+<link rel="stylesheet" href="party.css?v=77">
 <style>
   :root, :root:not([data-theme="light"]) { --felt: #1f4f5f; --felt2: #153842; --gold: #ffd166; }
   body { background: radial-gradient(circle at 50% 0%, #2f7a8f, #0f2830 75%); }
@@ -45,11 +45,11 @@
 </style>
 </head>
 <body>
-<script src="../../js/kh-bridge.js?v=76"></script>
-<script src="online.js?v=76"></script>
-<script src="kit.js?v=76"></script>
-<script src="../../js/names.js?v=76"></script>
-<script src="party.js?v=76"></script>
+<script src="../../js/kh-bridge.js?v=77"></script>
+<script src="online.js?v=77"></script>
+<script src="kit.js?v=77"></script>
+<script src="../../js/names.js?v=77"></script>
+<script src="party.js?v=77"></script>
 <script>
 const N = Names.game('kyoku');
 document.title = N.title;
@@ -118,7 +118,7 @@ Kit.start({
       return Party.lobby(S, { role: S.mode === 0 ? '出題者' : '最初の出題者', canAns: false, info });
     }
     const qmName = E(Kit.name(S.qm));
-    if (S.ph === 'pick') return `<p class="say">${qmName}が曲をえらんでるよ</p>${score}${bossBtn(me)}`;
+    if (S.ph === 'pick') return `<p class="say">${qmName}が曲を選択中</p>${score}${bossBtn(me)}`;
     const lyr = `<div class="lyr"><small>${S.round}曲目　出題者 ${qmName}</small>${S.hints.map((t, i) => `<p class="${i === S.hints.length - 1 ? 'new' : ''}">${E(t)}</p>`).join('')}
       ${S.ph === 'play' && S.left ? `<span class="more">あと${S.left}行</span>` : ''}</div>`;
     if (S.ph === 'result') {

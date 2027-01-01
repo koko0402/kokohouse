@@ -140,6 +140,7 @@ body .stage:has(> .stage-frame:is([src*="/xeno.html"],[src*="/koibumi.html"],[sr
   padding: 3px 8px;
   & b { font: 700 16px system-ui,sans-serif; color: inherit; }
   & .btn.small {
+    --fill: transparent; --edge: transparent;
     border: 0; box-shadow: none; background: transparent; color: inherit;
     font: 500 14px system-ui,sans-serif; padding-inline: 6px; min-height: 44px;
   }

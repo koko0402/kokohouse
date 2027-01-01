@@ -68,7 +68,7 @@ Kit.start({
     return `<div class="seats">${seats}</div><div class="ring">${ring}${center}</div>${end}${hand}<ul class="klog">${S.log.slice(-3).map(t => `<li>${Kit.esc(t)}</li>`).join('')}</ul>`;
   },
   status: S => {
-    if (!S.over) return `${Kit.who(S.p)}の番<span class="sub">（まわりから1枚めくる）</span>`;
+    if (!S.over) return `${Kit.who(S.p)}の番`;
     const low = Math.min(...S.hand.map(h => h.length)), w = Kit.range(S.n).filter(p => S.hand[p].length === low);
     return `${w.map(Kit.who).join('・')}の勝ち（${low}枚）`;
   },

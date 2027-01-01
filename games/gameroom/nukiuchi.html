@@ -8,9 +8,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="抜き打ちテスト">
 <title>抜き打ちテスト</title>
-<link rel="stylesheet" href="style.css?v=76">
-<link rel="stylesheet" href="kit.css?v=76">
-<link rel="stylesheet" href="party.css?v=76">
+<link rel="stylesheet" href="style.css?v=77">
+<link rel="stylesheet" href="kit.css?v=77">
+<link rel="stylesheet" href="party.css?v=77">
 <style>
   :root, :root:not([data-theme="light"]) { --felt: #2f4a3f; --felt2: #20352c; --gold: #f2d16b; }
   body { background: #24382f; background-image: radial-gradient(circle at 50% 0%, rgba(255,255,255,.08), transparent 60%); }
@@ -49,12 +49,12 @@
 </style>
 </head>
 <body>
-<script src="../../js/kh-bridge.js?v=76"></script>
-<script src="../../js/data/odai.js?v=76"></script>
-<script src="online.js?v=76"></script>
-<script src="kit.js?v=76"></script>
-<script src="../../js/names.js?v=76"></script>
-<script src="party.js?v=76"></script>
+<script src="../../js/kh-bridge.js?v=77"></script>
+<script src="../../js/data/odai.js?v=77"></script>
+<script src="online.js?v=77"></script>
+<script src="kit.js?v=77"></script>
+<script src="../../js/names.js?v=77"></script>
+<script src="party.js?v=77"></script>
 <script>
 const N = Names.game('nukiuchi');
 document.title = N.title;
@@ -126,12 +126,11 @@ Kit.start({
       return Party.lobby(S, { role: '先生', canAns: false, need, info: `${Party.boxInfo(S, null, '問')}` });
     }
     const mcHere = Party.isMc(S, me ?? S.mc);
-    if (S.ph === 'make') return `${mcHere ? '<p class="say">下のらんでテストを作ってね</p>' : `<p class="say">${E(Kit.name(S.mc))}先生がテストを作ってるよ…</p>`}${teacher}
+    if (S.ph === 'make') return `${mcHere ? '' : `<p class="say">${E(Kit.name(S.mc))}先生がテストを作成中</p>`}${teacher}
       ${Party.boss(me ?? 0) ? '<div class="pkacts"><button class="btn" data-a="lobby">先生を決めなおす</button></div>' : ''}`;
     const T = S.test;
     const head = `<div class="pkq"><small>${S.round}回目のテスト</small><b>${E(T.sub || 'テスト')}</b><span class="by">${T.qs.length}問</span></div>`;
     if (S.ph === 'test') return `${head}
-      ${me !== null && kids(S).includes(me) && !S.ans[me] ? '<p class="say">下の答案用紙に書いてね</p>' : ''}
       ${Party.chips(S, p => !!S.ans[p], kids(S))}${teacher}`;
     if (S.ph === 'grade') {
       const q = T.qs[S.gq], cur = S.pts;
@@ -142,7 +141,7 @@ Kit.start({
             ${mcHere ? `<div class="mk">${PTS.map(n => `<button class="${v === n ? 'on' : ''}" data-a="pt:${p}:${n}">${n}</button>`).join('')}</div>` : `<span class="mark">${v === undefined ? '' : v}</span>`}</div>`; }).join('')}
         </div>
         ${Party.reacts(S)}
-        ${mcHere ? `<div class="pkacts">${S.gq ? '<button class="btn" data-a="gback">前の問題</button>' : ''}<button class="btn on big" data-a="gnext">${S.gq + 1 < T.qs.length ? 'つぎの問題' : '結果発表'}</button></div>` : '<p class="say">先生が丸つけしてるよ</p>'}${teacher}`;
+        ${mcHere ? `<div class="pkacts">${S.gq ? '<button class="btn" data-a="gback">前の問題</button>' : ''}<button class="btn on big" data-a="gnext">${S.gq + 1 < T.qs.length ? 'つぎの問題' : '結果発表'}</button></div>` : '<p class="say">先生が丸つけ中</p>'}${teacher}`;
     }
     // 結果発表：下の順位から
     const r = ranked(S), shown = r.slice(0, S.rk), all = S.rk >= r.length;
@@ -150,7 +149,7 @@ Kit.start({
     return `${head}
       <div class="rank">${r.slice().reverse().map(p => { const vis = shown.includes(p); return `<div class="rk${vis && all && tops(S).includes(p) ? ' top' : ''}${vis && lows(S).includes(p) && all && r.length > 1 ? ' last' : ''}${vis ? '' : ' hide'}">
         <span class="pl">${vis ? place(S, p) + '位' : '？'}</span>${vis ? `${Party.face(p, 24)}<b>${E(Kit.name(p))}</b>` : ''}<span class="sc">${vis ? score(S, p) + '<span class="sm"> / ' + full + '点</span>' : ''}</span></div>`; }).join('')}</div>
-      ${!all ? (mcHere ? `<div class="pkacts"><button class="btn on big" data-a="rnext">${r.length - S.rk}位を発表</button></div>` : '<p class="say">先生が下の順位から発表するよ</p>')
+      ${!all ? (mcHere ? `<div class="pkacts"><button class="btn on big" data-a="rnext">${r.length - S.rk}位を発表</button></div>` : '')
         : `${r.length > 1 ? `<div class="batsu">ビリは ${lows(S).map(p => E(Kit.name(p))).join('・')}　罰ゲーム${S.batsu ? `<b>${E(S.batsu)}</b>` : S.rl.spin ? '' : `<p class="sub">1位の ${tops(S).map(p => E(Kit.name(p))).join('・')} が決める</p>`}</div>
           ${S.batsu ? '' : Party.rlView(S, { can: Party.boss(me ?? 0) && !Online.active || tops(S).includes(me), note: '1位がまわす' })}` : ''}
           ${mcHere ? '<div class="pkacts"><button class="btn on big" data-a="again">つぎのテストを作る</button></div>' : ''}
@@ -190,9 +189,9 @@ function maker(S) {
     build(el) {
       let qs = [], filter = '';
       el.innerHTML = `<div class="zone pkform"><h2>テストを作る</h2>
-        <input class="pkin" data-sub maxlength="10" placeholder="教科（例：国語）">
+        <input class="pkin" data-sub maxlength="10" placeholder="教科">
         <div data-qs></div>
-        <div class="row"><input class="pkin" data-nq maxlength="80" placeholder="問題を書く" style="flex:2;margin:0"><input class="pkin" data-na maxlength="40" placeholder="模範解答（なくてもいい）" style="flex:1;margin:0"><button class="btn" data-add>足す</button></div>
+        <div class="row"><input class="pkin" data-nq maxlength="80" placeholder="問題" style="flex:2;margin:0"><input class="pkin" data-na maxlength="40" placeholder="模範解答（任意）" style="flex:1;margin:0"><button class="btn" data-add>足す</button></div>
         <details style="margin-top:10px"><summary class="ohead" style="cursor:pointer;font-weight:800">案箱の問題を見る</summary><div class="chipsr" data-ch></div><div class="bank" data-bank></div></details>
         <div class="row" style="margin-top:10px"><button class="btn on" data-start>テストをはじめる</button></div>
 </div>`;
@@ -209,7 +208,7 @@ function maker(S) {
         q$('[data-ch]').innerHTML = subs.length > 1 ? [''].concat(subs).map(s => `<button class="choice${filter === s ? ' on' : ''}" data-f="${E(s)}">${s ? E(s) : 'ぜんぶ'}</button>`).join('') : '';
         const list = items.filter(x => !filter || x.s === filter);
         q$('[data-bank]').innerHTML = list.map(x => { const i = st.box.indexOf(x), on = qs.some(q => q.t === x.t); return `<div class="it"><div>${E(x.t)}<small>${[x.s, x.a && '模範解答：' + x.a, x.by && x.by + ' の案'].filter(Boolean).map(E).join('　')}</small></div>
-          <button class="btn${on ? ' on' : ''}" data-pick="${i}"${on || qs.length >= 10 ? ' disabled' : ''}>${on ? '入れた' : '入れる'}</button></div>`; }).join('') || '<p class="sub">案箱に問題がないよ</p>';
+          <button class="btn${on ? ' on' : ''}" data-pick="${i}"${on || qs.length >= 10 ? ' disabled' : ''}>${on ? '入れた' : '入れる'}</button></div>`; }).join('') || '<p class="sub">案箱に問題がない</p>';
       };
       const add = (t, a) => { if (!t || qs.length >= 10 || qs.some(q => q.t === t)) return; qs.push({ t, a }); paint(); };
       el.addEventListener('click', e => {

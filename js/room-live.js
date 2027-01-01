@@ -12,7 +12,6 @@
  *   Room.create() / Room.join(code) / Room.leave()
  *   Room.get()        … { code, status, members, host, isHost, game, round, mode }
  *   Room.setGame(id)  … ホストだけ。みんなのゲームが変わる（id が null なら部屋にもどす）
- *   Room.setMode(m)   … ホストだけ。'near'（同じ場所） / 'online'
  *   Room.onChange(f)
  *   Room.gameRoomId(kind) … いまのゲーム用の部屋ID（ゲームごとの形に合わせる）
  */
@@ -23,7 +22,7 @@ window.Room = (function () {
   const listeners = new Set();
   let client = null, ch = null;
   let code = null, status = 'off', members = [], joinedAt = 0;
-  let room = { game: null, round: 0, mode: 'near' }; // いまの部屋の様子（ホストが決める）
+  let room = { game: null, round: 0, mode: 'online' }; // いまの部屋の様子（ホストが決める）
   let myIcon = null;
 
   const emit = () => { if (code) writeSave(); listeners.forEach((f) => { try { f(get()); } catch (e) { console.error(e); } }); };
@@ -105,7 +104,7 @@ window.Room = (function () {
     if (!Store.me()) throw new Error('先にアカウントを作ってね');
     if (code === c && ch) return;
     await leave(true);
-    code = c; status = 'connecting'; members = []; room = { game: null, round: 0, mode: 'near' };
+    code = c; status = 'connecting'; members = []; room = { game: null, round: 0, mode: 'online' };
     // 再読みこみでもどってきたときは、最初に入った時刻を使う（ホストがホストのままでいられるように）
     const saved = readSave();
     joinedAt = saved && saved.code === c ? saved.at : Date.now();
@@ -141,12 +140,6 @@ window.Room = (function () {
     room = Object.assign({}, room, { game: gameId || null, round: gameId ? room.round + 1 : room.round });
     publish(); emit();
   }
-  function setMode(mode) {
-    if (!isHost()) return;
-    room = Object.assign({}, room, { mode });
-    publish(); emit();
-  }
-
   /* ---------- ゲームごとの部屋ID ----------
      番号・何回目・ゲームから決めるので、みんな同じIDになる。ゲームを変えるたびに新しい部屋になる。 */
   function hash(s) {
@@ -181,5 +174,5 @@ window.Room = (function () {
     smallIcon(me.icon).then((i) => { myIcon = i; publish(); });
   });
 
-  return { ready, create, join, leave, get, setGame, setMode, gameRoomId, seat, resume, onChange(f) { listeners.add(f); return () => listeners.delete(f); } };
+  return { ready, create, join, leave, get, setGame, gameRoomId, seat, resume, onChange(f) { listeners.add(f); return () => listeners.delete(f); } };
 })();

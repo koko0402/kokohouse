@@ -99,7 +99,7 @@ Kit.start({
       return Kit.card(c, { a: can ? `pile:${k}` : '', cls: can ? 'can' : '' }).replace('data-a=', near && can ? `data-p="${selP}" data-a=` : 'data-a=');
     }).join('');
     const msg = S.win !== null ? `<p class="say" style="text-align:center">${Kit.esc(Kit.name(S.win))}の勝ち！</p><div class="choices" style="justify-content:center"><button class="choice on" data-a="__new">もう一回</button></div>`
-      : S.phase === 'start' ? '<p class="sub" style="text-align:center">2人とも「せーの！」を押したらスタート</p>' : stuck ? '<p class="sub" style="text-align:center">どちらも出せない。「せーの！」で山をめくる</p>' : '';
+      : S.phase === 'start' ? '<p class="sub" style="text-align:center">2人とも「せーの！」で開始</p>' : stuck ? '<p class="sub" style="text-align:center">どちらも出せない。「せーの！」で山をめくる</p>' : '';
     return `${side(top, near)}<div class="piles">${piles}</div>${msg}${side(bottom, false)}`;
   },
   status: S => (S.win !== null ? `${Kit.who(S.win)}の勝ち` : S.phase === 'start' ? 'じゅんび' : 'はやいもの勝ち！'),
@@ -109,7 +109,6 @@ Kit.start({
     '自分の4枚から、まん中のカードと数字が1つちがいのカードを、どちらかの山に重ねる（K と A もつながる）。順番はなし、早い者勝ち',
     '出したら自分の山から1枚おぎなわれる。2人とも出せなくなったら、また「せーの！」',
     '先に全部のカードを出しきった人の勝ち',
-    '近くで遊ぶときは1台を2人のあいだに置く（上の人は画面が逆さまになる）',
   ],
 });
 </script>

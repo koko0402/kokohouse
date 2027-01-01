@@ -98,7 +98,6 @@ window.IconEditor = (function () {
           <div class="ie-row"><div class="ie-label">ほか</div><div class="chips">
             <button type="button" class="chip" data-act="undo">ひとつ戻す</button>
             <button type="button" class="chip" data-act="clear">ぜんぶ消す</button></div></div>
-          ${opt.kind === 'card' ? '<p class="hint">好きなもの・よく遊ぶゲーム・ひとことなど、自由に書いてね。</p>' : ''}
         </div>
       </div>`;
     const cv = el.querySelector('canvas'), ctx = cv.getContext('2d');
@@ -194,7 +193,7 @@ window.IconEditor = (function () {
             <label class="chip">写真をえらぶ<input type="file" accept="image/*" hidden data-file></label>
             <label class="chip">カメラで撮る<input type="file" accept="image/*" capture="user" hidden data-file></label></div></div>
           <div class="ie-row"><div class="ie-label">大きさ</div><input type="range" class="range" min="1" max="4" step="0.01" value="1" data-zoom></div>
-          <p class="hint">写真をドラッグして位置を合わせてね。写真はこの端末の中だけに保存されます。</p>
+          <p class="hint">ドラッグで位置を合わせる</p>
         </div>
       </div>`;
     const cv = el.querySelector('canvas'), ctx = cv.getContext('2d');

@@ -204,7 +204,6 @@ window.AvatarMaker = (function () {
             <button class="btn small ghost" data-av="export">自分のパーツを書き出す</button>
             <label class="btn small ghost">パーツのファイルを読みこむ<input type="file" accept=".json,application/json" hidden data-import></label>
           </div>
-          <p class="hint">パーツは 300×400 の透明な絵。サイトに置くパーツは img/avatar/parts.json に書くと、ここに出るよ。</p>
         </div>
       </div>
       <div class="av-editor" data-editor hidden></div>`;
@@ -310,7 +309,7 @@ window.AvatarMaker = (function () {
         <h3 class="section-title">${photo ? '画像からパーツを作る' : 'パーツを描く'}</h3>
         <div class="av-stack"><canvas class="av-guide" width="${W}" height="${H}"></canvas><canvas class="av-draw" width="${W}" height="${H}"></canvas></div>
         <div class="controls">
-          ${photo ? `<div class="row"><span class="ie-label">大きさ</span><input type="range" class="range" min="0.1" max="3" step="0.01" value="1" data-zoom></div><p class="hint">画像をドラッグして位置を合わせてね。透明な部分がある画像（PNG）だと、重ねやすいよ。</p>` : `
+          ${photo ? `<div class="row"><span class="ie-label">大きさ</span><input type="range" class="range" min="0.1" max="3" step="0.01" value="1" data-zoom></div><p class="hint">ドラッグで位置を合わせる</p>` : `
           <div class="chips"><button type="button" class="chip on" data-tool="pen">ペン</button><button type="button" class="chip" data-tool="eraser">けしゴム</button>
             <button type="button" class="chip" data-tool="undo">ひとつ戻す</button><button type="button" class="chip" data-tool="clear">ぜんぶ消す</button></div>
           <div class="row"><span class="ie-label">太さ</span><input type="range" class="range" min="2" max="40" value="8" data-size></div>
@@ -318,7 +317,7 @@ window.AvatarMaker = (function () {
             <label class="sw sw-custom"><input type="color" value="#4a3a32" data-color></label></div>`}
           <label class="check"><input type="checkbox" checked data-guide> 今のアバターをうすく表示する</label>
           <div class="row"><span class="ie-label">カテゴリ</span><select class="input" data-pcat>${CATS.map((c) => `<option value="${c.id}"${c.id === cat ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
-          <label class="field"><span>パーツの名前</span><input class="input" maxlength="20" data-pname placeholder="例）くせっ毛"></label>
+          <label class="field"><span>パーツの名前</span><input class="input" maxlength="20" data-pname></label>
           <div class="row"><button class="btn primary" data-ed="ok">パーツにする</button><button class="btn" data-ed="cancel">やめる</button></div>
         </div></div>`;
       ed.scrollIntoView({ behavior: 'smooth', block: 'start' });
