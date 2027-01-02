@@ -42,10 +42,13 @@
   .wd,.ic { padding: 4px; min-width: 0; overflow-wrap: anywhere; font-size: clamp(13px,3.8vw,16px); }
   .wd { min-height: 68px; }
   .wd svg { display: block; margin: 3px auto 0; height: 12px; }
-  .ic { text-shadow: 0 1px 2px #0007; }
-  .four { gap: 0; grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .four .ic { font-size: clamp(11px,3vw,14px); padding: 1px; min-height: 42px; }
-  .four .ic:nth-child(-n+2) { transform: rotate(180deg); }
+  .ic { border-radius: 0; }
+  .inits { display: grid; gap: 4px; margin-top: 8px; }
+  .init { display: grid; grid-template-columns: 2fr 3fr; gap: 2px; border-radius: 8px; overflow: hidden; }
+  .init:nth-child(5) { grid-template-columns: 1fr 1fr; }
+  .init:nth-child(6) { grid-template-columns: 1fr 1fr; }
+  .four { gap: 1px; border-radius: 0; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .four .ic { font-size: clamp(11px,3vw,14px); padding: 1px; min-height: 27px; }
   .four .ic:focus-visible { outline: 2px solid white; outline-offset: -3px; }
 </style>
 <link rel="stylesheet" href="play.css?v=78">
@@ -56,10 +59,18 @@
 <script src="kit.js"></script>
 <script src="party.js?v=78"></script>
 <script>
-// 単語カード：基本セットのうち、写真や記事で確かめられた言葉だけ。ほかの言葉は案箱に入れると混ざる。
-const WORDS = ['一生一緒だよ','抱きしめたい','もう十分さ','世界一','求めるのさ','のことで頭がいっぱいさ','暮さないか？','って不思議だね','変かな？','きっと大丈夫','神様がいるなら','こう言わせてくれ','可愛い','天使','消しさってあげるよ','失いたくないんだ','最高','叫んでる','幸せな','メロメロ','胸','ダメですか？','おしとやかな','触れると','あの日見た','女神','ぶち壊して','バージンロード','耐えられないんだ','真っ白なキャンバス','苦しい時','この星','素敵','味噌汁','終わらない','の雫','ってなんだろう？','どきどきする','強がりな','お嫁','希望','は確実に存在する','パートナー','みたいだね','じゃじゃ馬な','ロマンティック','地獄','守るよ','まぶしい','見つめられるだけで','どうにかなってしまいそうだ','幸せにしてみせる','ハッピー','埋めてくれるかい？','きっと','運命','受け取ってほしい','なんちゃって','見てみたい','おじいちゃん','一緒の墓に入ろう','の呪文かけてあげるよ','犬','美しい','中に'];
-// 初期カード：写真で読めた面。4つ書いてある面は、どれか1つを使う
-const INIT = [['僕は'],['君を'],['君は'],['愛してる'],['大切にするよ'],['は','の','が','と'],['僕','僕が','僕に','僕も'],['君','君が','君に','君も'],['僕の','僕と','僕だけの','僕にとって'],['君の','君と','君だけの','君にとって'],['を']];
+// 単語カード：基本セットのうち、写真や動画で確かめられた言葉だけ。ほかの言葉は案箱に入れると混ざる。
+const WORDS = ['一生一緒だよ','抱きしめたい','もう十分さ','世界一','求めるのさ','のことで頭がいっぱいさ','暮さないか？','って不思議だね','変かな？','きっと大丈夫','神様がいるなら','こう言わせてくれ','可愛い','天使','消しさってあげるよ','失いたくないんだ','最高','叫んでる','幸せな','メロメロ','胸','ダメですか？','おしとやかな','触れると','あの日見た','女神','ぶち壊して','バージンロード','耐えられないんだ','真っ白なキャンバス','苦しい時','この星','素敵','味噌汁','終わらない','の雫','ってなんだろう？','どきどきする','強がりな','お嫁','希望','は確実に存在する','パートナー','みたいだね','じゃじゃ馬な','ロマンティック','地獄','守るよ','まぶしい','見つめられるだけで','どうにかなってしまいそうだ','幸せにしてみせる','ハッピー','埋めてくれるかい？','きっと','運命','受け取ってほしい','なんちゃって','見てみたい','おじいちゃん','一緒の墓に入ろう','の呪文かけてあげるよ','犬','美しい','中に','マジ','消すことのできない','ぽっかり空いた','ベイビー','になってあげるよ','みせてあげるよ','奇跡','バラ色','無しでは考えられない','鬼','おばさん','家族','しかない','命よりも大切な','の魔法をかけられたんだ','そう思うだろ？','結ばれる','濡れた','笑いながら','そろそろ','ウエディング','目','なんて気にしなくていいのさ','いてほしい','どんなに辛くても','永久に','太陽','おばあちゃん','なんかより','一瞬で','赤ちゃん','記念日','ゴールイン','これからもずっと','なのさ','になってくれないか？','一緒に','金','のことを想うと','昂ぶる','猫','翼','あったかいだろ？','感じるんだ','キッス','家','離さない','誰よりも','にそっと触れてごらん','のこと教えてくれ','聞いてくれ','伝染病','かもしれない','同じ苗字','になりたいのさ','超','鬼のように','隣に','心から','この感情','作ってくれないか？','我慢できないんだ','絶対に','夢中さ','フォーリンラブ','未来'];
+// 初期カード：両面の6枚。[表, 裏]。4つ書いてある面は、どれか1つを使う。1枚は1つの文に1回だけ
+const INIT = [
+  [['僕を'], ['僕だけの', '僕の', '僕と', '僕にとって']],
+  [['僕は'], ['僕が', '僕', '僕も', '僕に']],
+  [['君は'], ['君が', '君', '君も', '君に']],
+  [['君を'], ['君だけの', '君の', '君と', '君にとって']],
+  [['大切にするよ'], ['愛してる']],
+  [['は', 'の', 'が', 'と'], ['を', 'に', 'より', 'だけの']],
+];
+const face = x => INIT[x.s] && INIT[x.s][x.f] && INIT[x.s][x.f][x.q];
 const SEC = 10;
 Party.use('propose');
 const COLS = ['#c8332f', '#2f64b5', '#4f9a3a', '#e07a24', '#7a3f9d', '#d9a21b'];
@@ -73,18 +84,18 @@ function dealAll(S) {
   }
   S.ph = 'ready'; S.k = 0; S.run = null;
 }
-// 文の1つ = { h: 手札の番号 } か { s: 初期カードの番号, q: どの言葉 }。a, b = 前と後ろをかくす字数（カードを重ねて短くする）
-const textOf = (S, p, x) => { const t = x.h !== undefined ? S.hand[p][x.h] : INIT[x.s][x.q]; return Array.from(t).slice(x.a || 0, Array.from(t).length - (x.b || 0)).join(''); };
+// 文の1つ = { h: 手札の番号 } か { s: 初期カードの番号, f: 表0か裏1, q: どの言葉 }。a, b = 前と後ろをかくす字数（カードを重ねて短くする）
+const textOf = (S, p, x) => { const t = x.h !== undefined ? S.hand[p][x.h] : face(x); return Array.from(t).slice(x.a || 0, Array.from(t).length - (x.b || 0)).join(''); };
 const sentence = (S, p) => S.line[p].map(x => textOf(S, p, x)).join(' ');
 function clean(S, p, L) {
-  if (!Array.isArray(L) || L.length > 17) return null;
+  if (!Array.isArray(L) || L.length > 12) return null;
   const seen = new Set(), out = [];
   for (const x of L) {
-    const hand = x && Number.isInteger(x.h), src = hand ? S.hand[p][x.h] : x && INIT[x.s] && INIT[x.s][x.q], key = hand ? `h${x.h}` : `s${x && x.s}`;
+    const hand = x && Number.isInteger(x.h), src = hand ? S.hand[p][x.h] : x && face(x), key = hand ? `h${x.h}` : `s${x && x.s}`;
     if (!src || seen.has(key)) return null;
     seen.add(key);
     const len = Array.from(src).length, a = Math.max(0, Math.min(len - 1, x.a | 0)), b = Math.max(0, Math.min(len - 1 - a, x.b | 0));
-    out.push(hand ? { h: x.h, a, b } : { s: x.s, q: x.q, a, b });
+    out.push(hand ? { h: x.h, a, b } : { s: x.s, f: x.f, q: x.q, a, b });
   }
   return out;
 }
@@ -132,8 +143,8 @@ Kit.start({
       return `<div class="clock" data-clock>${clock}</div>
         <div class="line">${mk.L.map((x, i) => `<button data-mk="sel:${i}"${mk.sel === i ? ' class="on"' : ''}>${Kit.esc(textOf(S, who, x))}</button>`).join('')}</div>
         <div class="choices"><button class="choice" data-mk="a"${mk.sel === null ? ' disabled' : ''}>前を1字かくす</button><button class="choice" data-mk="b"${mk.sel === null ? ' disabled' : ''}>後ろを1字かくす</button><button class="choice" data-mk="x"${mk.L.length ? '' : ' disabled'}>${mk.sel === null ? '最後を外す' : '外す'}</button></div>
-        <div class="wds">${S.hand[who].map((t, i) => `<button class="wd" data-mk="h:${i}"${used.has(`h${i}`) ? ' disabled' : ''}>${Kit.esc(t)}<svg aria-hidden="true" viewBox="0 0 48 16"><path fill="#cf3857" d="M24 15L17 8C12 2 20 -2 24 4C28 -2 36 2 31 8Z"/><path d="M3 12L44 4L39 2M44 4L40 8M3 9L8 11L5 15" fill="none" stroke="#872642" stroke-width="1.6"/></svg></button>`).join('')}</div>
-        <div class="wds" style="margin-top:8px">${INIT.map((f, s) => { const b = (t, q) => `<button class="ic" style="background:${COLS[who]}" data-mk="s:${s}:${q}"${used.has(`s${s}`) ? ' disabled' : ''}>${t}</button>`; return f.length > 1 ? `<div class="four">${f.map(b).join('')}</div>` : b(f[0], 0); }).join('')}</div>`;
+        <div class="wds">${S.hand[who].map((t, i) => `<button class="wd" data-mk="h:${i}"${used.has(`h${i}`) ? ' disabled' : ''}>${Kit.esc(t)}<svg aria-hidden="true" viewBox="0 0 90 20"><path d="M10 12H84M10 12L4 8M10 12L4 16M14 12L8 8M14 12L8 16M84 12L78 9M84 12L78 15" fill="none" stroke="#111" stroke-width="1.6"/><path fill="#111" d="M46 18L39 11C34 5 42 2 46 7C50 2 58 5 53 11Z"/><path d="M56 4L59 1M58 7L62 5" stroke="#111" stroke-width="1.3"/></svg></button>`).join('')}</div>
+        <div class="inits">${INIT.map((c, s) => `<div class="init">${c.map((f, k) => { const b = (t, q) => `<button class="ic" style="background:${COLS[who]}" data-mk="s:${s}:${k}:${q}"${used.has(`s${s}`) ? ' disabled' : ''}>${t}</button>`; return f.length > 1 ? `<div class="four">${f.map(b).join('')}</div>` : b(f[0], 0); }).join('')}</div>`).join('')}</div>`;
     }
     const said = p => `<div class="line">${Kit.esc(sentence(S, p))} 結婚しよう</div>`;
     if (S.ph === 'read') { const p = L[S.k]; return `${rings}<div class="zone"><h2>${Kit.who(p)}</h2>${said(p)}<div class="choices" style="justify-content:center"><button class="choice" data-a="ring"${solo || me === p ? '' : ' disabled'}>指輪を差し出す</button></div></div>`; }
@@ -146,6 +157,9 @@ Kit.start({
     if (S.ph !== 'make' || timers[S.run]) return;
     const id = S.run, t0 = Date.now();
     timers[id] = true;
+    // 10秒しかないので、札が全部見える所まで送る
+    const ck = document.querySelector('[data-clock]');
+    if (ck && document.querySelector('.inits')) ck.scrollIntoView({ block: 'start' });
     const tick = () => {
       const T = Kit.state();
       if (!T || T.run !== id) return;
@@ -161,7 +175,7 @@ Kit.start({
   rules: [
     '指輪を3つと、自分の色の初期カードを持つ。親以外の人に、単語カードを6枚ずつ配る',
     '親が10数えるあいだに、単語カードと初期カードを組み合わせてプロポーズの言葉を作る。全部使わなくてもいい',
-    '初期カードは、1つの文に1回ずつ使える。4つ書いてあるカードは、どれか1つを使う',
+    '初期カードは両面の6枚。1枚につき、表か裏のどちらかを1回だけ使える。4つ書いてある面は、どれか1つを使う',
     'カードを重ねて、言葉を短くしてもいい',
     '親の左どなりから順に読みあげ、最後に「結婚しよう」と言って指輪を差し出す',
     '親は、一番よかった人の指輪を1つ受け取る。そのあと親は左どなりへ',
@@ -174,10 +188,10 @@ document.addEventListener('pointerdown', make);
 function make(e) {
   const b = e.target.closest('[data-mk]'), S = Kit.state();
   if (!b || b.disabled || S.ph !== 'make') return;
-  const [t, v, w] = b.dataset.mk.split(':'), x = mk.L[mk.sel];
+  const [t, v, w, q] = b.dataset.mk.split(':'), x = mk.L[mk.sel];
   if (t === 'sel') { mk.sel = mk.sel === +v ? null : +v; Kit.render(); return; }
   if (t === 'h') { mk.L.push({ h: +v, a: 0, b: 0 }); mk.sel = null; }
-  if (t === 's') { mk.L.push({ s: +v, q: +w, a: 0, b: 0 }); mk.sel = null; }
+  if (t === 's') { mk.L.push({ s: +v, f: +w, q: +q, a: 0, b: 0 }); mk.sel = null; }
   if ((t === 'a' || t === 'b') && x && Array.from(textOf(S, now(S), x)).length > 1) x[t]++;
   if (t === 'x') { mk.L.splice(mk.sel ?? mk.L.length - 1, 1); mk.sel = null; }
   e.preventDefault();

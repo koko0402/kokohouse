@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#2c6e8f">
+<meta name="theme-color" content="#6b4630">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ビードロ">
@@ -11,11 +11,12 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="kit.css">
 <style>
-  :root, :root:not([data-theme="light"]) { --felt: #24566e; --felt2: #183c4e; --gold: #ffe08a; }
+  :root, :root:not([data-theme="light"]) { --felt: #6b4630; --felt2: #4a2f1f; --gold: #ffe08a; }
+  body { background: #71492e; }
   .vd { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin: 10px 0; }
   .vd span { display: inline-flex; align-items: center; gap: 6px; }
   .reach { background: var(--gold); color: #3a2c00; border-radius: 6px; padding: 0 8px; font-weight: 800; }
-  .bd { padding: 7px; border-radius: 16px; border: 3px solid #905931; background: #dba368; }
+  .bd { padding: 2.6%; border-radius: 0; background: #fff conic-gradient(#111 25%, #fff 0 50%, #111 0 75%, #fff 0) 0 0 / 5% 5%; }
 </style>
 <link rel="stylesheet" href="play.css?v=78">
 </head>
@@ -69,7 +70,7 @@ function legal(S) {
   return stop.length ? stop : all;
 }
 
-const COL = [['#7fd0f5', '#1f7fb8'], ['#ff9d9d', '#c0392b'], ['#b6e58a', '#4f8f2a']];
+const COL = [['#ff5a4a', '#a80f12'], ['#ffd84a', '#c98a00'], ['#7fd0f5', '#1f7fb8']];
 let sel = null;
 // 直前の盤と同じ列をたどり、当たった順に各玉の開始時刻をずらす。
 let previousBoard;
@@ -98,7 +99,7 @@ function motion(B, last) {
 }
 Kit.start({
   id: 'vidro', title: 'ビードロ', min: 2, max: 3,
-  names: () => ['青', '赤', '緑'], colors: COL.map(c => c[1]),
+  names: () => ['赤', '金', '青'], colors: COL.map(c => c[1]),
   setup: n => ({ B: Array(N * N).fill(null), left: Array(n).fill(5), p: Kit.rnd(n), ban: null, last: null, win: null, line: null }),
   actor: S => (S.win !== null ? null : S.p),
   move(S, p, a) {
@@ -115,15 +116,15 @@ Kit.start({
     const X = i => (i % N) * 100 + 50, Y = i => Math.floor(i / N) * 100 + 50;
     const frames = motion(S.B, S.last);
     let s = COL.map((c, k) => `<radialGradient id="g${k}" cx=".55" cy=".74" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${c[0]}"/><stop offset=".8" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[0]}"/></radialGradient>`).join('');
-    s += `<linearGradient id="pit" x2=".25" y2="1"><stop stop-color="#89512d"/><stop offset=".52" stop-color="#ce9155"/><stop offset="1" stop-color="#ffe0a8"/></linearGradient>
-      <rect width="500" height="500" fill="#dba368"/><g stroke="#92522d" opacity=".2" fill="none">${Kit.range(85).map(j => `<path d="M0 ${j*6}q130 ${12*Math.sin(j*.4)} 250 0t250 0"/>`).join('')}</g>`;
-    for (let i = 0; i < N * N; i++) s += `<circle cx="${X(i)}" cy="${Y(i)}" r="40" fill="url(#pit)" stroke="#b77a42" stroke-width="1.5"/>`;
+    s += '<rect width="500" height="500" fill="#fdfdfb"/>';
+    for (let i = 0; i < N * N; i++) s += `<path transform="translate(${X(i)} ${Y(i)})" d="M0 -40V40M-40 0H40M-27 -27L27 27M27 -27L-27 27" stroke="#222" stroke-width="2"/>`;
+    for (let k = 0; k <= N; k++) s += `<path d="M${k * 100} 0V500M0 ${k * 100}H500" stroke="#222" stroke-width="2"/>`;
     S.B.forEach((p, i) => {
       if (p === null) return;
       const own = me && p === S.p && L.some(m => m.t === 'hit' && m.v === i);
-      s += `<g${own ? ` data-sel="${i}" style="cursor:pointer"` : ''}><g transform="translate(${X(i)} ${Y(i)})"><g${frames[i] ? ' transform="translate(' + frames[i].from + ')"' : ''}>${frames[i]?.svg || ''}<circle r="35" fill="url(#g${p})" stroke="${COL[p][1]}" stroke-width="2"/><path d="M-24 -11Q-18 -25 -5 -26" stroke="white" stroke-width="6" stroke-linecap="round" opacity=".85" fill="none"/><circle cx="5" cy="-25" r="3" fill="white"/></g></g>${S.line && S.line.includes(i) || sel === i ? `<circle cx="${X(i)}" cy="${Y(i)}" r="40" fill="none" stroke="#fff" stroke-width="5"/>` : ''}</g>`;
+      s += `<g${own ? ` data-sel="${i}" style="cursor:pointer"` : ''}><g transform="translate(${X(i)} ${Y(i)})"><g${frames[i] ? ' transform="translate(' + frames[i].from + ')"' : ''}>${frames[i]?.svg || ''}<ellipse cx="5" cy="9" rx="36" ry="33" fill="#000" opacity=".25"/><circle r="35" fill="url(#g${p})" stroke="${COL[p][1]}" stroke-width="2"/><path d="M-24 -11Q-18 -25 -5 -26" stroke="white" stroke-width="6" stroke-linecap="round" opacity=".85" fill="none"/><circle cx="5" cy="-25" r="3" fill="white"/></g></g>${S.line && S.line.includes(i) || sel === i ? `<circle cx="${X(i)}" cy="${Y(i)}" r="41" fill="none" stroke="#111" stroke-width="5"/>` : ''}</g>`;
     });
-    if (sel === null) L.filter(m => m.t === 'put').forEach(m => { s += `<g data-a="put:${m.v}"><circle cx="${X(m.v)}" cy="${Y(m.v)}" r="46" fill="transparent"/><circle cx="${X(m.v)}" cy="${Y(m.v)}" r="9" fill="${COL[S.p][1]}"/></g>`; });
+    if (sel === null) L.filter(m => m.t === 'put').forEach(m => { s += `<g data-a="put:${m.v}"><circle cx="${X(m.v)}" cy="${Y(m.v)}" r="46" fill="transparent"/><circle cx="${X(m.v)}" cy="${Y(m.v)}" r="12" fill="${COL[S.p][1]}" stroke="#fff" stroke-width="3"/></g>`; });
     else L.filter(m => m.t === 'hit' && m.v === sel).forEach(m => {
       const [dr, dc] = DIRS[m.w], deg = Math.atan2(dr, dc) * 180 / Math.PI;
       s += `<g data-a="hit:${m.v}:${m.w}" transform="translate(${X(sel) + dc * 100},${Y(sel) + dr * 100}) rotate(${deg})"><circle r="46" fill="transparent"/><circle r="27" fill="#2b2b2b" opacity=".82"/><path d="M-12 0H11M2 -10L12 0L2 10" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`;

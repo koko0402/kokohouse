@@ -18,7 +18,7 @@
   .kind { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; }
   .kind svg { width: 34px; height: 34px; }
   .kind small { font-weight: 400; }
-  .bd { padding: 6px; border: 2px solid #5e676e; border-radius: 10px; background: #78828b; }
+  .bd { padding: 6px; border-radius: 4px; background: #c3c7cb; }
   .kind { min-width: 0; }
   .top h1 { overflow-wrap: anywhere; }
 </style>
@@ -58,9 +58,9 @@ function finish(S) {
 
 let kind = null; // この画面で選んでいるコマ
 const piece = (c, r = 40) => {
-  if (c === 'g') return `<circle r="${r}" fill="#596571" stroke="#fff" stroke-width="4"/>
+  if (c === 'g') return `<circle r="${r + 3}" fill="#8b9096"/><circle r="${r + 1}" fill="#fff"/><circle r="${r - 5}" fill="#4d535a"/>
     <circle cx="${r*.68}" r="3.6" fill="#fff"/><g fill="none" stroke="#fff" stroke-width="2.6"><ellipse rx="${r * .68}" ry="${r * .25}"/><ellipse rx="${r * .68}" ry="${r * .25}" transform="rotate(60)"/><ellipse rx="${r * .68}" ry="${r * .25}" transform="rotate(120)"/></g><circle r="${r * .12}" fill="#fff"/>`;
-  return c === 'b' ? `<circle r="${r}" fill="#171c23" stroke="#fff" stroke-width="4"/>` : `<circle r="${r}" fill="#fdfdfb" stroke="#d5d6d8" stroke-width="3"/>`;
+  return c === 'b' ? `<circle r="${r + 3}" fill="#8b9096"/><circle r="${r + 1}" fill="#fff"/><circle r="${r - 5}" fill="#121315"/>` : `<circle r="${r + 3}" fill="#8b9096"/><circle r="${r + 1}" fill="#fff"/><circle r="${r - 5}" fill="none" stroke="#e1e3e5" stroke-width="1.5"/>`;
 };
 Kit.start({
   id: 'schrodinger', title: 'シュレーディンガーに捧ぐリバーシ', min: 2, max: 2,
@@ -93,8 +93,8 @@ Kit.start({
     for (let k = 0; k <= N; k++) s += `<path d="M${k * 100} 0V700M0 ${k * 100}H700" stroke="#fff" stroke-width="2.2"/>`;
     S.B.forEach((x, i) => {
       const g = `transform="translate(${(i % N) * 100 + 50},${Math.floor(i / N) * 100 + 50})"`;
-      if (x) s += `<g ${g}>${piece(show(x))}${i === S.last ? '<circle r="47" fill="none" stroke="var(--gold)" stroke-width="4"/>' : ''}</g>`;
-      else if (tgt.has(i)) s += `<g ${g} data-a="put:${i}:${kind}"><rect x="-50" y="-50" width="100" height="100" fill="transparent"/><circle r="13" fill="var(--gold)"/></g>`;
+      if (x) s += `<g ${g}>${piece(show(x))}${i === S.last ? '<circle r="47" fill="none" stroke="#d98a00" stroke-width="4"/>' : ''}</g>`;
+      else if (tgt.has(i)) s += `<g ${g} data-a="put:${i}:${kind}"><rect x="-50" y="-50" width="100" height="100" fill="transparent"/><circle r="13" fill="#d98a00"/></g>`;
     });
     const n = count(S.B);
     return `<div class="bd"><svg viewBox="-3 -3 706 706">${s}</svg></div>

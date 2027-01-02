@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b1b1d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ヒトスジナワ">
+<title>ヒトスジナワ</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #2a2a2d; --felt2: #1b1b1d; --gold: #fff16a; }
+  body { background: #2a2a2d; }
+  .bd { background: #1b1b1d; padding: 6px; }
+  .bd svg { max-height: 44vh; }
+  .hand { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .hc { all: unset; cursor: pointer; display: block; border-radius: 4px; }
+  .hc svg, .mini svg, .sheet svg { display: block; width: 100%; height: auto; }
+  .hc.on { outline: 3px solid var(--gold); outline-offset: 1px; }
+  .hc:focus-visible { outline: 3px solid #fff; }
+  .hc:disabled { cursor: default; }
+  .hc.no { opacity: .45; }
+  .others { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+  .others > div { display: flex; align-items: center; gap: 4px; font-size: 13px; }
+  .mini { width: 34px; }
+  .acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 46px; margin: 8px 0; }
+  .sheets { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .sheet { all: unset; cursor: pointer; display: block; border-radius: 4px; }
+  .sheet.on { outline: 3px solid var(--gold); }
+  .sheet:focus-visible { outline: 3px solid #fff; }
+  .sheet:disabled { cursor: default; }
+  .info { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 8px 0; font-size: 14px; }
+</style>
+<link rel="stylesheet" href="play.css?v=78">
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+/* ---------- 色と札 ---------- */
+// 色は C=1・M=2・Y=4 の足し算。C+M=紫、M+Y=赤、C+Y=緑。3色まぜた色はない
+const C = 1, M = 2, Y = 4, P = 3, R = 6, G = 5;
+const RGB = { 0: [236, 236, 236], 1: [77, 180, 234], 2: [226, 116, 166], 4: [255, 241, 106], 3: [100, 80, 160], 6: [238, 106, 60], 5: [74, 174, 112] };
+// 札の種類 { k: 'L' ライン | 'S' スケルトン, f: 'st' まっすぐ | 'cv' まがり | 'x' 交差, a, b: 両はしの色, lock: 重ねられない }
+// 向き0のとき、st と x は a が左・b が右。cv は a が左・b が下。辺は 0上 1右 2下 3左
+const TYPES = [], DECK = [];
+const add = (t, n) => { TYPES.push(t); for (let i = 0; i < n; i++) DECK.push(TYPES.length - 1); };
+const PLAIN = [[C, C], [M, M], [Y, Y], [C, M], [C, Y], [M, Y], [G, G], [P, P], [R, R]];
+const LOCK = [[C, P], [C, R], [C, G], [M, R], [M, G], [M, P], [Y, G], [Y, P], [Y, R]];
+// 公式に出ているのは、種類と合計（ライン63枚・スケルトン35枚）だけ。種類ごとの枚数は、合計に合うように割りふった
+PLAIN.forEach(([a, b]) => add({ k: 'L', f: 'st', a, b }, 2));
+LOCK.forEach(([a, b]) => add({ k: 'L', f: 'st', a, b, lock: true }, 1));
+PLAIN.forEach(([a, b]) => add({ k: 'L', f: 'cv', a, b }, 3));
+LOCK.forEach(([a, b]) => add({ k: 'L', f: 'cv', a, b, lock: true }, 1));
+for (const f of ['st', 'cv']) [[C, 0], [M, 0], [Y, 0], [C, Y], [C, M], [M, Y]].forEach(([a, b]) => add({ k: 'S', f, a, b }, 2));
+[[C, C], [M, M], [Y, Y], [C, M], [C, Y]].forEach(([a, b]) => add({ k: 'S', f: 'x', a, b }, 2));
+add({ k: 'S', f: 'x', a: M, b: Y }, 1);
+
+// お題シート（2マス分）。写真で全部の線が読めたものだけ。線 = [[x, 辺], [x, 辺], 途中の色]
+const SHEETS = {
+  1: [{ a: [0, 3], b: [1, 0], c: [C, P, M], d: 's1' }],
+  6: [{ a: [0, 0], b: [1, 2], c: [Y, M, P], d: 's6' }],
+  13: [{ a: [0, 3], b: [1, 1], c: [C, C], d: 's13' }, { a: [0, 0], b: [1, 2], c: [C, M], d: 's13b' }],
+};
+const MISSION = {
+  1: { star: 1, text: '1回以上交差する', ok: S => S.cross > 0 },
+  24: { star: 5, text: '一度も交差をすることなく、ゲームをクリアする', ok: S => S.cross === 0 },
+};
+
+/* ---------- つながりの計算 ---------- */
+// マス = { x, y, sheet: 番号 } | { x, y, c: 札, r: 向き, o: 重ねた札 | null, q: その向き }
+const SD = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+const key = (x, y) => `${x},${y}`;
+const sides = (t, r) => (t.f === 'cv' ? [(3 + r) % 4, (2 + r) % 4] : [(3 + r) % 4, (1 + r) % 4]);
+// 札のマスの線 [{ a: [辺, 色], b: [辺, 色] }]。重ねられないときは null
+function lines(cell) {
+  const t = TYPES[cell.c], [s1, s2] = sides(t, cell.r), col = { [s1]: t.a, [s2]: t.b }, out = [];
+  if (cell.o !== null) {
+    const o = TYPES[cell.o], [q1, q2] = sides(o, cell.q);
+    if (t.lock || o.k !== 'S') return null;
+    if (o.f === 'x') {
+      if (t.f !== 'st' || q1 === s1 || q1 === s2) return null;
+      out.push({ a: [q1, o.a], b: [q2, o.b] });
+    } else {
+      if (o.f !== t.f || col[q1] === undefined || col[q2] === undefined) return null;
+      col[q1] |= o.a; col[q2] |= o.b;
+      if (col[q1] === 7 || col[q2] === 7) return null;
+    }
+  }
+  out.unshift({ a: [s1, col[s1]], b: [s2, col[s2]] });
+  return out;
+}
+// 盤の線を全部。端 = { x, y, s: 辺, c: 色 }
+function segments(cells) {
+  const out = [];
+  let sheet = null;
+  for (const c of Object.values(cells)) {
+    if (c.sheet) { sheet = c.sheet; continue; }
+    for (const l of lines(c)) out.push([{ x: c.x, y: c.y, s: l.a[0], c: l.a[1] }, { x: c.x, y: c.y, s: l.b[0], c: l.b[1] }]);
+  }
+  SHEETS[sheet].forEach(l => out.push([{ x: l.a[0], y: 0, s: l.a[1], c: l.c[0], home: true }, { x: l.b[0], y: 0, s: l.b[1], c: l.c[l.c.length - 1], home: true }]));
+  return out;
+}
+const pk = e => `${e.x},${e.y},${e.s}`;
+const facing = e => `${e.x + SD[e.s][0]},${e.y + SD[e.s][1]},${(e.s + 2) % 4}`;
+function ports(cells) {
+  const segs = segments(cells), at = new Map();
+  segs.forEach((g, i) => g.forEach((e, j) => at.set(pk(e), { e, i, j })));
+  return { segs, at };
+}
+// まだ交差を重ねられる、まっすぐな札か
+const crossable = c => !!c && !c.sheet && c.o === null && TYPES[c.c].f === 'st' && !TYPES[c.c].lock;
+// 盤のようす。bad: 色ちがい・行き止まり・輪が2つ以上、done: 1本の輪になった
+function check(cells) {
+  const { segs, at } = ports(cells), open = [];
+  for (const { e } of at.values()) {
+    const f = at.get(facing(e));
+    if (f) { if (f.e.c !== e.c) return { bad: true }; continue; }
+    const n = cells[key(e.x + SD[e.s][0], e.y + SD[e.s][1])];
+    if (n && !crossable(n)) return { bad: true };
+    open.push(e);
+  }
+  // 閉じた輪をさがす
+  const seen = new Set();
+  let loops = 0;
+  segs.forEach((g, i) => {
+    if (seen.has(i)) return;
+    let cur = i, j = 1;
+    for (;;) {
+      seen.add(cur);
+      const f = at.get(facing(segs[cur][j]));
+      if (!f) return;
+      if (f.i === i) { loops++; return; }
+      if (seen.has(f.i)) return;
+      cur = f.i; j = 1 - f.j;
+    }
+  });
+  if (loops && (open.length || loops > 1)) return { bad: true };
+  return { open, done: loops === 1 && !open.length };
+}
+const uniq = a => [...new Map(a.map(m => [JSON.stringify([m.h, m.o, m.x, m.y, look(m.cell)]), m])).values()];
+const look = c => lines(c).map(l => [l.a, l.b].map(z => z.join()).sort().join('/')).join('|');
+// 手札 H で置ける手。h: ライン札の番号 | -1（盤の札に重ねる）、o: スケルトン札の番号 | -1
+function legal(S, H) {
+  const cells = S.cells, before = check(cells), out = [], { at } = ports(cells);
+  const spots = new Map();
+  before.open.forEach(e => { const x = e.x + SD[e.s][0], y = e.y + SD[e.s][1]; if (!cells[key(x, y)]) spots.set(key(x, y), [x, y]); });
+  const touches = cell => lines(cell).some(l => [l.a, l.b].some(([s]) => at.has(facing({ x: cell.x, y: cell.y, s }))));
+  const tryCell = (h, o, cell) => {
+    if (!lines(cell)) return;
+    const next = Object.assign({}, cells, { [key(cell.x, cell.y)]: cell });
+    if (!check(next).bad) out.push({ h, o, x: cell.x, y: cell.y, cell });
+  };
+  H.forEach((c, h) => {
+    const t = TYPES[c];
+    if (t.k !== 'L') return;
+    for (const [x, y] of spots.values()) for (let r = 0; r < 4; r++) {
+      const base = { x, y, c, r, o: null, q: 0 };
+      if (touches(base)) tryCell(h, -1, base);
+      if (!t.lock) H.forEach((d, o) => {
+        if (TYPES[d].k !== 'S' || (TYPES[d].f !== 'x' && TYPES[d].f !== t.f) || (TYPES[d].f === 'x' && t.f !== 'st')) return;
+        for (let q = 0; q < 4; q++) { const cell = { x, y, c, r, o: d, q }; if (lines(cell) && touches(cell)) tryCell(h, o, cell); }
+      });
+    }
+  });
+  H.forEach((d, o) => {
+    const t = TYPES[d];
+    if (t.k !== 'S') return;
+    for (const c of Object.values(cells)) {
+      if (c.sheet || c.o !== null || TYPES[c.c].lock) continue;
+      for (let q = 0; q < 4; q++) {
+        const cell = Object.assign({}, c, { o: d, q }), L = lines(cell);
+        if (!L) continue;
+        if (t.f === 'x') { if ([L[1].a, L[1].b].some(([s]) => at.has(facing({ x: c.x, y: c.y, s })))) tryCell(-1, o, cell); continue; }
+        // 途切れているはしの色が変わるときだけ
+        const old = lines(c)[0];
+        if ([0, 1].some(i => { const z = ['a', 'b'][i]; return L[0][z][1] !== old[z][1] && !at.has(facing({ x: c.x, y: c.y, s: old[z][0] })); })) tryCell(-1, o, cell);
+      }
+    }
+  });
+  return uniq(out);
+}
+
+/* ---------- 絵 ---------- */
+const cubic = (a, b, c, d) => t => [0, 1].map(i => a[i] * (1 - t) ** 3 + 3 * b[i] * t * (1 - t) ** 2 + 3 * c[i] * t * t * (1 - t) + d[i] * t ** 3);
+const line = (a, b) => t => [0, 1].map(i => a[i] + (b[i] - a[i]) * t);
+// 曲線を、同じ間かくの点にする
+function sample(parts, gap = 5) {
+  const pts = [];
+  parts.forEach((f, k) => { for (let i = k ? 1 : 0; i <= 24; i++) pts.push(f(i / 24)); });
+  const len = [0];
+  for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = len[len.length - 1], n = Math.round(L / gap), out = [];
+  for (let k = 0, i = 1; k <= n; k++) {
+    const s = L * k / n;
+    while (i < len.length - 1 && len[i] < s) i++;
+    const u = (s - len[i - 1]) / (len[i] - len[i - 1] || 1);
+    out.push([0, 1].map(z => pts[i - 1][z] + (pts[i][z] - pts[i - 1][z]) * u));
+  }
+  return out;
+}
+const SHAPE = {
+  st: sample([line([0, 50], [100, 50])]),
+  cv: sample([line([0, 50], [22, 50]), cubic([22, 50], [40, 50], [50, 60], [50, 78]), line([50, 78], [50, 100])]),
+  x: sample([line([0, 50], [16, 50]), cubic([16, 50], [34, 50], [32, 22], [50, 22]), cubic([50, 22], [68, 22], [66, 50], [84, 50]), line([84, 50], [100, 50])]),
+  s1: sample([line([0, 50], [122, 50]), cubic([122, 50], [140, 50], [150, 40], [150, 22]), line([150, 22], [150, 0])]),
+  s6: sample([line([50, 0], [50, 22]), cubic([50, 22], [50, 40], [60, 50], [78, 50]), line([78, 50], [122, 50]), cubic([122, 50], [140, 50], [150, 60], [150, 78]), line([150, 78], [150, 100])]),
+  s13: sample([line([0, 50], [200, 50])]),
+  s13b: sample([line([50, 0], [50, 10]), cubic([50, 10], [50, 55], [150, 45], [150, 90]), line([150, 90], [150, 100])]),
+};
+const mix = (cols, t) => { const k = t * (cols.length - 1), i = Math.min(cols.length - 2, Math.floor(k)), u = k - i; return `rgb(${[0, 1, 2].map(z => Math.round(RGB[cols[i]][z] + (RGB[cols[i + 1]][z] - RGB[cols[i]][z]) * u))})`; };
+function rope(pts, cols, edge) {
+  const n = pts.length - 1, W = 9;
+  let s = edge ? `<polyline points="${pts.map(p => p.map(v => v.toFixed(1)).join()).join(' ')}" fill="none" stroke="#000" stroke-width="${W * 2 + 6}"/>` : '', d = '';
+  const flat = new Set(cols).size === 1;
+  if (flat) s += `<polyline points="${pts.map(p => p.map(v => v.toFixed(1)).join()).join(' ')}" fill="none" stroke="${mix(cols, 0)}" stroke-width="${W * 2}"/>`;
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [pts[i], pts[i + 1]], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, tx = dx / l, ty = dy / l;
+    if (!flat) s += `<path d="M${(a[0] - tx * .4).toFixed(1)} ${(a[1] - ty * .4).toFixed(1)}L${(b[0] + tx * .4).toFixed(1)} ${(b[1] + ty * .4).toFixed(1)}" stroke="${mix(cols, (i + .5) / n)}" stroke-width="${W * 2}"/>`;
+    const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
+    d += `M${(x + ty * W - tx * 2).toFixed(1)} ${(y - tx * W - ty * 2).toFixed(1)}L${(x - ty * W + tx * 2).toFixed(1)} ${(y + tx * W + ty * 2).toFixed(1)}`;
+  }
+  return `${s}<path d="${d}" stroke="#000" stroke-width=".8" opacity=".85"/>`;
+}
+const dot = (x, y, k, deg) => `<g transform="translate(${x} ${y}) rotate(${-deg})"><circle r="4.6" fill="rgb(${RGB[k]})"/><text y="2.5" font-size="7" font-weight="700" text-anchor="middle" fill="#111">${{ 1: 'C', 2: 'M', 4: 'Y' }[k]}</text></g>`;
+// 線のわきに、色のもとになる C・M・Y を出す。e: どの辺か（向き0のとき）
+const marks = (c, e, deg, off = 17) => [C, M, Y].filter(k => c & k).map((k, i) => e === 3 ? dot(10 + i * 11, 50 + off, k, deg) : e === 1 ? dot(90 - i * 11, 50 + off, k, deg) : dot(50 + off, 90 - i * 11, k, deg)).join('');
+const cap = (t, x, y, rot = 0, a = 'start') => `<text transform="translate(${x} ${y}) rotate(${rot})" font-size="6" fill="#ddd" text-anchor="${a}">${t}</text>`;
+// 1枚の札（手札で見せる形）
+function cardArt(id) {
+  const t = TYPES[id], sk = t.k === 'S';
+  let s = `<rect width="100" height="100" fill="${sk ? 'rgba(255,255,255,.07)' : '#050505'}"/>`;
+  if (sk) s += `<path d="M100 0V60L45 0Z" fill="#fff" opacity=".13"/><g transform="translate(80 7)"><path d="M3 15H15V3" fill="none" stroke="#fff"/><rect width="13" height="13" fill="#fff"/><text x="6.5" y="10" font-size="9" font-weight="700" text-anchor="middle" fill="#222">重</text></g>`;
+  if (t.f === 'x') s += `<g transform="translate(100 0) rotate(90)" opacity=".8">${rope(SHAPE.st, [0, 0])}</g>`;
+  s += rope(SHAPE[t.f], [t.a, t.b], t.f === 'x') + marks(t.a, 3, 0) + marks(t.b, t.f === 'cv' ? 2 : 1, 0);
+  s += t.f === 'cv' ? cap('まがった線', 62, 38, 45, 'middle') : t.f === 'x' ? cap('交差', 6, 12) : cap('まっすぐな線', sk ? 6 : 50, sk ? 14 : 34, 0, sk ? 'start' : 'middle');
+  if (t.lock) s += cap('スケルトンカードを', 50, 10, 0, 'middle') + cap('重ねることはできない', 50, 18, 0, 'middle');
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${s}<rect x=".5" y=".5" width="99" height="99" fill="none" stroke="#fff" stroke-opacity=".55"/></svg>`;
+}
+const colName = { 0: 'なし', 1: '青', 2: 'ピンク', 4: '黄', 3: '紫', 6: '赤', 5: '緑' };
+const cardName = id => { const t = TYPES[id]; return `${t.k === 'S' ? 'スケルトン ' : ''}${{ st: 'まっすぐ', cv: 'まがり', x: '交差' }[t.f]} ${colName[t.a]}と${colName[t.b]}`; };
+function sheetArt(no) {
+  return `<rect width="200" height="100" fill="#050505"/>${SHEETS[no].map((l, i) => rope(SHAPE[l.d], l.c, i > 0)).join('')}
+    <text x="${no === 1 ? 14 : 12}" y="76" font-size="9" fill="#fff">No.</text><text x="${no === 1 ? 20 : 14}" y="91" font-size="14" fill="#fff">${no}</text><rect x=".5" y=".5" width="199" height="99" fill="none" stroke="#fff" stroke-opacity=".55"/>`;
+}
+// 盤に置いた札（重ねたあとの色で描く）
+function cellArt(cell) {
+  const t = TYPES[cell.c], L = lines(cell), deg = cell.r * 90;
+  let s = `<rect width="100" height="100" fill="#050505"/><g transform="rotate(${deg} 50 50)">${rope(SHAPE[t.f], [L[0].a[1], L[0].b[1]])}${marks(L[0].a[1], 3, deg)}${marks(L[0].b[1], t.f === 'cv' ? 2 : 1, deg)}</g>`;
+  if (L[1]) { const q = cell.q * 90; s += `<g transform="rotate(${q} 50 50)">${rope(SHAPE.x, [L[1].a[1], L[1].b[1]], true)}${marks(L[1].a[1], 3, q)}${marks(L[1].b[1], 1, q)}</g>`; }
+  return `${s}<rect x=".5" y=".5" width="99" height="99" fill="none" stroke="#fff" stroke-opacity=".55"/>`;
+}
+
+/* ---------- ゲーム ---------- */
+let pick = { h: -1, o: -1, at: null, i: 0 }; // この画面で選んでいる札・場所・向き
+const clear = () => { pick = { h: -1, o: -1, at: null, i: 0 }; };
+let pickTurn = null;
+const fit = m => m.h === pick.h && m.o === pick.o;
+function turn(S) { if (S.deck.length) S.hand[S.p].push(S.deck.pop()); }
+function after(S, done) {
+  if (done) { S.win = !S.mission || MISSION[S.mission].ok(S) ? 'ok' : 'miss'; return; }
+  S.p = (S.p + 1) % S.n; S.turn++;
+  if (!S.deck.length && S.pass >= S.n) { S.win = 'no'; return; }
+  turn(S);
+}
+Kit.start({
+  id: 'hitosujinawa', title: 'ヒトスジナワ', min: 2, max: 8,
+  setup: n => ({ ph: 'pick', sheet: 1, mis: false, mission: null, cells: {}, deck: [], hand: [], p: 0, turn: 0, pass: 0, cross: 0, last: null, win: null }),
+  actor: S => (S.win !== null ? null : S.ph === 'pick' ? 0 : S.p),
+  move(S, p, a) {
+    if (S.ph === 'pick') {
+      if (a.t === 'sheet' && SHEETS[a.v]) S.sheet = a.v;
+      if (a.t === 'mis') S.mis = !!a.v;
+      if (a.t === 'go') {
+        S.ph = 'play';
+        S.cells = { '0,0': { x: 0, y: 0, sheet: S.sheet }, '1,0': { x: 1, y: 0, sheet: S.sheet } };
+        S.mission = S.mis ? +Kit.shuffle(Object.keys(MISSION))[0] : null;
+        S.deck = Kit.shuffle(DECK.slice());
+        S.hand = Kit.range(S.n).map(() => S.deck.splice(-3));
+        S.p = Kit.rnd(S.n);
+        turn(S);
+      }
+      return;
+    }
+    if (S.win !== null || a.turn !== undefined && a.turn !== S.turn) return;
+    const H = S.hand[p], L = legal(S, H);
+    if (a.t === 'pass' && !L.length) { S.pass++; after(S, false); return; }
+    if (a.t !== 'put') return;
+    const m = L.find(z => z.h === a.h && z.o === a.o && z.x === a.x && z.y === a.y && look(z.cell) === a.k);
+    if (!m) return;
+    S.cells[key(m.x, m.y)] = m.cell;
+    if (m.o >= 0 && TYPES[H[m.o]].f === 'x') S.cross++;
+    S.hand[p] = H.filter((_, i) => i !== m.h && i !== m.o);
+    S.last = key(m.x, m.y); S.pass = 0;
+    after(S, check(S.cells).done);
+  },
+  view(S) {
+    if (S.ph === 'pick') {
+      const dis = Kit.mine(0) ? '' : ' disabled';
+      return `<div class="zone"><h2>お題シート</h2><div class="sheets">${Object.keys(SHEETS).map(no => `<button class="sheet${S.sheet === +no ? ' on' : ''}" data-a="sheet:${no}" aria-label="No.${no}" aria-pressed="${S.sheet === +no}"${dis}><svg viewBox="0 0 200 100">${sheetArt(+no)}</svg></button>`).join('')}</div></div>
+        <div class="zone"><h2>ミッション</h2><div class="choices"><button class="choice${S.mis ? '' : ' on'}" data-a="mis:0"${dis}>なし</button><button class="choice${S.mis ? ' on' : ''}" data-a="mis:1"${dis}>あり</button></div></div>
+        <div class="acts"><button class="choice big" data-a="go"${dis}>はじめる</button></div>`;
+    }
+    const me = S.win === null && Kit.mine(S.p), L = me ? legal(S, S.hand[S.p]) : [];
+    if (!me || pickTurn !== S.turn) { clear(); pickTurn = S.turn; }
+    const now = L.filter(fit), at = pick.at && now.filter(m => key(m.x, m.y) === pick.at), pre = at && at.length ? at[pick.i % at.length] : null;
+    const xs = [], ys = [];
+    Object.values(S.cells).concat(now).forEach(c => { xs.push(c.x); ys.push(c.y); });
+    let x0 = Math.min(...xs), x1 = Math.max(...xs) + 1, y0 = Math.min(...ys), y1 = Math.max(...ys) + 1;
+    if (S.win === null) { x0--; x1++; y0--; y1++; }
+    let s = '';
+    Object.values(S.cells).forEach(c => {
+      if (c.sheet) { if (c.x === 0) s += `<g>${sheetArt(c.sheet)}</g>`; return; }
+      if (pre && key(c.x, c.y) === pick.at) return;
+      s += `<g transform="translate(${c.x * 100} ${c.y * 100})">${cellArt(c)}${S.last === key(c.x, c.y) && S.win === null ? '<rect x="2" y="2" width="96" height="96" fill="none" stroke="#fff" stroke-width="3"/>' : ''}</g>`;
+    });
+    if (pre) s += `<g transform="translate(${pre.x * 100} ${pre.y * 100})">${cellArt(pre.cell)}</g>`;
+    new Set(now.map(m => key(m.x, m.y))).forEach(k => { const [x, y] = k.split(',').map(Number); s += `<rect data-spot="${k}" x="${x * 100 + 3}" y="${y * 100 + 3}" width="94" height="94" rx="4" fill="${S.cells[k] || k === pick.at ? 'transparent' : 'rgba(255,241,106,.16)'}" stroke="var(--gold)" stroke-width="5"${k === pick.at ? '' : ' stroke-dasharray="12 8"'} style="cursor:pointer"/>`; });
+    const H = S.hand[S.p], use = H.map((_, i) => L.some(m => m.h === i || m.o === i));
+    const kind = at && at.length > 1;
+    return `<div class="bd"><svg viewBox="${x0 * 100} ${y0 * 100} ${(x1 - x0) * 100} ${(y1 - y0) * 100}">${s}</svg></div>
+      <div class="info"><span>山札 ${S.deck.length}枚</span>${S.mission ? `<span>ミッション No.${String(S.mission).padStart(2, '0')}　${MISSION[S.mission].text}</span>` : ''}</div>
+      ${S.win !== null ? '<div class="acts"><button class="choice" data-a="__new">もう一回</button></div>' : `<div class="acts">${!me ? '' : pre ? `${kind ? '<button class="choice" data-turn>向きを変える</button>' : ''}<button class="choice on" data-put>置く</button>` : L.length ? '' : '<button class="choice" data-a="pass">置けないのでパス</button>'}</div>
+      <div class="zone now"><h2>${Kit.who(S.p)}</h2><div class="hand">${H.map((c, i) => `<button class="hc${pick.h === i || pick.o === i ? ' on' : ''}${me && !use[i] ? ' no' : ''}" data-hc="${i}" aria-label="${cardName(c)}" aria-pressed="${pick.h === i || pick.o === i}"${me && use[i] ? '' : ' disabled'}>${cardArt(c)}</button>`).join('')}</div></div>`}
+      <div class="zone others">${Kit.range(S.n).filter(p => p !== S.p || S.win !== null).map(p => `<div>${Kit.who(p)}${S.hand[p].map(c => `<span class="mini">${cardArt(c)}</span>`).join('')}</div>`).join('')}</div>`;
+  },
+  status: S => S.win === 'ok' ? '1本の輪になった。成功' : S.win === 'miss' ? '1本の輪になったけど、ミッション失敗' : S.win === 'no' ? '置ける札がなくなった。失敗' : S.ph === 'pick' ? 'お題シートを選ぶ' : `${Kit.who(S.p)}の番`,
+  rules: [
+    '全員で協力して、お題シートの途切れた線を1本の輪につなぐ',
+    '手札は3枚。自分の番は、山札から1枚引いて、途切れた線のはしと同じ色になるようにカードを1枚置く',
+    '同じ色がなければ、ラインカードにスケルトンカードを重ねて色を作り、2枚1組で置ける。青＋ピンク＝紫、ピンク＋黄＝赤、青＋黄＝緑',
+    'スケルトンカードは、盤に置いてあるカードにも重ねられる。1か所に1枚まで。もうつながっている所の色は変えられない',
+    '交差のスケルトンカードは、まっすぐな線の上に直角に重ねる。色はまざらない',
+    '置けるカードがある時は、かならず置く。なければパス',
+    'お題の線を全部つないで、1本の輪になったら成功。輪が2つ以上になる置き方はできない',
+    'ミッションありのときは、そのミッションも達成する',
+  ],
+});
+document.addEventListener('click', e => {
+  const S = Kit.state();
+  const hc = e.target.closest('[data-hc]'), sp = e.target.closest('[data-spot]');
+  if (hc && !hc.disabled) {
+    const i = +hc.dataset.hc, t = TYPES[S.hand[S.p][i]], L = legal(S, S.hand[S.p]), f = t.k === 'L' ? 'h' : 'o', g = f === 'h' ? 'o' : 'h';
+    const next = { h: pick.h, o: pick.o, at: null, i: 0 };
+    next[f] = pick[f] === i ? -1 : i;
+    // いっしょに置けない組み合わせなら、いま押した札だけにする
+    if (next[f] >= 0 && next[g] >= 0 && !L.some(m => m.h === next.h && m.o === next.o)) next[g] = -1;
+    pick = next;
+    const spots = new Set(L.filter(fit).map(m => key(m.x, m.y)));
+    if (spots.size === 1) pick.at = [...spots][0];
+    Kit.render();
+  } else if (sp) {
+    if (pick.at === sp.dataset.spot) pick.i++; else { pick.at = sp.dataset.spot; pick.i = 0; }
+    Kit.render();
+  } else if (e.target.closest('[data-turn]')) { pick.i++; Kit.render(); }
+  else if (e.target.closest('[data-put]')) {
+    const at = legal(S, S.hand[S.p]).filter(m => fit(m) && key(m.x, m.y) === pick.at), m = at[pick.i % at.length];
+    if (m) Kit.act({ t: 'put', h: m.h, o: m.o, x: m.x, y: m.y, k: look(m.cell), turn: S.turn });
+  }
+});
+</script>
+</body>
+</html>

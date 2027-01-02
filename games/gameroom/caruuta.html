@@ -23,6 +23,7 @@
   .cc i + i { top: auto; right: auto; bottom: 3px; left: 6px; transform: rotate(180deg); }
   .cc.r i { color: #c8202f; }
   .cc.x2 { background: #26201a; color: #fff; }
+  .cc b span { font-weight: 400; letter-spacing: -.1em; }
   .cc.gone { visibility: hidden; }
   .mine .ct { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
   .sc { width: 100%; border-collapse: collapse; }
@@ -55,10 +56,19 @@ const CARDS = [
   ['ふたり','',4],['思い出','おもいで',4],['旅','たび',4],['永遠','えいえん',4],['みんな','',4],['欲しい','ほしい',4],['まるで','',4],['悲しい','かなしい',4],['長い','ながい',4],['さよなら','',4],
   ['雲','くも',5],['本当','ほんとう',5],['自由','じゆう',5],['運命','うんめい',5],['キス','',5],['昨日','きのう',5],['昔','むかし',5],['さあ','',5],['ありがとう','',5],['瞬間','しゅんかん',5],['部屋','へや',5],
 ];
+// パラダイムシフトの札のうち、動画で言葉と点数を読めたもの。（　）には、どんな送りがなが入ってもいい
+const PARA = [
+  ['消','き・け',1],['優','すぐ・やさ',1],['変','か',1],['くれ','',1],['過','す・あやま',1],['会','あ',1],['信','しん',1],['知','し',1],['忘','わす',1],['泣','な',1],['見','み',1],['思','おも',1],['来','き・く・こ',1],['笑','え・わら',1],['行','い・おこな',1],
+  ['輝','かがや',2],['続','つづ',2],['欲','ほ・ほっ',2],['出','で・だ',2],['待','ま',2],['終','お',2],['感','かん',2],['良','よ',2],['抱','いだ・かか・だ',2],['遠','とお',2],['届','とど',2],['言','い',2],['探','さが・さぐ',2],
+  ['合','あ',3],['離','はな',3],['眠','ねむ',3],['向','む',3],['無','な',3],['愛','あい・いと・め',3],['守','まも・も',3],['熱','あつ',3],['繋','つな',3],['越','こ',3],['甘','あま',3],['寂','さび・さみ',3],['流','なが',3],['描','えが・か',3],['悲','かな',3],['迷','まよ',3],['痛','いた',3],['生','い・う・は・な',3],['開','あ・ひら',3],['走','はし',3],['残','のこ',3],['戻','もど',3],['振','ふ',3],['踊','おど',3],['揺','ゆ',3],['伝','つた',3],['帰','かえ',3],['出来','でき',3],
+  ['壊','こわ',4],['吹','ふ',4],['乗','の',4],['深','ふか',4],['諦','あきら',4],['止','と・や',4],['立','た',4],['閉','し・と',4],['光','ひか',4],['違','ちが',4],['溢','あふ・こぼ',4],['教','おし・おそ',4],['気付','きづ',4],['呼','よ',4],['咲','さ',4],['求','もと',4],['逃','に・のが',4],['古','ふる',4],['触','さわ・ふ',4],['叫','さけ',4],['巡','めぐ',4],['辛','から・つら',4],
+  ['繰り返','くりかえ',5],['話','はな',5],['怖','こわ',5],['進','すす',5],['願','ねが',5],['早','はや',5],['舞','ま',5],['美','うつく',5],['隠','かく',5],['負','お・ま',5],['考','かんが',5],['降','お・ふ',5],['持','も',5],['広','ひろ',5],['響','ひび',5],['決','き',5],['掴','つか',5],['包','つつ',5],['落','お',5],['聞','き',5],['始','はじ',5],['微笑','ほほえ',5],['高','たか',5],['悪','わる',5],['楽','たの',5],['誓','ちか',5],['燃','も',5],
+];
+const SETS = ['基本セット', 'パラダイムシフト', '2つをまぜる'];
 Party.use('caruuta');
 // 1曲ごとに、1点の札10枚とほかの札40枚をならべる（足りなければあるだけ）
 function deal(S) {
-  const all = CARDS.map(([w, y, v]) => ({ w, y, v }));
+  const all = (S.set === 1 ? [] : CARDS.map(([w, y, v]) => ({ w, y, v }))).concat(S.set === 0 ? [] : PARA.map(([w, y, v]) => ({ w: w + '（　）', y, v, k: w })));
   S.box.forEach(x => { const v = Math.max(1, Math.min(5, parseInt(x.s, 10) || 2)); if (!all.some(c => c.w === x.t)) all.push({ w: x.t.slice(0, 10), y: '', v }); });
   const one = Kit.shuffle(all.filter(c => c.v === 1)).slice(0, 10), etc = Kit.shuffle(all.filter(c => c.v > 1)).slice(0, 40);
   S.T = Kit.shuffle(one.concat(etc)).map(c => Object.assign(c, { by: null, x2: false }));
@@ -71,60 +81,33 @@ function take(S, p, i) {
   if (!c || c.by !== null || S.out.includes(p)) return;
   c.by = p; S.last = { i, p }; S.out = []; S.pend = null;
 }
-const roman = new Map([
-  ['君', 'kimi'],
-  ['僕', 'boku'],
-  ['私', 'watashi'],
-  ['あなた', 'anata'],
-  ['愛', 'ai'],
-  ['恋', 'koi'],
-  ['人', 'hito'],
-  ['もう', 'mou'],
-  ['もっと', 'motto'],
-  ['ずっと', 'zutto'],
-  ['好き', 'suki'],
-  ['世界', 'sekai'],
-  ['声', 'koe'],
-  ['涙', 'namida'],
-  ['未来', 'mirai'],
-  ['胸', 'mune'],
-  ['星', 'hoshi'],
-  ['優しい', 'yasashii'],
-  ['海', 'umi'],
-  ['遠い', 'tooi'],
-  ['道', 'michi'],
-  ['瞳', 'hitomi'],
-  ['気持ち', 'kimochi'],
-  ['ふたり', 'futari'],
-  ['思い出', 'omoide'],
-  ['旅', 'tabi'],
-  ['永遠', 'eien'],
-  ['みんな', 'minna'],
-  ['欲しい', 'hoshii'],
-  ['まるで', 'marude'],
-  ['悲しい', 'kanashii'],
-  ['長い', 'nagai'],
-  ['さよなら', 'sayonara'],
-  ['雲', 'kumo'],
-  ['本当', 'hontou'],
-  ['自由', 'jiyuu'],
-  ['運命', 'unmei'],
-  ['キス', 'kisu'],
-  ['昨日', 'kinou'],
-  ['昔', 'mukashi'],
-  ['さあ', 'saa'],
-  ['ありがとう', 'arigatou'],
-  ['瞬間', 'shunkan'],
-  ['部屋', 'heya'],
-]);
-const card = (c, a, o = '') => `<button class="cc${c.v === 1 ? ' r' : ''}${c.x2 ? ' x2' : ''}${o}"${a ? ` data-tap="${a}"` : ' disabled'}><i>${c.v}</i><i>${c.v}</i><b${c.w.length > 4 ? ' class="l"' : ''}>${c.y ? `<ruby>${Kit.esc(c.w)}<rt>${c.y}</rt></ruby>` : Kit.esc(c.w)}</b>${roman.has(c.w) ? `<small>${roman.get(c.w)}</small>` : ''}</button>`;
+// かなをローマ字にする
+const ROMA = {};
+'あa いi うu えe おo かka きki くku けke こko さsa しshi すsu せse そso たta ちchi つtsu てte とto なna にni ぬnu ねne のno はha ひhi ふfu へhe ほho まma みmi むmu めme もmo やya ゆyu よyo らra りri るru れre ろro わwa をwo んn がga ぎgi ぐgu げge ごgo ざza じji ずzu ぜze ぞzo だda ぢji づzu でde どdo ばba びbi ぶbu べbe ぼbo ぱpa ぴpi ぷpu ぺpe ぽpo'.split(' ').forEach(x => { ROMA[x[0]] = x.slice(1); });
+const roman = y => y.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).split('・').map(w => {
+  let out = '', dbl = false;
+  for (const c of w) {
+    const y3 = { ゃ: 'a', ゅ: 'u', ょ: 'o' }[c];
+    if (c === 'っ') { dbl = true; continue; }
+    if (y3) { out = /(sh|ch|j)i$/.test(out) ? out.slice(0, -1) + y3 : out.slice(0, -1) + 'y' + y3; continue; }
+    if (!ROMA[c]) return '';
+    out += (dbl ? ROMA[c][0] : '') + ROMA[c]; dbl = false;
+  }
+  return out;
+}).filter(Boolean).join(' / ');
+const card = (c, a, o = '') => {
+  const ro = roman(c.y || c.w);
+  const word = c.y ? `<ruby>${Kit.esc(c.k || c.w)}<rt>${c.y}</rt></ruby>${c.k ? '<span>(　)</span>' : ''}` : Kit.esc(c.w);
+  return `<button class="cc${c.v === 1 ? ' r' : ''}${c.x2 ? ' x2' : ''}${o}"${a ? ` data-tap="${a}"` : ' disabled'}><i>${c.v}</i><i>${c.v}</i><b${c.w.length > 4 && !(c.k && c.k.length === 1) ? ' class="l"' : ''}>${word}</b>${ro ? `<small>${ro}</small>` : ''}</button>`;
+};
 Kit.start({
   id: 'caruuta', title: '狩歌', min: 2, max: 8, start: 3, free: true,
-  setup: n => Party.base(n, { ph: 'pick', song: 0, T: [], out: [], last: null, pend: null, pts: [], win: null }),
+  setup: n => Party.base(n, { ph: 'pick', set: 2, song: 0, T: [], out: [], last: null, pend: null, pts: [], win: null }),
   actor: () => null,
   move(S, p, a) {
     if (Party.boxMove(S, p, a)) return;
     const solo = !Online.active, dj = S.song % S.n;
+    if (S.ph === 'pick' && a.t === 'set' && !S.song && SETS[a.v] && (solo || p === dj || p === 0)) { S.set = a.v; return; }
     if (S.ph === 'pick' && a.t === 'play' && (solo || p === dj || p === 0)) { deal(S); S.ph = 'play'; return; }
     if (S.ph === 'play') {
       if (a.t === 'take') { if (solo) S.pend = S.pend === a.v ? null : a.v; else take(S, p, a.v); }
@@ -147,7 +130,7 @@ Kit.start({
     const dj = S.song % S.n, can = !Online.active || Online.me === dj || Online.me === 0;
     const tot = q => S.pts.reduce((x, r) => x + r[q], 0);
     const table = () => `<div class="zone"><table class="sc"><tr><th></th>${S.pts.map((_, i) => `<th>${i + 1}</th>`).join('')}<th>合計</th></tr>${Kit.range(S.n).map(q => `<tr><td>${Kit.who(q)}</td>${S.pts.map(r => `<td>${r[q]}</td>`).join('')}<td><b>${tot(q)}</b></td></tr>`).join('')}</table></div>`;
-    if (S.ph === 'pick') return `<div class="zone mid"><div style="text-align:center"><p>${Kit.who(dj)}が曲を選ぶ</p><button class="choice big" data-a="play"${can ? '' : ' disabled'}>札をならべる</button></div></div>${S.pts.length ? table() : ''}`;
+    if (S.ph === 'pick') return `<div class="zone mid"><div style="text-align:center"><p>${Kit.who(dj)}が曲を選ぶ</p>${S.song ? '' : `<div class="choices" style="justify-content:center">${SETS.map((t, i) => `<button class="choice${S.set === i ? ' on' : ''}" data-a="set:${i}"${can ? '' : ' disabled'}>${t}</button>`).join('')}</div>`}<button class="choice big" data-a="play"${can ? '' : ' disabled'}>札をならべる</button></div></div>${S.pts.length ? table() : ''}`;
     if (S.ph === 'play') {
       const pend = S.pend !== null && !Online.active;
       return `${pend ? `<div class="zone"><h2>「${Kit.esc(S.T[S.pend].w)}」を取った人</h2><div class="choices">${Kit.range(S.n).map(q => `<button class="choice" data-a="got:${q}"${S.out.includes(q) ? ' disabled' : ''}>${Kit.esc(Kit.name(q))}</button>`).join('')}</div></div>` : ''}
@@ -164,6 +147,7 @@ Kit.start({
     '1人2曲ずつ曲を選ぶ。2人で遊ぶときは3曲ずつ',
     '曲を流すか歌って、札の言葉が聞こえたら早い者勝ちで取る',
     '漢字がちがっても、音が同じなら取れる。言葉の一部でもいい（「花火」で「花」）',
+    '（　）のある札は、送りがなが変わっても取れる（「流(　)」で「流れる」「流した」）',
     '取った札の言葉がもう一度歌われたら、読みあげて裏返す。点数が2倍になる',
     'お手つきをしたら、ほかの人が1枚取るまで取れない',
     '赤い1点の札は、3枚そろうごとに10点がつく。この10点は2倍にならない',
