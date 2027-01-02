@@ -36,6 +36,7 @@
   .vt.win { box-shadow: 0 0 0 2px var(--gold) inset; }
   .vt b.c { margin-left: auto; font-size: 18px; }
 </style>
+<link rel="stylesheet" href="play.css?v=78">
 </head>
 <body>
 <script src="../../js/kh-bridge.js?v=77"></script>
@@ -43,7 +44,7 @@
 <script src="online.js?v=77"></script>
 <script src="kit.js?v=77"></script>
 <script src="../../js/names.js?v=77"></script>
-<script src="party.js?v=77"></script>
+<script src="party.js?v=78"></script>
 <script>
 const N = Names.game('kishou');
 document.title = N.title;
@@ -106,7 +107,7 @@ Kit.start({
     if (S.ph === 'lobby') {
       const have = Party.ills(S), want = need(S);
       const lack = S.mc !== null && have < want;
-      const why = !have ? 'イラスト箱にイラストがないよ。ホームの「案箱」→「' + E(N.title) + '」で入れてね'
+      const why = !have ? 'イラストが必要です。案箱 → 「' + E(N.title) + '」で追加'
         : lack ? `イラストが足りないよ（${have}枚。${want}枚いる）。イラストが少ないときはできない` : '';
       const info = `<div class="pkbox"><div><b>イラスト箱</b>　<b class="pknum">${have}</b> 枚 <span class="sub">（1人4枚）</span></div></div>`;
       return Party.lobby(S, { need: why, info });
@@ -143,7 +144,7 @@ Kit.start({
       <div class="votes">${rank.map(w => `<div class="vt${top && cnt(w) === top ? ' win' : ''}">${Party.face(w, 24)}<b>${E(Kit.name(w))}</b><b class="c">${cnt(w)}票</b></div>`).join('')}</div>
       ${mcHere ? '<div class="pkacts"><button class="btn on big" data-a="again">もう一回</button></div>' : ''}${all}`;
   },
-  status: S => S.ph === 'lobby' ? '司会を決めてはじめよう' : S.ph === 'make' ? `のこり ${notDone(S).length}人` : S.ph === 'present' ? '発表' : S.ph === 'vote' ? `投票 のこり ${notVoted(S).length}人` : '結果',
+  status: S => S.ph === 'lobby' ? '' : S.ph === 'make' ? `のこり ${notDone(S).length}人` : S.ph === 'present' ? '発表' : S.ph === 'vote' ? `投票 のこり ${notVoted(S).length}人` : '結果',
   after(S) {
     Party.sendMine(S);
     const me = Kit.me();

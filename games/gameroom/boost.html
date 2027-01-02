@@ -39,6 +39,7 @@
   .picks button.over small { color: #ffb3a8; opacity: 1; font-weight: 800; }
   .rollbtn { font-size: 20px; padding: 14px 34px; }
 </style>
+<link rel="stylesheet" href="play.css?v=78">
 </head>
 <body>
 <script src="../../js/kh-bridge.js?v=77"></script>
@@ -99,7 +100,7 @@ Kit.start({
     let mid = '';
     if (!S.end) {
       const s = sum(S.cells[S.turn]);
-      if (S.roll === null) mid = `<div class="roll"><p class="say">${E(Kit.name(S.turn))}の番（${S.cells[S.turn].length + 1}マス目）</p>
+      if (S.roll === null) mid = `<div class="roll">
         ${mine ? `<button class="btn on big rollbtn" data-a="roll"${at}>サイコロをふる</button>` : ''}</div>`;
       else {
         const spin = lastRoll !== S.rid; lastRoll = S.rid;
@@ -115,7 +116,7 @@ Kit.start({
     const order = S.end ? Kit.range(S.n) : Kit.range(S.n).map(i => (S.turn + i) % S.n);
     return `${mid}${order.map(row).join('')}`;
   },
-  status: S => (S.end ? (S.wins.length ? `${S.wins.map(p => Kit.who(p)).join('・')}の勝ち` : '全員ブースト') : `${Kit.who(S.turn)}の番`),
+  status: S => (S.end ? (S.wins.length ? `${S.wins.map(p => Kit.who(p)).join('・')}の勝ち` : '全員ブースト') : `${Kit.who(S.turn)}の番 <span class="sub">${S.cells[S.turn].length + 1} / ${CELLS}マス</span>`),
   rules: [
     '1人6マス。順番にサイコロを1回ふる',
     '出た目をそのまま足すか、10倍にして足すかをえらんで、マスに入れる',

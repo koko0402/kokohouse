@@ -25,6 +25,7 @@
   .hand .pc { width: 38px; height: 54px; }
   .hand .pc b { font-size: 15px; } .hand .pc i { font-size: 14px; }
 </style>
+<link rel="stylesheet" href="play.css?v=78">
 </head>
 <body>
 <script src="../../js/kh-bridge.js"></script>
@@ -55,7 +56,7 @@ Kit.start({
     const my = !S.over && Kit.mine(S.p);
     const ring = S.ring.map((c, i) => {
       if (c === null) return '';
-      const ang = i / 52 * Math.PI * 2 - Math.PI / 2, r = 44 + (i % 2) * 4;
+      const ang = i / 52 * Math.PI * 2 - Math.PI / 2, r = 39 + (i % 2) * 3;
       return Kit.card(null, { back: true, a: my ? `ring:${i}` : '' }).replace('class="', `style="left:${50 + Math.cos(ang) * r}%;top:${50 + Math.sin(ang) * r}%;transform:rotate(${ang * 180 / Math.PI + 90}deg)" class="`);
     }).join('');
     const top = S.pile.at(-1);

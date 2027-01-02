@@ -18,6 +18,7 @@
   .mgroup h3 { margin: 0 0 6px; font-size: 14px; }
   .mgroup.best { box-shadow: 0 0 0 2px var(--gold) inset; }
 </style>
+<link rel="stylesheet" href="play.css?v=78">
 </head>
 <body>
 <script src="../../js/kh-bridge.js?v=77"></script>
@@ -25,7 +26,7 @@
 <script src="online.js?v=77"></script>
 <script src="kit.js?v=77"></script>
 <script src="../../js/names.js?v=77"></script>
-<script src="party.js?v=77"></script>
+<script src="party.js?v=78"></script>
 <script>
 const N = Names.game('kokoro');
 document.title = N.title;
@@ -100,7 +101,7 @@ Kit.start({
       ${mcHere ? `<div class="pkacts"><button class="btn on big" data-a="draw"${Party.left(S) ? '' : ' disabled'}>つぎのお題</button>${Party.left(S) ? '' : '<button class="btn" data-a="refill">出たお題をもう一度使う</button>'}</div>` : ''}
       ${Party.boss(Kit.me() ?? 0) ? '<div class="pkacts"><button class="btn" data-a="lobby">司会を決めなおす</button></div>' : ''}`;
   },
-  status: S => S.ph === 'lobby' ? '司会を決めてはじめよう' : S.ph === 'draw' ? '司会がお題をひく' : S.ph === 'ans' ? `のこり ${left(S).length}人` : 'みんなの答え',
+  status: S => S.ph === 'lobby' ? '' : S.ph === 'draw' ? '司会がお題をひく' : S.ph === 'ans' ? `のこり ${left(S).length}人` : 'みんなの答え',
   after(S) {
     Party.sendMine(S);
     const me = Kit.me();

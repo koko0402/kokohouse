@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4a4d52">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="シュレーディンガーに捧ぐリバーシ">
+<title>シュレーディンガーに捧ぐリバーシ</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #3b3e43; --felt2: #2b2d31; --gold: #ffd166; }
+  .top h1 { font-size: 18px; }
+  .bd { background: #85898f; }
+  .kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  .kind { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; }
+  .kind svg { width: 34px; height: 34px; }
+  .kind small { font-weight: 400; }
+  .bd { padding: 6px; border: 2px solid #5e676e; border-radius: 10px; background: #78828b; }
+  .kind { min-width: 0; }
+  .top h1 { overflow-wrap: anywhere; }
+</style>
+<link rel="stylesheet" href="play.css?v=78">
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+// 盤は 7×7。1マス = null | { o: 'b' 黒コマ | 'w' 白コマ | 'q' 量子コマ, up: 表か }
+// 黒コマと白コマのうらは灰色。量子コマは両面とも灰色。うらの色は、だれも見られない。
+const N = 7, DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const KIND = { b: '黒コマ', w: '白コマ', q: '量子コマ' };
+const show = x => (x.up && x.o !== 'q' ? x.o : 'g');
+const at = (B, r, c) => (r >= 0 && c >= 0 && r < N && c < N ? B[r * N + c] : null);
+// (r, c) に k を置いたとき、はさめるコマの番号
+function caught(B, i, k) {
+  if (B[i]) return [];
+  const col = k === 'q' ? 'g' : k, r = Math.floor(i / N), c = i % N, out = [];
+  for (const [dr, dc] of DIRS) {
+    const line = [];
+    let y = r + dr, x = c + dc;
+    while (at(B, y, x) && show(at(B, y, x)) !== col) { line.push(y * N + x); y += dr; x += dc; }
+    if (line.length && at(B, y, x)) out.push(...line);
+  }
+  return out;
+}
+const spots = (S, k) => (S.left[k] ? Kit.range(N * N).filter(i => caught(S.B, i, k).length) : []);
+const count = B => B.reduce((a, x) => { if (x) a[show(x)]++; return a; }, { b: 0, w: 0, g: 0 });
+
+function finish(S) {
+  const n = count(S.B);
+  if (!n.b && !n.w && S.lastQ !== null) { S.win = 1 - S.lastQ; S.why = '灰色だけになった。最後に量子コマを置いた人の負け'; }
+  else { S.win = n.b === n.w ? 'both' : n.b > n.w ? 0 : 1; S.why = `黒 ${n.b} ・ 白 ${n.w}`; }
+}
+
+let kind = null; // この画面で選んでいるコマ
+const piece = (c, r = 40) => {
+  if (c === 'g') return `<circle r="${r}" fill="#596571" stroke="#fff" stroke-width="4"/>
+    <circle cx="${r*.68}" r="3.6" fill="#fff"/><g fill="none" stroke="#fff" stroke-width="2.6"><ellipse rx="${r * .68}" ry="${r * .25}"/><ellipse rx="${r * .68}" ry="${r * .25}" transform="rotate(60)"/><ellipse rx="${r * .68}" ry="${r * .25}" transform="rotate(120)"/></g><circle r="${r * .12}" fill="#fff"/>`;
+  return c === 'b' ? `<circle r="${r}" fill="#171c23" stroke="#fff" stroke-width="4"/>` : `<circle r="${r}" fill="#fdfdfb" stroke="#d5d6d8" stroke-width="3"/>`;
+};
+Kit.start({
+  id: 'schrodinger', title: 'シュレーディンガーに捧ぐリバーシ', min: 2, max: 2,
+  names: () => ['黒', '白'], colors: ['#121315', '#fdfdfb'],
+  setup() {
+    const B = Array(N * N).fill(null), put = (r, c, o, up) => { B[(r - 1) * N + c - 1] = { o, up }; };
+    put(4, 4, 'q', true);
+    put(3, 4, 'w', true); put(4, 5, 'w', true); put(4, 3, 'b', true); put(5, 4, 'b', true);
+    put(3, 5, 'b', false); put(5, 3, 'w', false);
+    return { B, left: { b: 23, w: 23, q: 7 }, p: 0, lastQ: null, last: null, win: null };
+  },
+  actor: S => (S.win !== null ? null : S.p),
+  move(S, p, a) {
+    if (a.t !== 'put' || !KIND[a.w] || !S.left[a.w]) return;
+    const hit = caught(S.B, a.v, a.w);
+    if (!hit.length) return;
+    S.B[a.v] = { o: a.w, up: true }; S.left[a.w]--; S.last = a.v;
+    hit.forEach(i => { S.B[i].up = !S.B[i].up; });
+    if (a.w === 'q') S.lastQ = p;
+    const n = count(S.B);
+    S.p = 1 - p;
+    if ((!n.b && !n.w) || S.B.every(Boolean) || !['b', 'w', 'q'].some(k => spots(S, k).length)) finish(S);
+  },
+  view(S) {
+    const me = S.win === null && Kit.mine(S.p);
+    const can = { b: spots(S, 'b'), w: spots(S, 'w'), q: spots(S, 'q') };
+    if (!kind || !can[kind].length) kind = [S.p ? 'w' : 'b', S.p ? 'b' : 'w', 'q'].find(k => can[k].length) || null;
+    const tgt = new Set(me && kind ? can[kind] : []);
+    let s = '';
+    for (let k = 0; k <= N; k++) s += `<path d="M${k * 100} 0V700M0 ${k * 100}H700" stroke="#fff" stroke-width="2.2"/>`;
+    S.B.forEach((x, i) => {
+      const g = `transform="translate(${(i % N) * 100 + 50},${Math.floor(i / N) * 100 + 50})"`;
+      if (x) s += `<g ${g}>${piece(show(x))}${i === S.last ? '<circle r="47" fill="none" stroke="var(--gold)" stroke-width="4"/>' : ''}</g>`;
+      else if (tgt.has(i)) s += `<g ${g} data-a="put:${i}:${kind}"><rect x="-50" y="-50" width="100" height="100" fill="transparent"/><circle r="13" fill="var(--gold)"/></g>`;
+    });
+    const n = count(S.B);
+    return `<div class="bd"><svg viewBox="-3 -3 706 706">${s}</svg></div>
+      <div class="kinds">${['b', 'w', 'q'].map(k => `<button class="choice kind${me && kind === k ? ' on' : ''}" data-kind="${k}"${me && can[k].length ? '' : ' disabled'}><svg viewBox="-46 -46 92 92">${piece(k === 'q' ? 'g' : k)}</svg>${KIND[k]}<small>残り${S.left[k]}</small></button>`).join('')}</div>
+      <p class="sub" style="text-align:center">黒 ${n.b}　白 ${n.w}　灰色 ${n.g}</p>
+      ${S.win !== null ? '<div class="choices" style="justify-content:center"><button class="choice" data-a="__new">もう一回</button></div>' : ''}`;
+  },
+  status: S => S.win === 'both' ? `2人とも勝ち<span class="sub">（${S.why}）</span>` : S.win !== null ? `${Kit.who(S.win)}の勝ち<span class="sub">（${S.why}）</span>` : `${Kit.who(S.p)}の番`,
+  rules: [
+    '黒が先手。交代で1枚ずつ、かならず置く。パスはない',
+    '置けるのは、自分の色、相手の色、量子コマのどれか。表向きに置く',
+    '同じ色ではさめる場所にだけ置ける。灰色どうしでもはさめる',
+    'はさんだコマは全部裏返す。黒と白は灰色に、灰色はかくれていた色になる。量子コマは灰色のまま',
+    '灰色のコマの裏は見られない',
+    '盤がうまるか、だれも置けなくなったら終わり。表に出ている自分の色が多い人の勝ち。同じ数なら2人とも勝ち',
+    '灰色だけになったら、最後に量子コマを置いた人の負け',
+  ],
+});
+document.addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b && !b.disabled) { kind = b.dataset.kind; Kit.render(); } });
+</script>
+</body>
+</html>

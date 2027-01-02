@@ -118,7 +118,7 @@ const Shogi = (() => {
           if (i === ck) g += `<rect x="${x*s+1}" y="${y*s+1}" width="${s-2}" height="${s-2}" fill="#e4572e" opacity=".5"/>`;
           if (c) g += piece(c, x, y, s, flip);
           if (i === sel) g += `<rect x="${x*s+2}" y="${y*s+2}" width="${s-4}" height="${s-4}" fill="none" stroke="#c0281c" stroke-width="3.5"/>`;
-          if (tgt.has(i)) g += `<circle cx="${x*s+s/2}" cy="${y*s+s/2}" r="${s*.13}" fill="#c0281c" opacity=".7"/>`;
+          if (tgt.has(i)) g += `<circle cx="${x*s+s/2}" cy="${y*s+s/2}" r="${s*(c ? .43 : .15)}" fill="${c ? 'none' : '#9f2117'}" stroke="${c ? '#9f2117' : '#fff'}" stroke-width="${c ? 3 : 1.6}"/>`;
           if (from.has(i) || tgt.has(i)) g += `<rect x="${x*s}" y="${y*s}" width="${s}" height="${s}" fill="transparent" data-a="pt:${i}"/>`;
         }
         const hand = o => {

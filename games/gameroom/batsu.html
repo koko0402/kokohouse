@@ -15,13 +15,14 @@
   :root, :root:not([data-theme="light"]) { --felt: #5a2a4a; --felt2: #3d1c33; --gold: #ffd24a; }
   body { background: radial-gradient(circle at 50% 0%, #8a3f6d, #2a1222 75%); }
 </style>
+<link rel="stylesheet" href="play.css?v=78">
 </head>
 <body>
 <script src="../../js/kh-bridge.js?v=77"></script>
 <script src="online.js?v=77"></script>
 <script src="kit.js?v=77"></script>
 <script src="../../js/names.js?v=77"></script>
-<script src="party.js?v=77"></script>
+<script src="party.js?v=78"></script>
 <script>
 const N = Names.game('batsu');
 document.title = N.title;
@@ -43,7 +44,7 @@ Kit.start({
         <ul class="rllist">${R.items.map((x, i) => `<li class="${x.u && R.norep ? 'u' : ''}"><span>${E(x.t)}${x.by ? ` <small>${E(x.by)}</small>` : ''}</span><button class="btn" data-a="rlrm:${i}">はずす</button></li>`).join('')}</ul>
 </details>` : ''}`;
   },
-  status: S => S.rl.spin && Party.rlDone(S) ? '決まった！' : 'だれの罰ゲームか選んで、まわそう',
+  status: S => S.rl.spin && Party.rlDone(S) ? '決まった！' : S.rl.items.length ? (S.n > 1 ? '対象を選ぶ' : '') : '罰ゲームを追加',
   after(S) {
     Party.sendMine(S);
     Party.show(Party.rlForm(S.gid, true));

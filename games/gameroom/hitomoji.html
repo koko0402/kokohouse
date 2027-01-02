@@ -39,7 +39,7 @@
 <script src="online.js?v=77"></script>
 <script src="kit.js?v=77"></script>
 <script src="../../js/names.js?v=77"></script>
-<script src="party.js?v=77"></script>
+<script src="party.js?v=78"></script>
 <script>
 const N = Names.game('hitomoji');
 document.title = N.title;
@@ -144,7 +144,7 @@ Kit.start({
       ${Party.reacts(S)}${score}
       ${mcHere ? '<div class="pkacts"><button class="btn on big" data-a="pick">つぎの問題</button></div>' : ''}`;
   },
-  status: S => S.ph === 'lobby' ? '司会と答える順番を決めてはじめよう' : S.ph === 'genre' ? '司会がジャンルを選ぶ' : S.ph === 'ans' ? `のこり ${left(S).length}人` : S.ph === 'flip' ? '1文字ずつめくる' : '答えあわせ',
+  status: S => S.ph === 'lobby' ? '' : S.ph === 'genre' ? '司会がジャンルを選ぶ' : S.ph === 'ans' ? `のこり ${left(S).length}人` : S.ph === 'flip' ? '1文字ずつめくる' : '答えあわせ',
   after(S) {
     Party.sendMine(S);
     const me = Kit.me(), o = order(S);

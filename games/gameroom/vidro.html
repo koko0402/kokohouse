@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2c6e8f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ビードロ">
+<title>ビードロ</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #24566e; --felt2: #183c4e; --gold: #ffe08a; }
+  .vd { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin: 10px 0; }
+  .vd span { display: inline-flex; align-items: center; gap: 6px; }
+  .reach { background: var(--gold); color: #3a2c00; border-radius: 6px; padding: 0 8px; font-weight: 800; }
+  .bd { padding: 7px; border-radius: 16px; border: 3px solid #905931; background: #dba368; }
+</style>
+<link rel="stylesheet" href="play.css?v=78">
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script>
+// 盤は 5×5。B[i] = 置いた人 | null
+const N = 5, DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const inb = (r, c) => r >= 0 && c >= 0 && r < N && c < N;
+const near = (i, j) => Math.abs(Math.floor(i / N) - Math.floor(j / N)) <= 1 && Math.abs(i % N - j % N) <= 1;
+const LINES = [];
+for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) for (const [dr, dc] of [[0,1],[1,0],[1,1],[1,-1]])
+  if (inb(r + dr * 2, c + dc * 2)) LINES.push([0, 1, 2].map(k => (r + dr * k) * N + c + dc * k));
+const lineOf = (B, p) => LINES.find(l => l.every(i => B[i] === p)) || null;
+// i のビー玉を d の向きにはじいたあとの盤。ほかの玉に当たると止まり、当たった玉が同じ向きに動く
+function flick(B, i, d) {
+  const A = B.slice(), [dr, dc] = DIRS[d];
+  let cur = i;
+  for (;;) {
+    let r = Math.floor(cur / N), c = cur % N;
+    while (inb(r + dr, c + dc) && A[(r + dr) * N + c + dc] === null) { r += dr; c += dc; }
+    const to = r * N + c;
+    if (to !== cur) { A[to] = A[cur]; A[cur] = null; }
+    if (!inb(r + dr, c + dc)) return A;
+    cur = (r + dr) * N + c + dc;
+  }
+}
+// p が選べる手。ban と同じ盤にもどる手は選べない
+function moves(B, left, p, ban) {
+  const out = [], mine = Kit.range(N * N).filter(i => B[i] === p);
+  if (left[p]) for (let i = 0; i < N * N; i++) {
+    if (B[i] !== null || mine.some(j => near(i, j))) continue;
+    const A = B.slice(); A[i] = p; out.push({ t: 'put', v: i, A });
+  }
+  for (const i of mine) for (let d = 0; d < 8; d++) {
+    const A = flick(B, i, d), k = A.join();
+    if (k !== B.join() && k !== ban) out.push({ t: 'hit', v: i, w: d, A });
+  }
+  return out;
+}
+const reach = (B, left, p, ban) => moves(B, left, p, ban).some(m => lineOf(m.A, p));
+// 3人のときは、次の人のリーチを止められるなら、止める手（か自分が勝つ手）しか選べない
+function legal(S) {
+  const all = moves(S.B, S.left, S.p, S.ban);
+  if (S.n < 3) return all;
+  const q = (S.p + 1) % S.n, ban = S.B.join();
+  if (!reach(S.B, S.left, q, null)) return all;
+  const stop = all.filter(m => lineOf(m.A, S.p) || !reach(m.A, S.left, q, ban));
+  return stop.length ? stop : all;
+}
+
+const COL = [['#7fd0f5', '#1f7fb8'], ['#ff9d9d', '#c0392b'], ['#b6e58a', '#4f8f2a']];
+let sel = null;
+// 直前の盤と同じ列をたどり、当たった順に各玉の開始時刻をずらす。
+let previousBoard;
+function motion(B, last) {
+  const before = previousBoard, frames = {};
+  previousBoard = B.slice();
+  if (!before || last !== null || before.join() === B.join() || matchMedia('(prefers-reduced-motion: reduce)').matches) return frames;
+  const start = before.findIndex((p, i) => p !== null && B[i] === null);
+  if (start < 0) return frames;
+  const d = DIRS.findIndex((_, i) => flick(before, start, i).join() === B.join());
+  if (d < 0) return frames;
+  const [dr, dc] = DIRS[d], step = dr * N + dc;
+  let delay = 0;
+  for (let i = start; ; i += step) {
+    let n = 0;
+    while (inb(Math.floor(i / N) + dr, i % N + dc) && before[i + step] === null) { i += step; n++; }
+    if (n) {
+      const ms = 125 * n;
+      const from = `${-100*dc*n} ${-100*dr*n}`;
+      frames[i] = { from, svg: `<animateTransform attributeName="transform" type="translate" values="${from};0 0" begin="${delay}ms" dur="${ms}ms" fill="freeze"/>` };
+      delay += ms;
+    }
+    if (!inb(Math.floor(i / N) + dr, i % N + dc)) break;
+  }
+  return frames;
+}
+Kit.start({
+  id: 'vidro', title: 'ビードロ', min: 2, max: 3,
+  names: () => ['青', '赤', '緑'], colors: COL.map(c => c[1]),
+  setup: n => ({ B: Array(N * N).fill(null), left: Array(n).fill(5), p: Kit.rnd(n), ban: null, last: null, win: null, line: null }),
+  actor: S => (S.win !== null ? null : S.p),
+  move(S, p, a) {
+    const m = legal(S).find(x => x.t === a.t && x.v === a.v && (a.t === 'put' || x.w === a.w));
+    if (!m) return;
+    S.ban = S.B.join(); S.B = m.A; S.last = m.t === 'put' ? m.v : null;
+    if (m.t === 'put') S.left[p]--;
+    for (let k = 0; k < S.n; k++) { const q = (p + k) % S.n, l = lineOf(S.B, q); if (l) { S.win = q; S.line = l; return; } }
+    S.p = (p + 1) % S.n;
+  },
+  view(S) {
+    const me = S.win === null && Kit.mine(S.p), L = me ? legal(S) : [];
+    if (!me || S.B[sel] !== S.p) sel = null;
+    const X = i => (i % N) * 100 + 50, Y = i => Math.floor(i / N) * 100 + 50;
+    const frames = motion(S.B, S.last);
+    let s = COL.map((c, k) => `<radialGradient id="g${k}" cx=".55" cy=".74" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${c[0]}"/><stop offset=".8" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[0]}"/></radialGradient>`).join('');
+    s += `<linearGradient id="pit" x2=".25" y2="1"><stop stop-color="#89512d"/><stop offset=".52" stop-color="#ce9155"/><stop offset="1" stop-color="#ffe0a8"/></linearGradient>
+      <rect width="500" height="500" fill="#dba368"/><g stroke="#92522d" opacity=".2" fill="none">${Kit.range(85).map(j => `<path d="M0 ${j*6}q130 ${12*Math.sin(j*.4)} 250 0t250 0"/>`).join('')}</g>`;
+    for (let i = 0; i < N * N; i++) s += `<circle cx="${X(i)}" cy="${Y(i)}" r="40" fill="url(#pit)" stroke="#b77a42" stroke-width="1.5"/>`;
+    S.B.forEach((p, i) => {
+      if (p === null) return;
+      const own = me && p === S.p && L.some(m => m.t === 'hit' && m.v === i);
+      s += `<g${own ? ` data-sel="${i}" style="cursor:pointer"` : ''}><g transform="translate(${X(i)} ${Y(i)})"><g${frames[i] ? ' transform="translate(' + frames[i].from + ')"' : ''}>${frames[i]?.svg || ''}<circle r="35" fill="url(#g${p})" stroke="${COL[p][1]}" stroke-width="2"/><path d="M-24 -11Q-18 -25 -5 -26" stroke="white" stroke-width="6" stroke-linecap="round" opacity=".85" fill="none"/><circle cx="5" cy="-25" r="3" fill="white"/></g></g>${S.line && S.line.includes(i) || sel === i ? `<circle cx="${X(i)}" cy="${Y(i)}" r="40" fill="none" stroke="#fff" stroke-width="5"/>` : ''}</g>`;
+    });
+    if (sel === null) L.filter(m => m.t === 'put').forEach(m => { s += `<g data-a="put:${m.v}"><circle cx="${X(m.v)}" cy="${Y(m.v)}" r="46" fill="transparent"/><circle cx="${X(m.v)}" cy="${Y(m.v)}" r="9" fill="${COL[S.p][1]}"/></g>`; });
+    else L.filter(m => m.t === 'hit' && m.v === sel).forEach(m => {
+      const [dr, dc] = DIRS[m.w], deg = Math.atan2(dr, dc) * 180 / Math.PI;
+      s += `<g data-a="hit:${m.v}:${m.w}" transform="translate(${X(sel) + dc * 100},${Y(sel) + dr * 100}) rotate(${deg})"><circle r="46" fill="transparent"/><circle r="27" fill="#2b2b2b" opacity=".82"/><path d="M-12 0H11M2 -10L12 0L2 10" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+    });
+    const all = S.n === 3 && me && L.length < moves(S.B, S.left, S.p, S.ban).length;
+    return `<div class="bd"><svg viewBox="0 0 500 500">${s}</svg></div>
+      <div class="vd">${Kit.range(S.n).map(p => `<span>${Kit.who(p)} 手持ち${S.left[p]}${S.win === null && reach(S.B, S.left, p, p === S.p ? S.ban : null) ? '<b class="reach">リーチ</b>' : ''}</span>`).join('')}</div>
+      ${all ? `<p class="sub" style="text-align:center">${Kit.esc(Kit.name((S.p + 1) % S.n))}のリーチを止める番</p>` : ''}
+      ${S.win !== null ? '<div class="choices" style="justify-content:center"><button class="choice" data-a="__new">もう一回</button></div>' : ''}`;
+  },
+  status: S => S.win !== null ? `${Kit.who(S.win)}の勝ち` : `${Kit.who(S.p)}の番`,
+  rules: [
+    '自分の番には、ビー玉を1つ置くか、盤にある自分のビー玉を1つはじく。どちらか1つだけ',
+    '2つ目からは、自分のビー玉のまわり8マスには置けない',
+    'はじいたビー玉は、縦・横・斜めにまっすぐ、端かほかのビー玉に当たるまで進む。当たったビー玉は、同じ向きに進む',
+    'すぐ前の盤面にもどる手は選べない',
+    '縦・横・斜めのどれかに、自分のビー玉を3つ並べたら勝ち',
+    '3人のときは、次の人がリーチなら止める',
+  ],
+});
+document.addEventListener('click', e => { const g = e.target.closest('[data-sel]'); if (g) { const i = +g.dataset.sel; sel = sel === i ? null : i; Kit.render(); } });
+</script>
+</body>
+</html>

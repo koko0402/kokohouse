@@ -1,0 +1,24 @@
+/* ゲーム名は本体のバーに表示済み。単独で開いたときの見出しは残す。 */
+.kh-stage .wrap > .top { display: none; }
+.kh-stage .wrap { padding: 8px clamp(10px, 3vw, 16px) max(16px, env(safe-area-inset-bottom)); }
+.kh-stage .wrap > #turn {
+  min-height: 40px; margin: 0 0 8px; justify-content: center;
+  gap: 5px; text-align: center; line-height: 1.35; font-size: 17px;
+  flex-wrap: wrap; overflow-wrap: anywhere;
+}
+.kh-stage #turn:empty { display: none; }
+.kh-stage #turn .kwho { min-width: 0; max-width: 60%; }
+.kh-stage #turn .kwho b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kh-stage #turn .sub { font-size: 14px; }
+.kh-stage .wrap > .bar { gap: 10px; margin-top: 16px; }
+.kh-stage .wrap > .bar :is(.kcount, #count):not(:empty) {
+  display: flex; flex-wrap: wrap; gap: 6px; flex: 1 0 100%;
+}
+.kh-stage .wrap > .bar :is(.kcount, #count):not(:empty)::before {
+  content: '人数を変えてやり直す'; flex-basis: 100%; font-size: 14px;
+}
+.kh-stage .wrap > .bar .btn, .kh-stage .kcurtain .btn, .kh-stage .choices .choice {
+  min-height: 44px;
+}
+.kh-stage .wrap > .bar .btn { padding: 5px 12px; font-size: 14px; }
+.kh-stage .kcurtain .btn { min-width: 112px; }

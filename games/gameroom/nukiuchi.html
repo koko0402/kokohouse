@@ -47,6 +47,7 @@
   .batsu { text-align: center; background: #3a1f1f; border-radius: 14px; padding: 12px; margin: 10px 0; }
   .batsu b { display: block; font-size: 22px; margin-top: 4px; }
 </style>
+<link rel="stylesheet" href="play.css?v=78">
 </head>
 <body>
 <script src="../../js/kh-bridge.js?v=77"></script>
@@ -54,7 +55,7 @@
 <script src="online.js?v=77"></script>
 <script src="kit.js?v=77"></script>
 <script src="../../js/names.js?v=77"></script>
-<script src="party.js?v=77"></script>
+<script src="party.js?v=78"></script>
 <script>
 const N = Names.game('nukiuchi');
 document.title = N.title;
@@ -156,7 +157,7 @@ Kit.start({
           ${Party.boss(me ?? 0) ? '<div class="pkacts"><button class="btn" data-a="lobby">先生を決めなおす</button></div>' : ''}`}
       ${Party.reacts(S)}${teacher}`;
   },
-  status: S => S.ph === 'lobby' ? '先生を決めてはじめよう' : S.ph === 'make' ? '先生がテストを作る' : S.ph === 'test' ? `のこり ${notDone(S).length}人` : S.ph === 'grade' ? `丸つけ ${S.gq + 1} / ${S.test.qs.length}問` : '結果発表',
+  status: S => S.ph === 'lobby' ? '' : S.ph === 'make' ? '先生がテストを作る' : S.ph === 'test' ? `のこり ${notDone(S).length}人` : S.ph === 'grade' ? `丸つけ ${S.gq + 1} / ${S.test.qs.length}問` : '結果発表',
   after(S) {
     Party.sendMine(S);
     const me = Kit.me(), local = !Online.active;

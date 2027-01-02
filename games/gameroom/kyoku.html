@@ -43,13 +43,14 @@
   .qmnext { font-size: 14px; opacity: .8; margin: 4px 0; white-space: pre-wrap; }
   .lockd { opacity: .5; text-decoration: line-through; }
 </style>
+<link rel="stylesheet" href="play.css?v=78">
 </head>
 <body>
 <script src="../../js/kh-bridge.js?v=77"></script>
 <script src="online.js?v=77"></script>
 <script src="kit.js?v=77"></script>
 <script src="../../js/names.js?v=77"></script>
-<script src="party.js?v=77"></script>
+<script src="party.js?v=78"></script>
 <script>
 const N = Names.game('kyoku');
 document.title = N.title;
@@ -138,7 +139,7 @@ Kit.start({
     const lk = S.locked.length ? `<p class="say">押せない：${S.locked.map(p => `<span class="lockd">${E(Kit.name(p))}</span>`).join(' ')}</p>` : '';
     return `${lyr}${mid}${lk}${score}${bossBtn(me)}`;
   },
-  status: S => S.ph === 'lobby' ? '出題者と交代のしかたを決めよう' : S.ph === 'pick' ? '出題者が曲をえらぶ' : S.ph === 'play' ? (S.buzz !== null ? `${Kit.name(S.buzz)}が押した` : 'わかったら押す') : '正解',
+  status: S => S.ph === 'lobby' ? '' : S.ph === 'pick' ? '出題者が曲をえらぶ' : S.ph === 'play' ? (S.buzz !== null ? `${Kit.name(S.buzz)}が押した` : 'わかったら押す') : '正解',
   after(S) {
     const me = Kit.me(), local = !Online.active;
     if (S.ph === 'pick' && (local ? me === S.qm || me === null : me === S.qm)) { Party.show(picker(S)); return; }

@@ -122,7 +122,7 @@ function khAutoJoin() {
   const id = q.get('khroom');
   if (!/^[0-9]{4}$/.test(id || '')) return;
   const host = q.get('khhost') === '1';
-  const hint = document.querySelector('#screen-enter .hint');
+  const hint = el('khJoinStatus');
   const again = el('khAgainBtn');
   const say = (t, stuck) => { hint.textContent = t; again.hidden = !stuck; };
   const sleep = ms => new Promise(r => setTimeout(r, ms));

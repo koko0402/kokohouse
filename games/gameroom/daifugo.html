@@ -22,7 +22,15 @@
   .rev { color: #ff9a8a; font-weight: 800; letter-spacing: .1em; }
   .hand { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; padding: 6px 0 12px; }
   .hand .pc { width: 42px; height: 60px; }
+  .kh-stage .seats { grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); }
+  .kh-stage .seat { min-width: 0; overflow-wrap: anywhere; }
+  .kh-stage .seat .kwho { max-width: 100%; }
+  .kh-stage .seat .kwho b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .kh-stage .field { min-height: 52px; }
+  .kh-stage .hand { gap: 5px; padding-bottom: 6px; }
+  .kh-stage .choices .choice { flex: 1; }
 </style>
+<link rel="stylesheet" href="play.css?v=78">
 </head>
 <body>
 <script src="../../js/kh-bridge.js"></script>
@@ -145,7 +153,7 @@ Kit.start({
     }
     const end = S.phase === 'end' ? `<div class="zone"><p class="say">${S.round}ラウンド目のけっか</p>${S.title.map((q, i) => `<div>${TITLES[S.n][i]}：${Kit.who(q)}</div>`).join('')}
       <div class="choices"><button class="choice on" data-a="next">次のラウンドへ</button><button class="choice" data-a="__new">最初から</button></div></div>` : '';
-    return `<div class="seats">${seats}</div>${field}${end}${mine}<ul class="klog">${(S.log || []).slice(-4).map(t => `<li>${Kit.esc(t)}</li>`).join('')}</ul>`;
+    return `${field}${end}${mine}<div class="seats">${seats}</div><ul class="klog">${(S.log || []).slice(-4).map(t => `<li>${Kit.esc(t)}</li>`).join('')}</ul>`;
   },
   status: S => (S.phase === 'swap' ? 'カードの交換中' : S.phase === 'end' ? `${S.round}ラウンド目おわり` : `${Kit.who(S.p)}の番<span class="sub">（${S.round}ラウンド目）</span>`),
   rules: [

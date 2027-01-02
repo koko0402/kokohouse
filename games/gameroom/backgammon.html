@@ -19,6 +19,7 @@
   .die.used { opacity: .3; }
   .die i { width: 7px; height: 7px; border-radius: 50%; background: #2a1d12; place-self: center; }
 </style>
+<link rel="stylesheet" href="play.css?v=78">
 </head>
 <body>
 <script src="../../js/kh-bridge.js"></script>
@@ -117,7 +118,7 @@ Kit.start({
   },
   view(S) {
     const me = S.win === null && Kit.mine(S.p), p = S.p;
-    const flip = Kit.online && Kit.me === 1; // 黒の人は自分の陣地が右下に来るように
+    const flip = Kit.online() && Kit.me() === 1; // 黒の人は自分の陣地が右下に来るように
     const di = i => (flip ? 23 - i : i);
     const L = me && S.phase === 'move' ? legal(S, p) : [];
     const froms = new Set(L.map(m => m.f)), tos = new Set(L.filter(m => m.f === S.sel).map(m => m.t));

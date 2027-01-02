@@ -15,6 +15,7 @@
   body { background: radial-gradient(circle at 50% 40%, #2c5a8e, #0f2038 75%); }
   .bd { max-width: 520px; margin: 0 auto; background: none; padding: 0; box-shadow: none; }
 </style>
+<link rel="stylesheet" href="play.css?v=78">
 </head>
 <body>
 <script src="../../js/kh-bridge.js"></script>
@@ -67,8 +68,8 @@ Kit.start({
   view(S) {
     const me = S.win === null && Kit.mine(S.p);
     // オンラインなら自分の陣地を下にまわす
-    const my = Kit.online && Kit.me !== null && Kit.me < S.n ? Kit.me : S.p;
-    const rot = Kit.online ? (3 - S.arm[my]) * 60 : 0;
+    const my = Kit.me();
+    const rot = Kit.online() && my >= 0 && my < S.n ? (3 - S.arm[my]) * 60 : 0;
     const D = 26, xy = i => { const [q, r] = PTS[i]; return [(q + r / 2) * D, r * D * 0.866]; };
     const dests = me && S.sel !== null ? reach(S.b, S.sel) : [];
     let s = '';
@@ -82,7 +83,7 @@ Kit.start({
     PTS.forEach((_, i) => {
       const [x, y] = xy(i), o = S.b[i];
       if (o >= 0) s += `<circle cx="${x}" cy="${y + 1.5}" r="10" fill="rgba(0,0,0,.35)"/><circle cx="${x}" cy="${y}" r="10" fill="${Kit.col(o)}" stroke="${S.sel === i ? '#fff' : 'rgba(0,0,0,.25)'}" stroke-width="${S.sel === i ? 3 : 1}"/><circle cx="${x - 3}" cy="${y - 3}" r="3" fill="rgba(255,255,255,.45)"/>`;
-      if (dests.includes(i)) s += `<circle cx="${x}" cy="${y}" r="6" fill="var(--gold)"/>`;
+      if (dests.includes(i)) s += `<circle cx="${x}" cy="${y}" r="7" fill="var(--gold)" stroke="#fff" stroke-width="1.5"/>`;
       if (me && (o === S.p || dests.includes(i))) s += `<circle cx="${x}" cy="${y}" r="13" fill="transparent" data-a="c:${i}"/>`;
     });
     return `<div class="bd"><svg viewBox="-235 -235 470 470"><g transform="rotate(${rot})">${s}</g></svg></div>

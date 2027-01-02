@@ -146,8 +146,8 @@ const Party = (() => {
       <div class="pkacts"><button class="btn on big" data-a="go"${S.mc === null || o.need || !boss ? ' disabled' : ''}>はじめる</button></div>`;
   };
   // 案箱が空・使いきったときのことば（なければ ''）
-  P.boxNeed = (S, ok, title, what = 'お題') => !P.total(S, ok) ? `案箱に${what}がないよ。ホームの「案箱」→「${esc(title)}」で入れてね`
-    : !P.left(S, ok) ? `案箱の${what}をぜんぶ使ったよ。「出た案をもう一度使う」でまた使える` : '';
+  P.boxNeed = (S, ok, title, what = 'お題') => !P.total(S, ok) ? `${what}が必要です。案箱 → 「${esc(title)}」で追加`
+    : !P.left(S, ok) ? `${what}を使い切りました` : '';
   // 案箱にいくつ入っているか
   P.boxInfo = (S, ok, unit = 'こ') => {
     const left = P.left(S, ok), all = P.total(S, ok);

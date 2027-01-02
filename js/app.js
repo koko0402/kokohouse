@@ -490,9 +490,10 @@
   const frameRules = (frame) => {
     try { return [...frame.contentDocument.querySelectorAll('[data-main-rules] > ul:not(.rulecards) > li')].map((x) => x.textContent); } catch (e) { return []; }
   };
-  Screens.play = ({ gameId, mode, room }) => {
+  Screens.play = ({ gameId, mode, room, seats }) => {
     const g = gameById(gameId);
-    const src = room ? roomSrc(g) : withMode(g.path, mode);
+    const count = mode === 'near' && g.localSeats && Number.isInteger(seats) && fits(g, seats);
+    const src = room ? roomSrc(g) : withMode(g.path, mode) + (count ? '&khn=' + seats : '');
     let sheet = null;
     return {
       // ゲームの画面はそのまま残して、上にルールを重ねる
@@ -1127,13 +1128,23 @@
           const pick = e.target.closest('[data-pick]');
           if (!pick) return;
           const g = gameById(pick.dataset.pick);
-          const m = preview = modal(`${previewBody(g)}
+          const [min, max] = g.players;
+          const seats = g.localSeats ? `<label class="local-seats">プレイ人数
+            <select class="input" data-seats>${Array.from({ length: max - min + 1 }, (_, i) => {
+              const n = min + i;
+              return `<option value="${n}"${n === g.localSeats ? ' selected' : ''}>${n}人</option>`;
+            }).join('')}</select></label>` : '';
+          const m = preview = modal(`${previewBody(g)}${seats}
               <div class="row"><button class="btn" data-close>閉じる</button><button class="btn primary" data-start>開始する</button></div>`,
           () => { preview = null; if (pick.isConnected) pick.focus({ preventScroll: true }); });
           const close = $('[data-close]', m.el);
           close.onclick = () => m.close();
           close.focus({ preventScroll: true });
-          $('[data-start]', m.el).onclick = () => { m.close(); App.go('play', { gameId: g.id, mode: 'near' }); };
+          $('[data-start]', m.el).onclick = () => {
+            const seats = Number($('[data-seats]', m.el)?.value);
+            m.close();
+            App.go('play', { gameId: g.id, mode: 'near', seats });
+          };
         });
       },
       unmount() { if (preview) preview.close(); },

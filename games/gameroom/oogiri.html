@@ -29,7 +29,7 @@
 <script src="online.js?v=77"></script>
 <script src="kit.js?v=77"></script>
 <script src="../../js/names.js?v=77"></script>
-<script src="party.js?v=77"></script>
+<script src="party.js?v=78"></script>
 <script>
 const N = Names.game('oogiri');
 document.title = N.title;
@@ -99,7 +99,7 @@ Kit.start({
       ${mcHere ? `<div class="pkacts"><button class="btn" data-a="draw"${Party.left(S) ? '' : ' disabled'}>つぎのお題</button>${Party.left(S) ? '' : '<button class="btn" data-a="refill">出たお題をもう一度使う</button>'}</div>` : ''}
       ${Party.boss(me ?? 0) ? '<div class="pkacts"><button class="btn" data-a="lobby">司会を決めなおす</button></div>' : ''}`;
   },
-  status: S => S.ph === 'lobby' ? '司会を決めてはじめよう' : S.ph === 'draw' ? '司会がお題をひく' : '思いついたら手をあげる',
+  status: S => S.ph === 'lobby' ? '' : S.ph === 'draw' ? '司会がお題をひく' : '思いついたら手をあげる',
   after(S) {
     Party.sendMine(S);
     const me = Kit.me(), local = !Online.active;

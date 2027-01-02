@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f6b3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="狩歌">
+<title>狩歌</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="party.css">
+<style>
+  :root, :root:not([data-theme="light"]) { --felt: #17703a; --felt2: #0f4f28; --gold: #ffd84d; }
+  .ct { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+  .cc { position: relative; aspect-ratio: 91 / 60; background: #fffdf6; color: #1a1a1a; border: 0; border-radius: 6px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; box-shadow: 0 1px 3px rgba(0,0,0,.4); cursor: pointer; min-width: 0; }
+  .cc:disabled { cursor: default; }
+  .cc b { font-size: 19px; font-weight: 600; line-height: 1.15; white-space: nowrap; }
+  .cc b.l { font-size: 14px; }
+  .cc rt { font-size: 9px; }
+  .cc i { position: absolute; font: italic 700 13px Georgia, serif; top: 3px; right: 6px; }
+  .cc i + i { top: auto; right: auto; bottom: 3px; left: 6px; transform: rotate(180deg); }
+  .cc.r i { color: #c8202f; }
+  .cc.x2 { background: #26201a; color: #fff; }
+  .cc.gone { visibility: hidden; }
+  .mine .ct { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  .sc { width: 100%; border-collapse: collapse; }
+  .sc td, .sc th { padding: 6px 4px; text-align: right; border-bottom: 1px solid rgba(255,255,255,.2); }
+  .sc td:first-child { text-align: left; }
+  .cc { background: white; box-shadow: none; border: 1px solid #dedacf; min-height: 65px; padding: 12px 2px; }
+  .cc b { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .cc small { border-top: 1px solid; width: 68%; margin-top: 3px; padding-top: 2px; font: 9px Georgia,serif; letter-spacing: .05em; }
+  .cc.r:not(.x2) { color: #ac2032; }
+  .cc.r.x2 i { color: #ffa6aa; }
+  .cc.r i:first-child::before { content: "+10"; margin-right: 4px; font-size: 9px; }
+  .sc { font-size: clamp(11px,3vw,15px); }
+  .sc td,.sc th { padding-inline: 2px; overflow-wrap: anywhere; }
+  .zone:has(.sc) { overflow-x: auto; }
+</style>
+<link rel="stylesheet" href="play.css?v=78">
+</head>
+<body>
+<script src="../../js/kh-bridge.js"></script>
+<script src="online.js"></script>
+<script src="kit.js"></script>
+<script src="party.js?v=78"></script>
+<script>
+// 基本セットの札のうち、実物の写真で言葉と点数を確かめられたものだけ。[言葉, 読み, 点数]
+// ほかの札は案箱（狩歌）に入れると混ざる。
+const CARDS = [
+  ['君','きみ',1],['僕','ぼく',1],['私','わたし',1],['あなた','',1],['愛','あい',1],['恋','こい',1],['人','ひと',1],['もう','',1],
+  ['もっと','',2],['ずっと','',2],['好き','すき',2],['世界','せかい',2],['声','こえ',2],['涙','なみだ',2],['未来','みらい',2],['胸','むね',2],
+  ['星','ほし',3],['優しい','やさしい',3],['海','うみ',3],['遠い','とおい',3],['道','みち',3],['瞳','ひとみ',3],['気持ち','きもち',3],
+  ['ふたり','',4],['思い出','おもいで',4],['旅','たび',4],['永遠','えいえん',4],['みんな','',4],['欲しい','ほしい',4],['まるで','',4],['悲しい','かなしい',4],['長い','ながい',4],['さよなら','',4],
+  ['雲','くも',5],['本当','ほんとう',5],['自由','じゆう',5],['運命','うんめい',5],['キス','',5],['昨日','きのう',5],['昔','むかし',5],['さあ','',5],['ありがとう','',5],['瞬間','しゅんかん',5],['部屋','へや',5],
+];
+Party.use('caruuta');
+// 1曲ごとに、1点の札10枚とほかの札40枚をならべる（足りなければあるだけ）
+function deal(S) {
+  const all = CARDS.map(([w, y, v]) => ({ w, y, v }));
+  S.box.forEach(x => { const v = Math.max(1, Math.min(5, parseInt(x.s, 10) || 2)); if (!all.some(c => c.w === x.t)) all.push({ w: x.t.slice(0, 10), y: '', v }); });
+  const one = Kit.shuffle(all.filter(c => c.v === 1)).slice(0, 10), etc = Kit.shuffle(all.filter(c => c.v > 1)).slice(0, 40);
+  S.T = Kit.shuffle(one.concat(etc)).map(c => Object.assign(c, { by: null, x2: false }));
+  S.out = []; S.last = null; S.pend = null;
+}
+const gain = (S, p) => { const t = S.T.filter(c => c.by === p); return t.reduce((a, c) => a + c.v * (c.x2 ? 2 : 1), 0) + Math.floor(t.filter(c => c.v === 1).length / 3) * 10; };
+const songs = S => S.n * (S.n === 2 ? 3 : 2);
+function take(S, p, i) {
+  const c = S.T[i];
+  if (!c || c.by !== null || S.out.includes(p)) return;
+  c.by = p; S.last = { i, p }; S.out = []; S.pend = null;
+}
+const roman = new Map([
+  ['君', 'kimi'],
+  ['僕', 'boku'],
+  ['私', 'watashi'],
+  ['あなた', 'anata'],
+  ['愛', 'ai'],
+  ['恋', 'koi'],
+  ['人', 'hito'],
+  ['もう', 'mou'],
+  ['もっと', 'motto'],
+  ['ずっと', 'zutto'],
+  ['好き', 'suki'],
+  ['世界', 'sekai'],
+  ['声', 'koe'],
+  ['涙', 'namida'],
+  ['未来', 'mirai'],
+  ['胸', 'mune'],
+  ['星', 'hoshi'],
+  ['優しい', 'yasashii'],
+  ['海', 'umi'],
+  ['遠い', 'tooi'],
+  ['道', 'michi'],
+  ['瞳', 'hitomi'],
+  ['気持ち', 'kimochi'],
+  ['ふたり', 'futari'],
+  ['思い出', 'omoide'],
+  ['旅', 'tabi'],
+  ['永遠', 'eien'],
+  ['みんな', 'minna'],
+  ['欲しい', 'hoshii'],
+  ['まるで', 'marude'],
+  ['悲しい', 'kanashii'],
+  ['長い', 'nagai'],
+  ['さよなら', 'sayonara'],
+  ['雲', 'kumo'],
+  ['本当', 'hontou'],
+  ['自由', 'jiyuu'],
+  ['運命', 'unmei'],
+  ['キス', 'kisu'],
+  ['昨日', 'kinou'],
+  ['昔', 'mukashi'],
+  ['さあ', 'saa'],
+  ['ありがとう', 'arigatou'],
+  ['瞬間', 'shunkan'],
+  ['部屋', 'heya'],
+]);
+const card = (c, a, o = '') => `<button class="cc${c.v === 1 ? ' r' : ''}${c.x2 ? ' x2' : ''}${o}"${a ? ` data-tap="${a}"` : ' disabled'}><i>${c.v}</i><i>${c.v}</i><b${c.w.length > 4 ? ' class="l"' : ''}>${c.y ? `<ruby>${Kit.esc(c.w)}<rt>${c.y}</rt></ruby>` : Kit.esc(c.w)}</b>${roman.has(c.w) ? `<small>${roman.get(c.w)}</small>` : ''}</button>`;
+Kit.start({
+  id: 'caruuta', title: '狩歌', min: 2, max: 8, start: 3, free: true,
+  setup: n => Party.base(n, { ph: 'pick', song: 0, T: [], out: [], last: null, pend: null, pts: [], win: null }),
+  actor: () => null,
+  move(S, p, a) {
+    if (Party.boxMove(S, p, a)) return;
+    const solo = !Online.active, dj = S.song % S.n;
+    if (S.ph === 'pick' && a.t === 'play' && (solo || p === dj || p === 0)) { deal(S); S.ph = 'play'; return; }
+    if (S.ph === 'play') {
+      if (a.t === 'take') { if (solo) S.pend = S.pend === a.v ? null : a.v; else take(S, p, a.v); }
+      if (a.t === 'got' && solo && S.pend !== null) take(S, a.v, S.pend);
+      if (a.t === 'x2') { const c = S.T[a.v]; if (c && c.by !== null && (solo || c.by === p)) c.x2 = !c.x2; }
+      // お手つき：札を場にもどす。ほかの人が1枚取るまで取れない
+      if (a.t === 'miss' && S.last) { const { i, p: q } = S.last; S.T[i].by = null; S.T[i].x2 = false; S.out = [q]; S.last = null; }
+      if (a.t === 'fin' && (solo || p === dj || p === 0)) { S.pts.push(Kit.range(S.n).map(q => gain(S, q))); S.ph = 'score'; }
+      return;
+    }
+    if (S.ph === 'score' && a.t === 'next' && (solo || p === dj || p === 0)) {
+      S.song++;
+      if (S.song < songs(S)) { S.ph = 'pick'; return; }
+      const tot = q => S.pts.reduce((x, r) => x + r[q], 0), last = S.pts[S.pts.length - 1];
+      const key = q => tot(q) * 10000 + last[q], best = Math.max(...Kit.range(S.n).map(key));
+      S.win = Kit.range(S.n).filter(q => key(q) === best); S.ph = 'end';
+    }
+  },
+  view(S, me) {
+    const dj = S.song % S.n, can = !Online.active || Online.me === dj || Online.me === 0;
+    const tot = q => S.pts.reduce((x, r) => x + r[q], 0);
+    const table = () => `<div class="zone"><table class="sc"><tr><th></th>${S.pts.map((_, i) => `<th>${i + 1}</th>`).join('')}<th>合計</th></tr>${Kit.range(S.n).map(q => `<tr><td>${Kit.who(q)}</td>${S.pts.map(r => `<td>${r[q]}</td>`).join('')}<td><b>${tot(q)}</b></td></tr>`).join('')}</table></div>`;
+    if (S.ph === 'pick') return `<div class="zone mid"><div style="text-align:center"><p>${Kit.who(dj)}が曲を選ぶ</p><button class="choice big" data-a="play"${can ? '' : ' disabled'}>札をならべる</button></div></div>${S.pts.length ? table() : ''}`;
+    if (S.ph === 'play') {
+      const pend = S.pend !== null && !Online.active;
+      return `${pend ? `<div class="zone"><h2>「${Kit.esc(S.T[S.pend].w)}」を取った人</h2><div class="choices">${Kit.range(S.n).map(q => `<button class="choice" data-a="got:${q}"${S.out.includes(q) ? ' disabled' : ''}>${Kit.esc(Kit.name(q))}</button>`).join('')}</div></div>` : ''}
+        <div class="ct">${S.T.map((c, i) => card(c, c.by === null && !(me !== null && S.out.includes(me)) ? `take:${i}` : '', c.by !== null ? ' gone' : pend && S.pend === i ? ' on' : '')).join('')}</div>
+        <div class="choices"><button class="choice" data-a="miss"${S.last ? '' : ' disabled'}>${S.last ? `${Kit.esc(Kit.name(S.last.p))}の「${Kit.esc(S.T[S.last.i].w)}」はお手つき` : 'お手つき'}</button><button class="choice" data-a="fin"${can ? '' : ' disabled'}>曲が終わった</button></div>
+        ${S.out.length ? `<p class="sub">${Kit.esc(Kit.name(S.out[0]))}は、ほかの人が1枚取るまで取れない</p>` : ''}
+        ${(me === null ? Kit.range(S.n) : [me]).map(q => { const t = S.T.map((c, i) => [c, i]).filter(([c]) => c.by === q); return t.length ? `<div class="zone mine"><h2>${Kit.who(q)}<small>もう一度歌われたら押して裏返す</small></h2><div class="ct">${t.map(([c, i]) => card(c, `x2:${i}`)).join('')}</div></div>` : ''; }).join('')}`;
+    }
+    return `${table()}<div class="choices" style="justify-content:center">${S.ph === 'score' ? `<button class="choice" data-a="next"${can ? '' : ' disabled'}>${S.song + 1 < songs(S) ? '次の曲へ' : '結果を見る'}</button>` : '<button class="choice" data-a="__new">もう一回</button>'}</div>`;
+  },
+  status: S => S.ph === 'end' ? `${S.win.map(Kit.who).join('と')}の勝ち` : `${S.song + 1}曲目<span class="sub">（全部で${songs(S)}曲）</span>`,
+  after: S => Party.sendMine(S),
+  rules: [
+    '1人2曲ずつ曲を選ぶ。2人で遊ぶときは3曲ずつ',
+    '曲を流すか歌って、札の言葉が聞こえたら早い者勝ちで取る',
+    '漢字がちがっても、音が同じなら取れる。言葉の一部でもいい（「花火」で「花」）',
+    '取った札の言葉がもう一度歌われたら、読みあげて裏返す。点数が2倍になる',
+    'お手つきをしたら、ほかの人が1枚取るまで取れない',
+    '赤い1点の札は、3枚そろうごとに10点がつく。この10点は2倍にならない',
+    '全部の曲の合計が高い人の勝ち。同点なら、最後の曲の点が高い人',
+  ],
+});
+// ほかの人が取って画面が書きかわっても、押したことが消えないように、押した場所と札を覚えておく
+let tap = null;
+document.addEventListener('pointerdown', e => { const b = e.target.closest('[data-tap]'); tap = b && !b.disabled ? { a: b.dataset.tap, x: e.clientX, y: e.clientY } : null; });
+document.addEventListener('pointercancel', () => { tap = null; });
+document.addEventListener('pointerup', e => {
+  const T = tap; tap = null;
+  if (!T || Math.hypot(e.clientX - T.x, e.clientY - T.y) > 12) return;
+  const [t, v] = T.a.split(':');
+  Kit.act({ t, v: +v });
+});
+document.addEventListener('keydown', e => { const b = e.target.closest && e.target.closest('[data-tap]'); if (b && !b.disabled && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); const [t, v] = b.dataset.tap.split(':'); Kit.act({ t, v: +v }); } });
+</script>
+</body>
+</html>

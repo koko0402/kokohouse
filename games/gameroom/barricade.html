@@ -43,7 +43,16 @@
   .strip:empty, #rest:empty { display: none; }
   #rest { margin: 4px 0; font-size: 13px; color: var(--sub); }
   .board-box svg { cursor: pointer; }
+  .pad.off { opacity: .72; }
+  .pad .btn:disabled { opacity: .75; }
+  .pad .btn { min-height: 44px; white-space: nowrap; }
+  @media (max-width: 390px) {
+    .pad { grid-template-columns: 68px minmax(0, 1fr); padding: 6px; gap: 5px; }
+    .pad .row { gap: 4px; }
+    .pad .btn { padding: 6px 1px; font-size: 14px; }
+  }
 </style>
+<link rel="stylesheet" href="play.css?v=78">
 </head>
 <body>
 <div class="wrap">
@@ -192,7 +201,7 @@ function draw() {
       s += `<path d="M${xi} ${yo}H${xo}L${xi} ${yi}Z" fill="${GOAL[base][0]}" pointer-events="none"/>
         <path d="M${xo} ${yo}V${yi}H${xi}Z" fill="${GOAL[side][0]}" pointer-events="none"/>`;
     }
-    if (isLegal) s += `<circle cx="${X(c) + S / 2}" cy="${X(r) + S / 2}" r="6" fill="${col(player)}" opacity=".55" pointer-events="none"/>`;
+    if (isLegal) s += `<circle cx="${X(c) + S / 2}" cy="${X(r) + S / 2}" r="7" fill="${col(player)}" stroke="white" stroke-width="1.5" pointer-events="none"/>`;
   }
   pos.forEach(([r, c], p) => {
     s += `<circle cx="${X(c) + S / 2}" cy="${X(r) + S / 2}" r="12" fill="${col(p)}" pointer-events="none"/>`;

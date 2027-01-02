@@ -26,7 +26,17 @@
   .piles .pc.can { box-shadow: 0 0 0 4px var(--gold), 0 4px 0 rgba(0,0,0,.3); }
   .go { width: 100%; margin-top: 8px; font-size: 18px; }
   .empty { aspect-ratio: 5 / 7; border-radius: 7px; border: 2px dashed rgba(255,255,255,.2); }
+  .kh-stage .side .top { margin-bottom: 4px; }
+  .kh-stage .go { min-height: 44px; margin-top: 4px; padding: 4px; }
+  .kh-stage .piles { margin: 8px 0; }
+  .kh-stage .piles + p { margin: 6px 0; }
+  @media (max-height: 680px) {
+    .kh-stage .side { padding: 6px; }
+    .kh-stage .slots { max-width: 300px; margin-inline: auto; }
+    .kh-stage .piles > :is(.pc,.empty) { width: 56px !important; height: 78px; }
+  }
 </style>
+<link rel="stylesheet" href="play.css?v=78">
 </head>
 <body>
 <script src="../../js/kh-bridge.js"></script>
@@ -42,7 +52,7 @@ function flipBoth(S) {
     if (c === undefined) { const k = S.field[p].findIndex(x => x !== null); if (k >= 0) { c = S.field[p][k]; S.field[p][k] = null; } }
     if (c !== undefined) S.pile[p] = c;
   }
-  S.ready = [false, false]; S.phase = 'play';
+  S.sel = [null, null]; S.ready = [false, false]; S.phase = 'play';
   for (const p of [0, 1]) if (!left(S, p)) S.win = p;
 }
 function play(S, p, slot, pile) {
@@ -73,7 +83,9 @@ Kit.start({
       const c = S.field[p][a.v];
       if (c === null) return;
       const ok = [0, 1].filter(k => S.pile[k] !== null && fits(c, S.pile[k]));
+      if (!ok.length) return;
       if (ok.length === 1) return play(S, p, a.v, ok[0]);
+      if (!Online.active) S.sel[1 - p] = null;
       S.sel[p] = S.sel[p] === a.v ? null : a.v;
     }
     if (a.t === 'pile' && S.sel[p] !== null) play(S, p, S.sel[p], a.v);

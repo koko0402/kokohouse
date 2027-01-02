@@ -982,3 +982,6 @@ body.ui-launcher .guide-search .input::placeholder { color: #aea7ca; }
 .mode-pick svg { width: 46px; height: 46px; }
 .mode-pick b { font-size: clamp(17px, 5vw, 22px); }
 .mode-pick span { color: var(--muted); font-size: 14px; }
+
+.local-seats { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block: 14px; font-weight: 700; }
+.local-seats select.input { width: 7em; min-height: 44px; font-size: 16px; }

@@ -31,6 +31,7 @@
   .cell .pre { opacity: 0; }
   .cell:hover .pre { opacity: .45; }
 </style>
+<link rel="stylesheet" href="play.css?v=78">
 </head>
 <body>
 <div class="wrap">
@@ -42,6 +43,7 @@
     <summary>ルール(Connections / Gymkhana と同じ仕組み)</summary>
     <ul>
       <li>赤は上から下へ、白は左から右へ、自分の色の突起をタイルでつなげたら勝ち。</li>
+      <li>自分のタイルの輪で、相手の突起（ポール）か相手のタイルを囲んでも勝ち。</li>
       <li>交代で1枚ずつ、となり合う自分の突起どうしの間にタイルを置く。すき間をタップすると置ける。</li>
       <li>橋は交差できない。相手の橋がある所には置けないので、うまく道をふさぐ。</li>
     </ul>
@@ -53,9 +55,9 @@
 const L = 11, G = 40, M = 20;
 const svg = document.getElementById('svg');
 const NAME = ['赤', '白'];
-let bridge, player, winner, win;
+let bridge, player, winner, win, how;
 
-function reset() { bridge = {}; player = 0; winner = null; win = []; draw(); }
+function reset() { bridge = {}; player = 0; winner = null; win = []; how = ''; draw(); }
 
 const X = v => M + v * G;
 // マス(r,c)に player p がかける橋の両端
@@ -85,11 +87,44 @@ function connected(p) {
   return null;
 }
 
+// いま置いたタイルで輪ができたら、その輪の突起を順に返す（輪の中には、かならず相手の突起がある）
+function loop(r, c, p) {
+  const adj = {};
+  for (const k in bridge) if (bridge[k] === p && k !== `${r},${c}`) {
+    const [y, x] = k.split(',').map(Number), [a, b] = ends(y, x, p);
+    (adj[a] ??= []).push(b.join()); (adj[b] ??= []).push(a.join());
+  }
+  const [from, to] = ends(r, c, p).map(String), prev = { [from]: null }, q = [from];
+  while (q.length) {
+    const cur = q.shift();
+    if (cur === to) { const path = []; for (let x = cur; x; x = prev[x]) path.push(x); return path; }
+    for (const n of adj[cur] || []) if (!(n in prev)) { prev[n] = cur; q.push(n); }
+  }
+  return null;
+}
+// 輪の中に相手のタイルがあるか
+function tileInside(path, p) {
+  const P = path.map(s => s.split(',').map(Number));
+  return Object.keys(bridge).some(k => {
+    if (bridge[k] === p) return false;
+    const [r, c] = k.split(',').map(Number);
+    let inside = false;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+      const [r1, c1] = P[i], [r2, c2] = P[j];
+      if (r1 > r !== r2 > r && c < (c2 - c1) * (r - r1) / (r2 - r1) + c1) inside = !inside;
+    }
+    return inside;
+  });
+}
+
 function play(r, c) {
   if (winner !== null || bridge[`${r},${c}`] !== undefined) return;
   bridge[`${r},${c}`] = player;
-  const path = connected(player);
-  if (path) { winner = player; win = path; } else player = 1 - player;
+  const path = connected(player), ring = path ? null : loop(r, c, player);
+  if (path || ring) {
+    winner = player; win = path || ring;
+    how = path ? '' : tileInside(ring, player) ? 'タイルボックスイン' : 'ポールボックスイン';
+  } else player = 1 - player;
   draw();
 }
 
@@ -136,7 +171,7 @@ function draw() {
   const t = document.getElementById('turn'), who = winner ?? player;
   t.className = 'turn' + (winner !== null ? ' win' : '');
   t.innerHTML = `<span class="dot ${who ? 'p2' : 'p1'}"></span>` +
-    (winner !== null ? `${NAME[winner]}の勝ち` : `${NAME[player]}の番(${player ? '左から右へ' : '上から下へ'})`);
+    (winner !== null ? `${NAME[winner]}の勝ち${how ? `（${how}）` : ''}` : `${NAME[player]}の番(${player ? '左から右へ' : '上から下へ'})`);
 }
 
 svg.addEventListener('click', e => {
@@ -146,8 +181,8 @@ svg.addEventListener('click', e => {
 });
 document.getElementById('reset').onclick = reset;
 Online.init({ game: 'connections', names: NAME,
-  getState: () => ({ bridge, player, winner, win }),
-  setState: s => { ({ bridge, player, winner, win } = s); draw(); },
+  getState: () => ({ bridge, player, winner, win, how }),
+  setState: s => { ({ bridge, player, winner, win, how } = s); draw(); },
   turn: () => winner === null ? player : null });
 reset();
 </script>
